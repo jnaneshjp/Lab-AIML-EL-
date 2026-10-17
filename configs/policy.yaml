@@ -1,0 +1,56 @@
+# JewelInspect inspection policy.
+# EVERY value below is an ASSUMPTION (spec §7 "initial values"), to be tuned on the validation
+# split and ideally reviewed by a practising jeweller. See docs/POLICY.md for the reasoning.
+# The `calibrated:` block at the bottom is written by `python -m jewelinspect calibrate`.
+version: 1
+note: "Initial values from the project spec; not yet reviewed by a jeweller."
+
+# Severity = clip(base[type] x role_weight[role] x zone_weight[zone] x extent, 0, 1)
+role_weight: {centre: 1.0, side: 0.75, accent: 0.55}   # defects without a stone use 1.0
+zone_weight: {centre_setting: 1.0, setting: 0.8, metal_front: 0.6, metal_edge: 0.4}
+defects:
+  missing_stone:    {base: 0.9, reworkable: true}
+  wrong_stone:      {base: 0.8, reworkable: true}
+  misaligned_stone: {base: 0.8, reworkable: true}
+  prong_defect:     {base: 0.7, reworkable: true}
+  tilted_stone:     {base: 0.7, reworkable: true}
+  scratch:          {base: 0.6, reworkable: true}
+  surface_anomaly:  {base: 0.5, reworkable: true}
+non_reworkable_if:            # e.g. the seat itself is damaged
+  - {all_of: [missing_stone, prong_defect], same_slot: true, role: centre}
+levels: {major: 0.3, critical: 0.7}   # minor < 0.3 <= major < 0.7 <= critical
+decision: {max_critical_before_reject: 3, pass_min_quality: 80}
+extent:
+  scratch_ref_length: 0.15    # scratch length (fraction of canonical design width) that counts as extent 1
+  anomaly_ref_area: 0.02      # anomaly area (fraction of the piece area) that counts as extent 1
+  min_extent: 0.1
+costs:                        # truth -> decision; used for the cost-weighted error (assumption)
+  escape: 10                  # defective -> PASS
+  false_reject: 5             # good -> REJECT
+  false_rework: 1             # good -> REWORK
+  under_reject: 2             # needs REJECT -> REWORK
+  review: 0.5                 # any -> REVIEW (inspector time)
+
+verification:
+  match_gate: 0.6             # Hungarian gating: max centre distance / expected diameter
+  colour_de_tol: 18.0         # CIEDE2000 distance (after colour constancy) for "wrong colour"
+  colour_rank_check: true     # wrong stone if another slot's spec colour is clearly closer
+  colour_rank_margin: 6.0
+  use_stage2: true
+  stage2_min_prob: 0.6        # stage-2 must be at least this confident to change a slot status
+
+uncertainty:
+  det_conf_band: [0.25, 0.50]     # detector confidences in this band are "ambiguous"
+  stage2_margin_min: 0.20         # top-1 minus top-2 probability below this is ambiguous
+  geometry_band: 0.20             # offsets/sizes within +-20% of a tolerance are borderline
+  reg_max_residual: 0.20          # registration residual (fraction of diameter) above this -> REVIEW
+  reg_min_inlier_ratio: 0.50
+  glare_in_slot_max: 0.35         # glare fraction inside a slot above this -> slot uncertain
+  anomaly_band: [0.0, 0.0]        # placeholder; set by `calibrate` from validation scores
+  max_extra_detections: 1         # more unassigned stone boxes than this -> REVIEW (wrong design?)
+  count_mismatch_frac: 0.30       # |found - expected| / expected above this -> REVIEW
+  quality_flag_triggers: [blank, overexposed, very_blurry, out_of_frame, multiple_pieces]
+  tta_instability: false          # test-time augmentation check (slower); enabled by experiments
+
+escape_target: 0.01               # `calibrate` keeps the val escape rate at or below this
+calibrated: {}

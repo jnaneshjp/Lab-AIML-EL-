@@ -1,0 +1,37 @@
+# JewelInspect — pinned top-level dependencies, tested together on Windows 11 / Python 3.12.10
+# (see reports/environment.md). Full transitive freeze: requirements-lock.txt.
+#
+# CPU PyTorch wheels by default. For an NVIDIA GPU, install torch/torchvision from
+# https://download.pytorch.org/whl/cu126 (or your CUDA version) first, then this file.
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+numpy==2.5.2
+# OpenCV pinned to 4.x: OpenCV 5.0 removed AKAZE/BRISK/KAZE from the main package
+# (docs/DECISIONS.md). Both wheels must be the same version because both provide `cv2`.
+opencv-python==4.14.0.94
+opencv-python-headless==4.14.0.94
+pandas==3.0.6
+scipy==1.18.1
+scikit-learn==1.9.1
+scikit-image==0.26.0
+torch==2.14.1
+torchvision==0.29.1
+ultralytics==8.4.178
+sahi==0.12.8
+albumentations==2.0.8
+pydantic==2.14.1
+typer==0.27.3
+PyYAML==6.0.3
+psutil==7.2.2
+streamlit==1.66.0
+plotly==7.1.0
+matplotlib==3.11.2
+reportlab==5.0.1
+nbformat==5.11.1
+nbclient==0.11.0
+ipykernel==7.4.0
+pytest==9.1.1
+ruff==0.17.1
+
+# the project itself (editable, so `python -m jewelinspect` works from the repo)
+-e .

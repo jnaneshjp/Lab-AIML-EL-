@@ -1,0 +1,42 @@
+# --- Python / tooling ---
+.venv/
+venv*/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.mypy_cache/
+build/
+dist/
+logs/
+
+# --- Generated data and weights (regenerate with the CLI; see README) ---
+data/*
+!data/README.md
+!data/real/
+data/real/*
+!data/real/README.md
+!data/real/defect_log_template.csv
+!data/real/pieces_template.csv
+models/*
+!models/demo/
+!models/README.md
+
+# Ultralytics / misc default output folders must never be used
+runs/
+wandb/
+*.cache
+
+# --- Team-provided starter kit (copies live in docs/: PROJECT_SPEC_DETAILED.md, SYNOPSIS.md) ---
+/jewel-inspect-starter/
+/jewel-inspect-starter.zip
+/PROJECT_SPEC.md
+
+# --- OS / editors ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

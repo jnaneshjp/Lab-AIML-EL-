@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jewelinspect"
+version = "0.1.0"
+description = "JewelInspect: design-aware AI for jewellery stone-setting defect inspection (RVCE AI&ML EL 2026-27)"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+license = { text = "AGPL-3.0-or-later" }
+authors = [
+  { name = "Jnanesh J P" },
+  { name = "JHENKAR H N" },
+  { name = "LIKHITH" },
+]
+# Runtime dependencies are pinned in requirements.txt (tested together on the dev machine).
+
+[project.scripts]
+jewelinspect = "jewelinspect.cli:app"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+jewelinspect = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra -m 'not slow'"
+markers = [
+  "slow: long-running test (run with -m slow)",
+]
+filterwarnings = [
+  "ignore::DeprecationWarning",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+extend-exclude = ["jewel-inspect-starter", "notebooks/*.ipynb", ".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "NPY"]
+ignore = ["E501", "B008", "B905"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B011"]
+"app/*" = ["E402"]
+"tools/*" = ["E402"]
