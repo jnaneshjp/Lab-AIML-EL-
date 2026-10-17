@@ -1,12 +1,12 @@
 # PROGRESS — JewelInspect
 
-Last updated: 2026-10-17 (Phases 0–2 done; Phase 3 next)
+Last updated: 2026-10-17 (Phases 0–3 done; Phase 4 next)
 
 ## Phases
 - [x] Phase 0 — Foundations [W1] (2026-10-17)
 - [x] Phase 1 — Design specs + JewelSynth [W1–2] (2026-10-17)
 - [x] Phase 2 — Walking skeleton [W2] (2026-10-17)
-- [ ] Phase 3 — Real-data tooling [by W3]
+- [x] Phase 3 — Real-data tooling [by W3] (2026-10-17)
 - [ ] Phase 4 — Cleansing, preprocessing, registration, features [W6–7]
 - [ ] Phase 5 — EDA [W6–7]
 - [ ] Phase 6 — Models [W8–10]
@@ -48,9 +48,18 @@ Last updated: 2026-10-17 (Phases 0–2 done; Phase 3 next)
   REWORK (C01 missing, critical) / REVIEW (glare) — `results/phase2_cases/`; `tests/test_pipeline_e2e.py`
   (11 tests incl. corrupt + blank input, CLI, AppTest) pass; full suite 53 passed; ruff clean.
 
+### Phase 3 (2026-10-17)
+- `docs/CAPTURE_PROTOCOL.md`, `docs/ANNOTATION_GUIDE.md`, `docs/DATASHEET.md` (template, [TEAM] fields),
+  `tools/aruco_tray_A4.pdf` (`tools tray`), `preprocess/aruco.py` (mm/px, rotation, rectification),
+  `tools/capture_app.py` (camera + upload, live checks, auto names, metadata CSV), `tools/labelstudio_config.xml`,
+  importers/exporters (Label Studio, COCO, YOLO), `data prelabel` (spec-driven + model-assisted),
+  agreement (IoU-matched F1, Cohen's κ), `data/real/` templates.
+- Checks run: `tests/test_realdata_tooling.py` 14 passed (tray markers in printed raster and in a tilted
+  synthetic render, capture naming/metadata, app smoke, LS config, 3 importer round-trips, spec pre-label on a
+  fixture, agreement); full suite 67 passed; ruff clean.
+
 ## Next
-Phase 3 — real-data tooling (capture protocol, ArUco tray PDF, capture app, Label Studio config,
-importers, spec-driven pre-labelling, datasheet).
+Phase 4 — cleansing, preprocessing figure, registration evaluation (A vs B), stone_features.csv, notebook 01.
 
 ## Known issues
 - OpenCV 5.0 is incompatible with the spec (no AKAZE); pinned 4.14.0.94 (DECISIONS D6).
@@ -62,5 +71,7 @@ importers, spec-driven pre-labelling, datasheet).
 - Generator misalignment range 0.1–0.6·d can place stones physically into neighbours (spec stress range).
 
 ## What the team must still provide
-- Real photos of imitation CZ/AD pieces + defect log + annotations (Phase R).
+- Buy ≥ 6 designs of imitation CZ/AD pieces; print `tools/aruco_tray_A4.pdf` at 100% and check the 50 mm bar.
+- Real photos of imitation CZ/AD pieces + defect log + annotations (Phase R), following CAPTURE_PROTOCOL.
+- Fill the [TEAM] fields in docs/DATASHEET.md.
 - Optional: a Colab `--full` training run; a jeweller's review of `configs/policy.yaml`.

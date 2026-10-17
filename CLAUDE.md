@@ -60,6 +60,7 @@ Start of a session: read PROGRESS.md, `git log --oneline -20`, run `python -m py
 | Synthetic data | `python -m jewelinspect synth --quick` (`--standard`, `--full`) |
 | Validate / clean | `python -m jewelinspect data validate --dataset <dir>` · `data clean --dataset <dir>` |
 | Per-stone features | `python -m jewelinspect data features --dataset <dir>` |
+| Import / pre-label real data | `python -m jewelinspect data import --src <file> --format labelstudio\|coco\|yolo` · `data prelabel --design <id> --images <dir> --defect-log <csv>` |
 | Train | `python -m jewelinspect train detector --quick` (also `stone-clf`, `anomaly`) |
 | Inspect one image | `python -m jewelinspect inspect --design <id> --image <path>` |
 | Calibrate REVIEW thresholds | `python -m jewelinspect calibrate --split val` |

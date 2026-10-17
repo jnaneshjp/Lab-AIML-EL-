@@ -72,3 +72,12 @@ Format: date · decision · reason · impact. Newest last. Scope changes are mar
 | D28 | 2026-10-17 | Glare is measured on the matched stone (not the whole slot) for appearance doubts; on the empty slot area only when nothing matched. Glare mask thresholds tightened to V ≥ 250, S ≤ 30. | Bright white-gold metal exposed next to a shifted stone is not glare on the stone. | Fewer spurious REVIEWs; true glare (L3) still triggers doubt. |
 | D29 | 2026-10-17 | When both decision passes agree, the result is explained with the certain findings only and the doubts become notes. | Listing an uncertain finding as the reason for REWORK was misleading. | Matches the spec ("keep the decision and note the uncertainty"). |
 | D30 | 2026-10-17 | Corrective-action texts live in `configs/actions.yaml`. | They are workshop wording, not code; editable without a programmer. | — |
+
+## Phase 3
+
+| # | Date | Decision | Reason | Impact |
+|---|---|---|---|---|
+| D31 | 2026-10-17 | Printed tray = same normalised layout as the design frame at 128 mm (markers 15 mm, ids 0–3 in the frame corners, centre cross, 50 mm scale bar). | One detection code path for synthetic (40 mm replica) and real trays; 128 mm fits A4 with margins and holds pieces up to ~50 mm. | `tray_info(img, frame_mm)` returns mm/px, rotation and a rectifying homography; verified on the printed raster (0.3% scale error) and a tilted synthetic render (median slot error < 2 px). |
+| D32 | 2026-10-17 | Capture logic lives in `jewelinspect.data.capture` and is unit-tested; the Streamlit capture app is a thin UI over it. | AppTest cannot drive `st.camera_input`, so the saving/naming/metadata logic must be testable without a camera. | Camera and upload both call `save_capture`. |
+| D33 | 2026-10-17 | Label Studio is used through its JSON export only; it is not a project dependency. | It is a separate app (installed in its own venv); our importers read its JSON. | `labelstudio_config.xml` names are tested against the importer constants. |
+| D34 | 2026-10-17 | Pre-labels are written as Label Studio *predictions* (spec-driven and model-assisted). | Annotators correct drafts instead of drawing from scratch; predictions are never mistaken for ground truth. | The team records time per image to report the saving. |

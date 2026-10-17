@@ -219,7 +219,79 @@ def demo_reset() -> None:
 @tools_app.command("tray")
 def tools_tray(out: Path | None = typer.Option(None, help="Output PDF path.")) -> None:
     """Generate the printable A4 ArUco capture tray (DICT_4X4_50, 4 markers, 50 mm scale bar)."""
-    _pending(3)
+    _init()
+    from jewelinspect.data.tray import write_tray_pdf
+
+    path = write_tray_pdf(out or get_paths().root / "tools" / "aruco_tray_A4.pdf")
+    typer.echo(f"wrote {path} (and a PNG preview next to it). Print at 100% / actual size.")
+
+
+@data_app.command("import")
+def data_import(src: Path = typer.Option(..., help="Annotation file (LS JSON / COCO JSON) or YOLO label folder."),
+                fmt: str = typer.Option(..., "--format", help="labelstudio | coco | yolo"),
+                images: Path | None = typer.Option(None, help="Image folder (needed for YOLO to read sizes)."),
+                out: Path | None = typer.Option(None, help="Output JSON (default data/real/annotations/imported.json).")) -> None:
+    """Convert annotations from Label Studio / COCO / YOLO into the internal JSON format."""
+    _init()
+    import json
+
+    import cv2
+
+    from jewelinspect.data.importers import read_coco, read_labelstudio, read_yolo
+
+    if fmt == "labelstudio":
+        anns = read_labelstudio(src)
+    elif fmt == "coco":
+        anns = read_coco(src)
+    elif fmt == "yolo":
+        if images is None:
+            raise typer.BadParameter("--images is required for YOLO (image sizes)")
+        anns = []
+        for img_path in sorted(Path(images).glob("*.jpg")):
+            im = cv2.imread(str(img_path))
+            anns.append(read_yolo(Path(src) / f"{img_path.stem}.txt", img_path.name, im.shape[1], im.shape[0]))
+    else:
+        raise typer.BadParameter("format must be labelstudio, coco or yolo")
+    target = out or get_paths().real / "annotations" / "imported.json"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps([a.to_dict() for a in anns], indent=1), encoding="utf-8")
+    typer.echo(f"imported {len(anns)} images, {sum(len(a.boxes) for a in anns)} boxes → {target}")
+
+
+@data_app.command("prelabel")
+def data_prelabel(design: str = typer.Option(..., help="Design id of the photographed piece."),
+                  images: Path = typer.Option(..., help="Folder with P*_S*_L*_V*_R*.jpg photos."),
+                  defect_log: Path | None = typer.Option(None, help="defect_log.csv (piece_id,state_id,slot_id,defect_type)."),
+                  mode: str = typer.Option("spec", help="spec (design-aware) | model (detector boxes)"),
+                  out: Path | None = typer.Option(None, help="Label Studio tasks JSON to import as predictions.")) -> None:
+    """Draft annotations for Label Studio: projected spec slots (+ defect log) or detector boxes."""
+    _init()
+    import cv2
+
+    from jewelinspect.data.capture import parse_capture_name
+    from jewelinspect.data.importers import write_labelstudio
+    from jewelinspect.data.prelabel import model_prelabel, read_defect_log, spec_prelabel, statuses_from_log
+    from jewelinspect.designs.spec_io import load_spec
+    from jewelinspect.inspect.factory import build_inspector
+
+    spec = load_spec(design)
+    log_rows = read_defect_log(defect_log) if defect_log else []
+    det = build_inspector(design, stage2="none", anomaly="none").detector
+    anns = []
+    for img_path in sorted(Path(images).glob("*.jpg")):
+        img = cv2.imread(str(img_path))
+        if img is None:
+            continue
+        meta = parse_capture_name(img_path.name) or {}
+        if mode == "spec":
+            st = statuses_from_log(log_rows, f"P{meta.get('piece', '')}", f"S{meta.get('state', '')}")
+            ann, info = spec_prelabel(img, spec, img_path.name, st, det)
+        else:
+            ann = model_prelabel(img, spec, img_path.name, det)
+        anns.append(ann)
+    target = out or get_paths().real / "annotations" / f"prelabel_{mode}_{design}.json"
+    write_labelstudio(anns, target, as_predictions=True, model_version=f"{mode}:{det.name}")
+    typer.echo(f"{len(anns)} images pre-labelled ({mode}) → {target}")
 
 
 @nb_app.command("run")

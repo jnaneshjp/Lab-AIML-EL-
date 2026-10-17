@@ -126,3 +126,30 @@ itself. Symmetric designs: all `symmetry_order` rotations are tried and ties are
    A: On HALO-01 the 5 required cases give PASS / REWORK (H05) / REWORK (C01 misaligned) / REWORK (C01
    missing, critical) / REVIEW (glare) — `results/phase2_cases/`. Known weak spots: false positives on brushed
    metal, tiny stones and harsh glare (L3) — the learned detector (Phase 6) targets exactly these.
+
+---
+
+## Phase 3 — Real-data tooling
+
+**What.** Everything needed to build StoneSet-Real: capture protocol, printable ArUco tray, a capture app with
+live checks and automatic naming, a Label Studio config, importers (Label Studio JSON, COCO, YOLO), spec-driven
+and model-assisted pre-labelling, inter-annotator agreement, and a datasheet template.
+
+**Likely questions.**
+1. *Q: Why an ArUco tray?*
+   A: Four markers with known size and position give millimetres per pixel (stone size in mm), orientation
+   (which way is up — this resolves symmetric designs), and a homography that removes camera tilt.
+2. *Q: How does spec-driven pre-labelling work?*
+   A: We register a top-view photo to the design (same Strategy B as inspection), project each slot as a box
+   with its slot id, and fill the status from the defect log the team wrote while creating defects. The
+   annotator only corrects. This is the design-aware idea (Gap 3) applied to labelling.
+3. *Q: How do you know your labels are reliable?*
+   A: Two people label the same 10% of images; we report IoU-matched F1 for boxes and Cohen's κ for statuses
+   (κ corrects for chance agreement). Those numbers go into the datasheet — whatever they turn out to be.
+4. *Q: Why split real data by physical piece?*
+   A: Photos of one piece under different lights are near-duplicates. If one is in training and another in
+   testing, the test measures memory, not generalisation.
+5. *Q: Why "imitation CZ/AD" pieces?*
+   A: They are cheap enough to damage deliberately, have the same setting structure (prongs, seats, halos),
+   and avoid any ethical or ownership issue with fine jewellery. The limitation (optics differ from diamonds)
+   is stated in the datasheet.

@@ -22,7 +22,7 @@ Every evidence path is relative to the repo root. Synthetic and real evidence ar
 ## Research gaps (synopsis §4)
 | Gap | Contribution | Experiment | Evidence | Status |
 |---|---|---|---|---|
-| G1 No public dataset | JewelSynth + StoneSet-Real tooling + datasheet | E8 | `docs/DATASHEET.md`, `results/e8_sim2real.json` | ⏳ [1, 3, R] |
+| G1 No public dataset | JewelSynth + StoneSet-Real tooling + datasheet | E8 | `data/synth/*/datacard.md`, `docs/CAPTURE_PROTOCOL.md`, `docs/ANNOTATION_GUIDE.md`, `docs/DATASHEET.md`, `tests/test_realdata_tooling.py`, `results/e8_sim2real.json` | 🟡 synthetic + tooling done; real data [R] |
 | G2 Set stones, not loose stones | full pipeline on set stones | E1–E6 | `results/` | ⏳ [7, 8] |
 | G3 Design spec as reference | design-aware vs design-agnostic | **E2** | `results/e2_design_aware.json` | ⏳ [8] |
 | G4 Missing stones under jewellery optics | `empty_setting` class, SAHI, size/design/lighting breakdown | E1, E2, E7 | `results/e1_*.json`, `results/e7_*.json` | ⏳ [8] |

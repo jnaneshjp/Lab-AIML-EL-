@@ -1,0 +1,34 @@
+<!--
+  JewelInspect / StoneSet-Real — Label Studio labeling config.
+  Paste into: Project → Settings → Labeling Interface → Code.
+  Boxes: the 4 detector classes. Per box (perRegion): slot status and slot id.
+  Per image: the team's decision under the policy (docs/POLICY.md) and free notes.
+  Importer: jewelinspect.data.importers.read_labelstudio (names below must not change).
+-->
+<View>
+  <Header value="Box every stone and empty setting; box prong defects and scratches. Then set each stone box's slot id and status."/>
+  <Image name="image" value="$image" zoom="true" zoomControl="true" rotateControl="false"/>
+  <RectangleLabels name="label" toName="image" strokeWidth="2">
+    <Label value="stone" background="#3CB44B" hotkey="1"/>
+    <Label value="empty_setting" background="#E62828" hotkey="2"/>
+    <Label value="prong_defect" background="#FF00FF" hotkey="3"/>
+    <Label value="scratch" background="#00C8FF" hotkey="4"/>
+  </RectangleLabels>
+  <Choices name="slot_status" toName="image" perRegion="true" choice="single" showInline="true">
+    <Choice value="ok"/>
+    <Choice value="missing"/>
+    <Choice value="misaligned"/>
+    <Choice value="tilted"/>
+    <Choice value="wrong_stone"/>
+    <Choice value="prong_defect"/>
+    <Choice value="unverified"/>
+  </Choices>
+  <TextArea name="slot_id" toName="image" perRegion="true" maxSubmissions="1" rows="1" placeholder="slot id from the design spec, e.g. H05"/>
+  <Choices name="image_decision" toName="image" choice="single" showInline="true">
+    <Choice value="PASS"/>
+    <Choice value="REVIEW"/>
+    <Choice value="REWORK"/>
+    <Choice value="REJECT"/>
+  </Choices>
+  <TextArea name="notes" toName="image" rows="2" placeholder="notes (glare, unsure, ...)"/>
+</View>
