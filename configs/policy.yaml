@@ -46,8 +46,10 @@ uncertainty:
   reg_max_residual: 0.20          # registration residual (fraction of diameter) above this -> REVIEW
   reg_min_inlier_ratio: 0.50
   glare_in_slot_max: 0.35         # glare fraction inside a slot above this -> slot uncertain
+  glare_in_slot_measure_max: 0.15 # above this, size/colour findings in that slot are only "uncertain"
   anomaly_band: [0.0, 0.0]        # placeholder; set by `calibrate` from validation scores
   max_extra_detections: 1         # more unassigned stone boxes than this -> REVIEW (wrong design?)
+  extra_min_conf: 0.75            # only confident, stone-sized detections inside the layout count as "extra"
   count_mismatch_frac: 0.30       # |found - expected| / expected above this -> REVIEW
   quality_flag_triggers: [blank, overexposed, very_blurry, out_of_frame, multiple_pieces]
   tta_instability: false          # test-time augmentation check (slower); enabled by experiments

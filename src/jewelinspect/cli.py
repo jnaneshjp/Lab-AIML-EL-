@@ -63,18 +63,61 @@ def env(out: Path = typer.Option(None, help="Output markdown path (default repor
 def synth(quick: bool = QUICK, standard: bool = STANDARD, full: bool = FULL,
           seed: int | None = typer.Option(None, help="Override the generator seed."),
           out: Path | None = typer.Option(None, help="Output folder (default data/synth/<mode>)."),
-          workers: int = typer.Option(1, help="Worker processes (1 = deterministic single process).")) -> None:
+          workers: int = typer.Option(1, help="Worker processes (output is identical for any number).")) -> None:
     """Generate the JewelSynth synthetic dataset (images, labels, masks, meta, manifest, datacard)."""
-    _pending(1)
+    mode = resolve_mode(quick, standard, full)
+    _init(f"synth_{mode}")
+    import shutil
+
+    from jewelinspect.synth.generator import generate
+
+    out_dir = generate(mode, seed=seed, out=out, workers=workers)
+    if out is None:  # canonical dataset: publish contact sheets as report figures
+        figs = get_paths().figures
+        figs.mkdir(parents=True, exist_ok=True)
+        for p in (out_dir / "contact_sheets").glob("*.jpg"):
+            shutil.copy2(p, figs / f"{p.stem.replace('synth_', f'synth_{mode}_')}{p.suffix}")
+    typer.echo(f"dataset written to {out_dir}")
+    typer.echo((out_dir / "generation_stats.json").read_text(encoding="utf-8"))
 
 
 @app.command()
 def inspect(design: str = typer.Option(..., help="Design id, e.g. HALO-01."),
             image: Path = typer.Option(..., exists=False, help="Image to inspect."),
             out: Path | None = typer.Option(None, help="Output folder for JSON + overlay."),
-            data_source: str = typer.Option("synthetic", help="synthetic | real | simulated-demo")) -> None:
+            data_source: str = typer.Option("synthetic", help="synthetic | real | simulated-demo"),
+            piece_id: str | None = typer.Option(None, help="Physical piece id (for history/reinspection)."),
+            detector: str = typer.Option("auto", help="auto | yolo | classical")) -> None:
     """Inspect one image against a stored design spec; writes InspectionResult JSON and an overlay."""
-    _pending(2)
+    _init()
+    import cv2
+
+    from jewelinspect.inspect.factory import build_inspector
+    from jewelinspect.viz.overlays import draw_overlay
+
+    insp = build_inspector(design, detector=detector)
+    res, art = insp.inspect_full(image, data_source=data_source, piece_id=piece_id, image_path=str(image))
+    out_dir = out or get_paths().results / "inspections" / f"{Path(image).stem}"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    json_path = out_dir / "inspection.json"
+    json_path.write_text(res.model_dump_json(indent=2), encoding="utf-8")
+    if art.image is not None:
+        ov = draw_overlay(art.image, res, anomaly_map=art.anomaly_map)
+        cv2.imwrite(str(out_dir / "overlay.png"), ov)
+    typer.echo(f"design {res.design_id} v{res.design_version} | data source: {res.data_source}")
+    typer.echo(f"decision: {res.decision} | quality {res.quality_score:.1f} | stones {res.found_count}/{res.expected_count}"
+               f" | registration {res.registration.method} residual {res.registration.residual_norm:.3f} "
+               f"inliers {res.registration.inlier_ratio:.0%}")
+    for r in res.decision_reasons:
+        typer.echo(f"  reason: {r}")
+    for v in res.slots:
+        if v.status != "ok" or v.uncertain:
+            typer.echo(f"  slot {v.slot_id} ({v.role}): {v.status}{' [uncertain]' if v.uncertain else ''} — "
+                       f"{'; '.join(v.reasons[:2])}")
+    for a in res.actions:
+        typer.echo(f"  action: {a}")
+    typer.echo(f"latency ms: {res.latency_ms}")
+    typer.echo(f"wrote {json_path} and overlay.png")
 
 
 @app.command()
@@ -100,9 +143,30 @@ def audit() -> None:
 
 # ---------------------------------------------------------------------------------------------
 @data_app.command("validate")
-def data_validate(dataset: Path = typer.Option(..., help="Dataset folder.")) -> None:
+def data_validate(dataset: Path = typer.Option(..., help="Dataset folder."),
+                  hashes: bool = typer.Option(True, help="Recompute SHA-256 of every file.")) -> None:
     """Validate images, labels, metadata and splits; report problems without changing anything."""
-    _pending(4)
+    _init()
+    import json
+
+    from jewelinspect.data.validate import summarise, validate_dataset
+
+    report = validate_dataset(dataset, check_hashes=hashes)
+    checked, failed = summarise(report)
+    typer.echo(f"{'check':40s} {'checked':>8s} {'failed':>7s}")
+    for name, v in sorted(report.items()):
+        typer.echo(f"{name:40s} {v['checked']:8d} {len(v['failed']):7d}")
+        for msg in v["failed"][:3]:
+            typer.echo(f"    - {msg}")
+    pass_rate = 100.0 * (checked - failed) / max(checked, 1)
+    typer.echo(f"TOTAL {checked} checks, {failed} failed ({pass_rate:.2f}% pass)")
+    out = get_paths().reports / f"validation_{Path(dataset).name}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps({"dataset": str(dataset), "checked": checked, "failed": failed, "report": report},
+                              indent=1), encoding="utf-8")
+    typer.echo(f"report: {out}")
+    if failed:
+        raise typer.Exit(code=1)
 
 
 @data_app.command("clean")

@@ -354,8 +354,10 @@ class UncertaintyPolicy(_Model):
     reg_max_residual: float = Field(gt=0)
     reg_min_inlier_ratio: float = Field(ge=0.0, le=1.0)
     glare_in_slot_max: float = Field(ge=0.0, le=1.0)
+    glare_in_slot_measure_max: float = Field(default=0.15, ge=0.0, le=1.0)  # size/colour unreliable above this
     anomaly_band: tuple[float, float]
     max_extra_detections: int = Field(ge=0)
+    extra_min_conf: float = Field(default=0.75, ge=0.0, le=1.0)  # only confident unmatched stones count as extra
     count_mismatch_frac: float = Field(ge=0.0, le=1.0)
     quality_flag_triggers: list[str] = Field(default_factory=list)
     tta_instability: bool = False

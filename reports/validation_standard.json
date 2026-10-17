@@ -1,0 +1,59 @@
+{
+ "dataset": "data\\synth\\standard",
+ "checked": 27208,
+ "failed": 0,
+ "report": {
+  "design_specs": {
+   "checked": 10,
+   "failed": []
+  },
+  "golden_images": {
+   "checked": 10,
+   "failed": []
+  },
+  "files_exist": {
+   "checked": 8704,
+   "failed": []
+  },
+  "sha256_matches_manifest": {
+   "checked": 8704,
+   "failed": []
+  },
+  "label_format": {
+   "checked": 2176,
+   "failed": []
+  },
+  "metadata_complete": {
+   "checked": 2176,
+   "failed": []
+  },
+  "every_slot_has_status": {
+   "checked": 2176,
+   "failed": []
+  },
+  "stone_boxes_match_present_stones": {
+   "checked": 2176,
+   "failed": []
+  },
+  "defect_free_has_spec_count": {
+   "checked": 1072,
+   "failed": []
+  },
+  "no_piece_in_two_split_groups": {
+   "checked": 1,
+   "failed": []
+  },
+  "held_out_designs_not_in_train_val": {
+   "checked": 1,
+   "failed": []
+  },
+  "held_out_lighting_not_in_train_val": {
+   "checked": 1,
+   "failed": []
+  },
+  "unknown_split": {
+   "checked": 1,
+   "failed": []
+  }
+ }
+}

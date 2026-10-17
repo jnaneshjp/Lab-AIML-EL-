@@ -1,0 +1,115 @@
+# JewelSynth procedural generator settings (spec §4a). Every sampled value is recorded in meta JSON.
+seed: 20261017
+data_source: synthetic
+dataset_version: v1
+
+# Render at 2x then downsample (anti-aliasing). Output size per mode is set under `modes`.
+supersample: 2
+jpeg_quality: [60, 95]
+
+modes:
+  quick:    {image_size: 640,  pieces_per_seen_design: 6,  pieces_per_heldout_design: 3,  corrupt_base_images: 6}
+  standard: {image_size: 1024, pieces_per_seen_design: 45, pieces_per_heldout_design: 20, corrupt_base_images: 30}
+  full:     {image_size: 1024, pieces_per_seen_design: 120, pieces_per_heldout_design: 40, corrupt_base_images: 60}
+
+captures_per_piece: [3, 5]          # a piece instance is photographed 3-5 times (lighting/view)
+unseen_lighting_captures: [1, 2]    # extra L3 captures for TEST pieces only
+after_capture_prob: 1.0             # each defective piece also gets a reworked ("after") capture
+
+splits:
+  train: 0.70
+  val: 0.15
+  test: 0.15
+  seen_lighting: [L1, L2, L4, L5]
+  heldout_lighting: [L3]
+
+# Piece-level defect mix (spec: ~45% clean, 35% one defect, 20% several)
+mix: {clean: 0.45, one: 0.35, several: 0.20}
+several_count: [2, 3]
+same_slot_combo_prob: 0.15          # in multi-defect pieces: missing stone + prong defect on one slot
+defect_weights:                     # relative frequency of each injected defect type
+  missing_stone: 0.24
+  misaligned_stone: 0.18
+  tilted_stone: 0.09
+  wrong_stone: 0.12
+  prong_defect: 0.12
+  scratch: 0.13
+  surface_anomaly: 0.12             # UNLABELLED (no detector box): dent, porosity, stain, solder blob
+balance_roles: true                 # choose a role uniformly first, then a slot of that role
+
+variation:                          # acceptable manufacturing variation (status stays "ok")
+  offset_max_frac_of_tol: 0.4
+  size_jitter: 0.04                 # +-4% diameter
+  rotation_jitter_deg: 8
+  metal_default_prob: 0.7           # otherwise another finish is sampled
+defects:
+  misaligned:
+    offset_range: [0.10, 0.60]      # x diameter
+    near_tol_prob: 0.6              # densely sample around the tolerance for E3
+    near_tol_band: [0.6, 1.6]       # x tolerance
+  tilted:
+    axis_ratio: [0.60, 0.90]
+  wrong_stone:
+    small: [0.65, 0.80]
+    large: [1.20, 1.35]
+    kinds: {small: 0.3, large: 0.3, colour: 0.4}   # NAVR-01 uses position swaps instead of colour
+  prong: {kinds: [missing, bent, short]}
+  scratch:
+    width_px_out: [1, 3]            # in OUTPUT pixels
+    length_frac: [0.04, 0.22]       # of canonical frame width
+  surface:
+    kinds: [dent, porosity, stain, solder_blob]
+
+hard_negatives:                     # per stone, per capture; labelled "stone" with hard_negative=true
+  glare_washout: {base_prob: 0.03, L3_prob: 0.12}
+  dark_reflection: {base_prob: 0.025, L3_prob: 0.05}
+
+metals:
+  yellow_gold:     {albedo: "#D4AF37", spec_tint: "#FFF1C1"}
+  rose_gold:       {albedo: "#C98B6B", spec_tint: "#FFE3D6"}
+  white_gold:      {albedo: "#D9DCE1", spec_tint: "#FFFFFF"}
+  oxidised_silver: {albedo: "#6E6E73", spec_tint: "#C8C8CC"}
+
+backgrounds: {white: 0.22, grey_gradient: 0.22, black_velvet: 0.18, beige_cloth: 0.18, tray: 0.20}
+
+lighting:
+  L1: {name: diffuse lightbox, ambient: 0.58, diffuse: 0.42, specular: 0.18, shininess: 18,
+       lights: [[0, 80, 1.0]], exposure: 1.00, wb: [1.0, 1.0, 1.0], noise: 0.008, sparkle: 0.6,
+       glare_blobs: 0, shadow: 0.10, ring: false}
+  L2: {name: ring light, ambient: 0.45, diffuse: 0.38, specular: 0.55, shininess: 30,
+       lights: [[0, 62, 0.25], [90, 62, 0.25], [180, 62, 0.25], [270, 62, 0.25]], exposure: 1.02,
+       wb: [1.02, 1.0, 0.98], noise: 0.010, sparkle: 1.0, glare_blobs: 0, shadow: 0.06, ring: true}
+  L3: {name: harsh spot with glare, ambient: 0.22, diffuse: 0.75, specular: 1.30, shininess: 55,
+       lights: [[-1, 38, 1.0]], exposure: 1.08, wb: [1.0, 1.0, 1.0], noise: 0.012, sparkle: 1.6,
+       glare_blobs: 3, shadow: 0.45, ring: false}
+  L4: {name: warm ambient, ambient: 0.62, diffuse: 0.30, specular: 0.22, shininess: 16,
+       lights: [[-1, 55, 1.0]], exposure: 0.86, wb: [0.76, 0.97, 1.16], noise: 0.012, sparkle: 0.5,
+       glare_blobs: 0, shadow: 0.15, ring: false}
+  L5: {name: dim and noisy, ambient: 0.50, diffuse: 0.36, specular: 0.25, shininess: 20,
+       lights: [[-1, 60, 1.0]], exposure: 0.58, wb: [1.0, 1.0, 1.0], noise: 0.040, sparkle: 0.5,
+       glare_blobs: 0, shadow: 0.10, ring: false}
+# lights: [azimuth_deg (-1 = random), elevation_deg, weight]; wb = per-channel gains in B, G, R order.
+
+camera:
+  rotation_deg: [-25, 25]           # pieces are placed roughly upright on the tray (capture protocol)
+  scale: [0.80, 1.20]
+  translate_frac: [-0.05, 0.05]
+  tilt_deg: [0, 30]                 # view bins 0-10, 10-20, 20-30
+  view_bins: [[0, 10], [10, 20], [20, 30]]
+  focal_frac: 1.3                   # focal length as a fraction of the render width
+  defocus_sigma_px_out: [0.0, 1.0]  # Gaussian defocus, output pixels
+  motion_prob: 0.15
+  motion_len_px_out: [1, 4]
+  exposure_jitter: 0.08
+  wb_jitter: 0.05
+  tray_scale: [0.80, 0.90]          # when the tray background is used, the markers must stay in view
+  tray_rotation_deg: [-15, 15]
+  tray_tilt_deg: [0, 20]
+
+corruption:                         # test_corrupt: graded on test images (E7)
+  blur_sigma_px: [1.0, 2.0, 3.5]
+  noise_sigma: [0.03, 0.06, 0.10]
+  jpeg_quality: [40, 20, 10]
+
+contact_sheets:
+  thumb: 160
