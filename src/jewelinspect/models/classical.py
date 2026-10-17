@@ -102,20 +102,22 @@ def seat_emptiness(gray: np.ndarray, cx: float, cy: float, r: float) -> tuple[bo
     return bool(dark >= 0.45 and ratio <= 0.2), dark, float(ratio)
 
 
-def ring_completeness(gray: np.ndarray, cx: float, cy: float, r: float, sectors: int = 8) -> float:
+def ring_completeness(gray: np.ndarray, cx: float, cy: float, r: float, sectors: int = 16) -> float:
     """Share of angular sectors in which a dark girdle ring separates the stone from brighter metal.
 
     A real stone (or empty seat) is closed all around; the straight edge of a shank or a bezel line
-    only darkens a few sectors. This rejects most false template matches on metal edges."""
+    only darkens a few sectors. Per direction we take the darkest radius in 0.75–1.1·r (large stones
+    have dark pavilion facets just inside the girdle) and compare it with the metal at 1.3–1.5·r.
+    Prongs break a few sectors, which is why the threshold is not 100%."""
     ang = np.linspace(0, 2 * np.pi, sectors * 4, endpoint=False)
-    radii = np.array([0.95, 1.05, 1.35, 1.5]) * r
+    radii = np.array([0.75, 0.83, 0.91, 1.0, 1.1, 1.3, 1.4, 1.5]) * r
     xs = cx + radii[:, None] * np.cos(ang)[None, :]
     ys = cy + radii[:, None] * np.sin(ang)[None, :]
     v = cv2.remap(gray, xs.astype(np.float32), ys.astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
-    ring = v[:2].min(axis=0)
-    outside = v[2:].mean(axis=0)
+    ring = v[:5].min(axis=0)
+    outside = v[5:].mean(axis=0)
     ok = (outside - ring) > 0.06
-    return float(ok.reshape(sectors, 4).mean(axis=1).__ge__(0.5).mean())
+    return float((ok.reshape(sectors, 4).mean(axis=1) >= 0.5).mean())
 
 
 def edge_radius(gray: np.ndarray, cx: float, cy: float, r: float) -> float:
@@ -222,7 +224,9 @@ def find_stones(img: np.ndarray, spec: DesignSpec, piece_mask: np.ndarray | None
             if ring < min_ring and not empty:
                 continue
             if not empty:
-                r = 0.5 * r + 0.5 * circle_fit_radius(smooth, x, y, r)
+                # search the girdle edge around the spec's nominal size (not the matched template scale),
+                # so a bright seat collar just outside the stone is not mistaken for its edge
+                r = 0.5 * r + 0.5 * circle_fit_radius(smooth, x, y, r_nom)
             conf = float(np.clip(0.5 * max(ring, float(empty)) + 0.5 * min(1.0, float(best[y, x]) / 0.2), 0.05, 1.0))
             cls = "empty_setting" if empty else "stone"
             dets.append(Detection(cls=cls, bbox=(x - r, y - r, x + r, y + r), conf=conf, source="classical"))

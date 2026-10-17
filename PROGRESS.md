@@ -1,6 +1,6 @@
 # PROGRESS — JewelInspect
 
-Last updated: 2026-10-17 (Phases 0–3 done; Phase 4 next)
+Last updated: 2026-10-17 (Phases 0–3 done; Phase 4 IN PROGRESS — see 'Phase 4 status')
 
 ## Phases
 - [x] Phase 0 — Foundations [W1] (2026-10-17)
@@ -58,8 +58,25 @@ Last updated: 2026-10-17 (Phases 0–3 done; Phase 4 next)
   synthetic render, capture naming/metadata, app smoke, LS config, 3 importer round-trips, spec pre-label on a
   fixture, agreement); full suite 67 passed; ruff clean.
 
+### Phase 4 status (IN PROGRESS, not accepted yet)
+Done (committed as WIP):
+- Strategy A registration (`preprocess/register_appearance.py`): AKAZE + ratio test + RANSAC, refined by ECC on
+  piece silhouettes; single-stone designs (SOL-01) use A because B cannot see misalignment of the only stone.
+- Pipeline ArUco stage: tray markers masked out of segmentation (fixes a false `multiple_pieces` flag),
+  tray rotation used as the orientation prior; colour tie-break for symmetric multi-colour designs (NAVR-01).
+- Classical finder improvements (16-sector ring test, nominal-size radius band); recall 0.72 on 48 quick-train
+  images (scratch evaluation, not yet a results/ file).
+- `eval/registration_eval.py` + `python -m jewelinspect data registration` + `viz/figures.py`.
+Open problem found: a 6-image smoke run on quick/val (`results/registration_eval_quick_val.*`) shows HIGH failure
+rates (B 5/6, A 4/6; mostly CLUS-01 and ETER-01). Must be investigated (error metric vs. symmetric slot-id
+permutation for CLUS-01's 6-fold layout; weak classical detections) BEFORE running and reporting the full eval.
+
 ## Next
-Phase 4 — cleansing, preprocessing figure, registration evaluation (A vs B), stone_features.csv, notebook 01.
+1. Debug registration failures above (check whether CLUS-01 errors are symmetric permutations; compare per-slot).
+2. Run `data registration --dataset data/synth/standard --split val --workers 3` and write the figure.
+3. Per-stone features → `data/processed/<ds>/stone_features.csv` (`data features`).
+4. `data clean` with the 8 checks → `reports/cleaning_report.md` (+ fault-injection self-test).
+5. Preprocessing pipeline figure; notebook 01 + `notebooks run`; tests; docs; commit "phase 4".
 
 ## Known issues
 - OpenCV 5.0 is incompatible with the spec (no AKAZE); pinned 4.14.0.94 (DECISIONS D6).

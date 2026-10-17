@@ -15,7 +15,9 @@ import cv2
 import numpy as np
 
 
-def piece_mask(img: np.ndarray, min_area_frac: float = 0.004) -> tuple[np.ndarray, dict]:
+def piece_mask(img: np.ndarray, min_area_frac: float = 0.004,
+               exclude: np.ndarray | None = None) -> tuple[np.ndarray, dict]:
+    """``exclude``: pixels that are known not to be the piece (e.g. ArUco tray markers)."""
     h, w = img.shape[:2]
     small_scale = 320.0 / max(h, w)
     small = cv2.resize(img, (max(8, int(w * small_scale)), max(8, int(h * small_scale))), interpolation=cv2.INTER_AREA)
@@ -35,6 +37,9 @@ def piece_mask(img: np.ndarray, min_area_frac: float = 0.004) -> tuple[np.ndarra
     k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
     m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, k, iterations=2)
     m = cv2.morphologyEx(m, cv2.MORPH_OPEN, k)
+    if exclude is not None:
+        ex = cv2.resize(exclude, (m.shape[1], m.shape[0]), interpolation=cv2.INTER_NEAREST) > 0
+        m[ex] = 0
     n, lab_cc, stats, _ = cv2.connectedComponentsWithStats(m, connectivity=8)
     area_min = min_area_frac * m.size
     keep = np.zeros_like(m)

@@ -27,6 +27,10 @@ preprocess:
   crop_k: 2.0             # slot crop side = k x expected diameter
   crop_size: 64           # slot crops are resized to this many pixels for stage-2
 
+tray:
+  frame_mm_real: 128.0       # printed A4 tray (tools tray)
+  frame_mm_synthetic: 40.0   # JewelSynth tray replica (DECISIONS D14)
+
 inspect:
   detector: auto          # auto | yolo | classical
   sahi: false

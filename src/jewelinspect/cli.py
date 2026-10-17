@@ -169,6 +169,35 @@ def data_validate(dataset: Path = typer.Option(..., help="Dataset folder."),
         raise typer.Exit(code=1)
 
 
+@data_app.command("registration")
+def data_registration(dataset: Path = typer.Option(..., help="Dataset folder (synthetic, with true homographies)."),
+                      split: str = typer.Option("val", help="Comma-separated splits to evaluate."),
+                      workers: int = typer.Option(3, help="Worker processes."),
+                      limit: int | None = typer.Option(None, help="Evaluate only the first N images.")) -> None:
+    """Evaluate registration Strategy A vs B vs auto against the true homographies (per lighting/view)."""
+    _init("registration_eval")
+    import json
+
+    from jewelinspect.eval.registration_eval import run, summarise
+    from jewelinspect.viz.figures import registration_figure
+
+    splits = [s.strip() for s in split.split(",")]
+    df = run(dataset, splits, workers=workers, limit=limit)
+    name = f"registration_eval_{Path(dataset).name}_{'+'.join(splits)}"
+    res_dir = get_paths().results
+    res_dir.mkdir(parents=True, exist_ok=True)
+    df.to_csv(res_dir / f"{name}.csv", index=False)
+    summary = {"data_source": "synthetic", "dataset": Path(dataset).name, "splits": splits, "n_images": len(df),
+               "fail_threshold_frac_diameter": 0.25}
+    for by in ("lighting", "view_bin", "design"):
+        summary[f"by_{by}"] = summarise(df, by).to_dict(orient="records")
+    summary["overall"] = summarise(df.assign(all="all"), "all").to_dict(orient="records")
+    (res_dir / f"{name}.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
+    fig = registration_figure(df, get_paths().figures / "registration_eval.png", title_suffix=f"{Path(dataset).name} {split}")
+    typer.echo(summarise(df.assign(all="all"), "all").to_string(index=False))
+    typer.echo(f"wrote results/{name}.csv/.json and {fig}")
+
+
 @data_app.command("clean")
 def data_clean(dataset: Path = typer.Option(..., help="Dataset folder.")) -> None:
     """Run the 8 cleansing checks and write reports/cleaning_report.md with before/after counts."""

@@ -108,7 +108,13 @@ class Inspector:
         self.registration = registration
         self.use_glare = use_glare
         self.use_clahe = use_clahe
-        self.registrar_a = None  # Strategy A (appearance) is attached in Phase 4
+        self._piece = None
+        self._rotation_prior = 0.0
+        self.registrar_a = None
+        if self.golden is not None and registration in ("auto", "A"):
+            from jewelinspect.preprocess.register_appearance import AppearanceRegistrar
+
+            self.registrar_a = AppearanceRegistrar(spec, self.golden, self.zmask)
 
     @classmethod
     def for_design(cls, design_id: str, designs_root: Path | None = None, **kw) -> Inspector:
@@ -159,9 +165,20 @@ class Inspector:
         base["image_size"] = (w, h)
         t = tick("load", t)
 
+        # 2 ArUco tray (optional): scale, orientation, and marker regions to exclude from the piece
+        from jewelinspect.preprocess.aruco import detect_markers, marker_mask, tray_info
+
+        tray_cfg = self.cfg.get("tray", {})
+        frame_mm = tray_cfg.get("frame_mm_synthetic", 40.0) if data_source == "synthetic"             else tray_cfg.get("frame_mm_real", 128.0)
+        found = detect_markers(img)
+        exclude = marker_mask(img.shape, found) if found else None
+        tray = tray_info(img, frame_mm) if found else None
+        self._rotation_prior = tray.rotation_deg if tray is not None and tray.rotation_deg is not None else 0.0
+        t = tick("aruco", t)
         # 1 quality gate + 3 segmentation (segmentation first so glare is measured on the piece)
-        pmask, pinfo = piece_mask(img)
+        pmask, pinfo = piece_mask(img, exclude=exclude)
         art.piece = pmask
+        self._piece = pmask
         qm = quality_metrics(img, self.pre, pmask)
         flags = quality_flags(qm, self.pre)
         if pinfo["n_components"] > 1:
@@ -171,6 +188,10 @@ class Inspector:
         if pinfo["area_frac"] < 0.003 and "blank" not in flags:
             flags.append("no_piece_found")
         qm.update({"piece_area_frac": pinfo["area_frac"], "n_components": float(pinfo["n_components"])})
+        if tray is not None:
+            qm.update({"tray_markers": float(len(tray.found_ids)), "tray_rotation_deg": float(tray.rotation_deg or 0.0)})
+            if tray.mm_per_px:
+                qm["mm_per_px"] = float(tray.mm_per_px)
         art.glare = glare_mask(img, self.pre) if self.use_glare else np.zeros(img.shape[:2], np.uint8)
         t = tick("quality+segment", t)
         if "blank" in flags:
@@ -180,8 +201,6 @@ class Inspector:
             res.latency_ms = {**lat, "total": round((time.perf_counter() - t_all) * 1000, 1)}
             return res, art
 
-        # 2 optional ArUco rectification (hook; Phase 3/4 fills art.extra["aruco"])
-        t = tick("aruco", t)
         # 4 detection on the colour-normalised image
         norm = normalise(img, self.pre, use_clahe=self.use_clahe)
         art.normalised = norm
@@ -256,11 +275,43 @@ class Inspector:
             return RegResult(np.diag([s, s, 1.0]), "none", 0.0, 1.0, self.spec.expected_count)
         results = []
         if self.registration in ("auto", "B"):
-            results.append(register_geometry(self.spec, dets, (w, h)))
+            results.append(register_geometry(self.spec, dets, (w, h), appearance_score=self._colour_score(img),
+                                             rotation_center_deg=self._rotation_prior))
         if self.registration in ("auto", "A") and self.registrar_a is not None:
-            results.append(self.registrar_a(img, dets))
+            results.append(self.registrar_a.register(img, self._piece, dets, self._rotation_prior))
         results = [r for r in results if r.H is not None]
         if not results:
             return RegResult(None, self.registration, float("inf"), 0.0, 0)
+        if self.spec.expected_count == 1:
+            # single-stone design: B aligns on the stone itself and can never see it misaligned,
+            # so a well-supported appearance registration (A) wins.
+            a = [r for r in results if r.method.startswith("A") and r.inlier_ratio >= 1.0]
+            if a:
+                return a[0]
         # keep the strategy with the lower robust residual (ties → more inliers)
         return min(results, key=lambda r: (r.residual_norm - 0.5 * r.inlier_ratio, -r.n_matched))
+
+    def _colour_score(self, img: np.ndarray):
+        """Tie-breaker for symmetric layouts whose stones differ in colour (e.g. Navratna):
+        mean CIEDE2000 between the photo and the spec colour at each projected slot (lower = better)."""
+        if len({s.colour for s in self.spec.slots}) < 3:
+            return None
+        from jewelinspect.inspect.verify import disc_lab_mean
+        from jewelinspect.preprocess.color import bgr_to_lab_float, delta_e, gray_world, hex_to_lab
+        from jewelinspect.preprocess.register import apply_h, local_scale
+
+        lab = bgr_to_lab_float(gray_world(img))
+        xy = np.array([(s.x, s.y) for s in self.spec.slots])
+        refs = [hex_to_lab(s.colour) for s in self.spec.slots]
+
+        def score(H: np.ndarray) -> float:
+            p = apply_h(H, xy)
+            r = 0.25 * np.array([s.diameter for s in self.spec.slots]) * local_scale(H, xy)
+            des = []
+            for (x, y), rr, ref in zip(p, r, refs):
+                m = disc_lab_mean(lab, x, y, rr)
+                if m is not None:
+                    des.append(delta_e(m, ref))
+            return float(np.mean(des)) if des else 1e9
+
+        return score

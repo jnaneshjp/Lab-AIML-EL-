@@ -164,7 +164,8 @@ def _score(cost: np.ndarray, n_slots: int, gate: float) -> float:
 
 def register_geometry(spec: DesignSpec, dets: list[Detection], image_size: tuple[int, int],
                       gate: float = 0.45, scale_range: tuple[float, float] = (0.6, 1.5), iterations: int = 1500,
-                      seed: int = 0, rotation_prior_deg: float = 30.0, appearance_score=None) -> RegResult:
+                      seed: int = 0, rotation_prior_deg: float = 30.0, appearance_score=None,
+                      rotation_center_deg: float = 0.0) -> RegResult:
     """Strategy B. ``appearance_score(H) -> float`` (lower = better) breaks symmetric ties if given."""
     w, h = image_size
     slots_xy = np.array([(s.x, s.y) for s in spec.slots], np.float64)
@@ -226,6 +227,7 @@ def register_geometry(spec: DesignSpec, dets: list[Detection], image_size: tuple
         if len(si) == 0:
             continue
         _, rot = _sim_params(Hm)
+        rot = (rot - rotation_center_deg + 180.0) % 360.0 - 180.0  # relative to the expected orientation
         res = float(np.median(cost))
         inl = cost <= 0.25
         res = float(np.median(cost[inl])) if inl.any() else res

@@ -88,3 +88,13 @@ def rectify(img: np.ndarray, info: TrayInfo, size: int = 1024) -> np.ndarray | N
         return None
     S = np.diag([size / FRAME_PX, size / FRAME_PX, 1.0])
     return cv2.warpPerspective(img, S @ info.H_image_to_frame, (size, size), flags=cv2.INTER_LINEAR)
+
+
+def marker_mask(img_shape: tuple[int, int], found: dict[int, np.ndarray], grow: float = 0.35) -> np.ndarray:
+    """Mask of the marker squares (grown by ``grow`` × side for the white quiet zone)."""
+    m = np.zeros(img_shape[:2], np.uint8)
+    for c in found.values():
+        ctr = c.mean(axis=0)
+        quad = ctr + (c - ctr) * (1 + 2 * grow)
+        cv2.fillConvexPoly(m, np.round(quad).astype(np.int32), 255)
+    return m
