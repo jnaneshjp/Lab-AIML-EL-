@@ -1,0 +1,616 @@
+{
+  "inspection_id": "INS-1ece3c13",
+  "timestamp": "2026-10-17T11:18:03+00:00",
+  "design_id": "HALO-01",
+  "design_version": 1,
+  "piece_id": null,
+  "batch_id": null,
+  "parent_inspection_id": null,
+  "data_source": "synthetic",
+  "image_path": "results\\phase2_cases\\missing_accent.png",
+  "image_size": [
+    640,
+    640
+  ],
+  "overlay_paths": {},
+  "registration": {
+    "method": "B-geometry",
+    "residual_norm": 0.0420578219520388,
+    "inlier_ratio": 1.0,
+    "ok": true,
+    "ambiguous": false,
+    "n_matched": 13,
+    "H": [
+      [
+        0.48044278969340937,
+        -0.047568644228327024,
+        63.56584710313787
+      ],
+      [
+        -0.014769702820564945,
+        0.5564843200185267,
+        7.902309282131336
+      ],
+      [
+        -0.00022994502027638987,
+        0.000022131313845493768,
+        1.0
+      ]
+    ]
+  },
+  "quality_flags": [
+    "glare"
+  ],
+  "quality_metrics": {
+    "blur_var": 2515.762936780905,
+    "frac_dark_clip": 0.0,
+    "frac_bright_clip": 0.0112109375,
+    "glare_frac_piece": 0.3220863526570048,
+    "gray_std": 40.34049179594604,
+    "mean_brightness": 69.2465087890625,
+    "piece_area_frac": 0.0646875,
+    "n_components": 1.0
+  },
+  "expected_count": 13,
+  "found_count": 12,
+  "slots": [
+    {
+      "slot_id": "C01",
+      "role": "centre",
+      "status": "ok",
+      "expected_xy": [
+        319.15578191744714,
+        319.2260412612546
+      ],
+      "expected_diameter": 69.90749388663075,
+      "observed": {
+        "slot_id": "C01",
+        "cls": "stone",
+        "bbox": [
+          284.70839964151384,
+          286.70839964151384,
+          349.29160035848616,
+          351.29160035848616
+        ],
+        "centre": [
+          317.0,
+          319.0
+        ],
+        "diameter": 64.58320071697233,
+        "confidence": 1.0,
+        "source": "classical",
+        "features": {}
+      },
+      "offset_norm": 0.031006691992035196,
+      "diam_ratio": 0.9927887942611068,
+      "delta_e": 6.833078508327047,
+      "confidences": {
+        "detector": 1.0
+      },
+      "stage2_probs": {},
+      "uncertain": false,
+      "uncertain_alt_status": null,
+      "reasons": []
+    },
+    {
+      "slot_id": "H01",
+      "role": "accent",
+      "status": "ok",
+      "expected_xy": [
+        323.9723635934318,
+        270.7869493186723
+      ],
+      "expected_diameter": 16.570038763860342,
+      "observed": {
+        "slot_id": "H01",
+        "cls": "stone",
+        "bbox": [
+          315.317304289341,
+          261.317304289341,
+          332.682695710659,
+          278.682695710659
+        ],
+        "centre": [
+          324.0,
+          270.0
+        ],
+        "diameter": 17.36539142131801,
+        "confidence": 1.0,
+        "source": "classical",
+        "features": {}
+      },
+      "offset_norm": 0.04752158118957186,
+      "diam_ratio": 1.1262170237104319,
+      "delta_e": 9.742811108050907,
+      "confidences": {
+        "detector": 1.0
+      },
+      "stage2_probs": {},
+      "uncertain": false,
+      "uncertain_alt_status": null,
+      "reasons": []
+    },
+    {
+      "slot_id": "H02",
+      "role": "accent",
+      "status": "ok",
+      "expected_xy": [
+        348.0296311085925,
+        279.4662163510519
+      ],
+      "expected_diameter": 16.818955756891384,
+      "observed": {
+        "slot_id": "H02",
+        "cls": "stone",
+        "bbox": [
+          341.2406860589981,
+          272.2406860589981,
+          356.7593139410019,
+          287.7593139410019
+        ],
+        "centre": [
+          349.0,
+          280.0
+        ],
+        "diameter": 15.518627882003784,
+        "confidence": 1.0,
+        "source": "classical",
+        "features": {}
+      },
+      "offset_norm": 0.06584790559859106,
+      "diam_ratio": 0.9915516157283789,
+      "delta_e": 6.300196829353284,
+      "confidences": {
+        "detector": 1.0
+      },
+      "stage2_probs": {},
+      "uncertain": false,
+      "uncertain_alt_status": null,
+      "reasons": []
+    },
+    {
+      "slot_id": "H03",
+      "role": "accent",
+      "status": "ok",
+      "expected_xy": [
+        364.60714727970213,
+        299.1476575951108
+      ],
+      "expected_diameter": 16.991557092827456,
+      "observed": {
+        "slot_id": "H03",
+        "cls": "stone",
+        "bbox": [
+          356.32595324516296,
+          292.32595324516296,
+          371.67404675483704,
+          307.67404675483704
+        ],
+        "centre": [
+          364.0,
+          300.0
+        ],
+        "diameter": 15.348093509674072,
+        "confidence": 0.9375,
+        "source": "classical",
+        "features": {}
+      },
+      "offset_norm": 0.06158809385395446,
+      "diam_ratio": 0.9706938826982779,
+      "delta_e": 5.216500729574735,
+      "confidences": {
+        "detector": 0.9375
+      },
+      "stage2_probs": {},
+      "uncertain": false,
+      "uncertain_alt_status": null,
+      "reasons": []
+    },
+    {
+      "slot_id": "H04",
+      "role": "accent",
+      "status": "ok",
+      "expected_xy": [
+        368.89513298452323,
+        324.49200384325303
+      ],
+      "expected_diameter": 17.037131751573767,
+      "observed": {
+        "slot_id": "H04",
+        "cls": "stone",
+        "bbox": [
+          361.1980524659157,
+          316.1980524659157,
+          376.8019475340843,
+          331.8019475340843
+        ],
+        "centre": [
+          369.0,
+          324.0
+        ],
+        "diameter": 15.60389506816864,
+        "confidence": 1.0,
+        "source": "classical",
+        "features": {}
+      },
+      "offset_norm": 0.029527008638736887,
+      "diam_ratio": 0.9842322119803195,
+      "delta_e": 5.952664900103758,
+      "confidences": {
+        "detector": 1.0
+      },
+      "stage2_probs": {},
+      "uncertain": false,
+      "uncertain_alt_status": null,
+      "reasons": []
+    },
+    {
+      "slot_id": "H05",
+      "role": "accent",
+      "status": "missing",
+      "expected_xy": [
+        359.628413312916,
+        348.3520045759846
+      ],
+      "expected_diameter": 16.94212324346792,
+      "observed": {
+        "slot_id": "H05",
+        "cls": "empty_setting",
+        "bbox": [
+          351.6812496185303,
+          339.6812496185303,
+          368.3187503814697,
+          356.3187503814697
+        ],
+        "centre": [
+          360.0,
+          348.0
+        ],
+        "diameter": 16.637500762939453,
+        "confidence": 1.0,
+        "source": "classical",
+        "features": {}
+      },
+      "offset_norm": null,
+      "diam_ratio": null,
+      "delta_e": null,
+      "confidences": {
+        "detector": 1.0
+      },
+      "stage2_probs": {},
+      "uncertain": false,
+      "uncertain_alt_status": null,
+      "reasons": [
+        "empty setting detected (conf 1.00)"
+      ]
+    },
+    {
+      "slot_id": "H06",
+      "role": "accent",
+      "status": "ok",
+      "expected_xy": [
+        339.5337430123169,
+        364.05455496483023
+      ],
+      "expected_diameter": 16.73504129673873,
+      "observed": {
+        "slot_id": "H06",
+        "cls": "stone",
+        "bbox": [
+          332.3685868382454,
+          356.3685868382454,
+          347.6314131617546,
+          371.6314131617546
+        ],
+        "centre": [
+          340.0,
+          364.0
+        ],
+        "diameter": 15.262826323509216,
+        "confidence": 1.0,
+        "source": "classical",
+        "features": {}
+      },
+      "offset_norm": 0.028051187009935367,
+      "diam_ratio": 0.9800973372369687,
+      "delta_e": 8.267251926136888,
+      "confidences": {
+        "detector": 1.0
+      },
+      "stage2_probs": {},
+      "uncertain": false,
+      "uncertain_alt_status": null,
+      "reasons": []
+    },
+    {
+      "slot_id": "H07",
+      "role": "accent",
+      "status": "ok",
+      "expected_xy": [
+        314.35792329244384,
+        367.47684041676524
+      ],
+      "expected_diameter": 16.47575521354992,
+      "observed": {
+        "slot_id": "H07",
+        "cls": "stone",
+        "bbox": [
+          306.28331965208054,
+          360.28331965208054,
+          321.71668034791946,
+          375.71668034791946
+        ],
+        "centre": [
+          314.0,
+          368.0
+        ],
+        "diameter": 15.433360695838928,
+        "confidence": 1.0,
+        "source": "classical",
+        "features": {}
+      },
+      "offset_norm": 0.03847355834680011,
+      "diam_ratio": 1.006644698625287,
+      "delta_e": 5.198644836161213,
+      "confidences": {
+        "detector": 1.0
+      },
+      "stage2_probs": {},
+      "uncertain": false,
+      "uncertain_alt_status": null,
+      "reasons": []
+    },
+    {
+      "slot_id": "H08",
+      "role": "accent",
+      "status": "ok",
+      "expected_xy": [
+        290.95566786683645,
+        358.05812040932585
+      ],
+      "expected_diameter": 16.23495243750197,
+      "observed": {
+        "slot_id": "H08",
+        "cls": "stone",
+        "bbox": [
+          284.4964876174927,
+          350.4964876174927,
+          299.5035123825073,
+          365.5035123825073
+        ],
+        "centre": [
+          292.0,
+          358.0
+        ],
+        "diameter": 15.007024765014648,
+        "confidence": 0.9375,
+        "source": "classical",
+        "features": {}
+      },
+      "offset_norm": 0.0644257000301378,
+      "diam_ratio": 0.993355301374713,
+      "delta_e": 4.4109751407196205,
+      "confidences": {
+        "detector": 0.9375
+      },
+      "stage2_probs": {},
+      "uncertain": false,
+      "uncertain_alt_status": null,
+      "reasons": []
+    },
+    {
+      "slot_id": "H09",
+      "role": "accent",
+      "status": "ok",
+      "expected_xy": [
+        275.35536189930974,
+        338.57511099443246
+      ],
+      "expected_diameter": 16.07414294341926,
+      "observed": {
+        "slot_id": "H09",
+        "cls": "stone",
+        "bbox": [
+          267.15541887283325,
+          330.15541887283325,
+          282.84458112716675,
+          345.84458112716675
+        ],
+        "centre": [
+          275.0,
+          338.0
+        ],
+        "diameter": 15.689162254333496,
+        "confidence": 1.0,
+        "source": "classical",
+        "features": {}
+      },
+      "offset_norm": 0.0420578219520388,
+      "diam_ratio": 1.0488972907010208,
+      "delta_e": 7.921129003077205,
+      "confidences": {
+        "detector": 1.0
+      },
+      "stage2_probs": {},
+      "uncertain": false,
+      "uncertain_alt_status": null,
+      "reasons": []
+    },
+    {
+      "slot_id": "H10",
+      "role": "accent",
+      "status": "ok",
+      "expected_xy": [
+        271.3893077464861,
+        314.1689494363319
+      ],
+      "expected_diameter": 16.032242049822504,
+      "observed": {
+        "slot_id": "H10",
+        "cls": "stone",
+        "bbox": [
+          263.28331965208054,
+          307.28331965208054,
+          278.71668034791946,
+          322.71668034791946
+        ],
+        "centre": [
+          271.0,
+          315.0
+        ],
+        "diameter": 15.433360695838928,
+        "confidence": 1.0,
+        "source": "classical",
+        "features": {}
+      },
+      "offset_norm": 0.05724199893188188,
+      "diam_ratio": 1.0344923429940094,
+      "delta_e": 7.158000678493867,
+      "confidences": {
+        "detector": 1.0
+      },
+      "stage2_probs": {},
+      "uncertain": false,
+      "uncertain_alt_status": null,
+      "reasons": []
+    },
+    {
+      "slot_id": "H11",
+      "role": "accent",
+      "status": "ok",
+      "expected_xy": [
+        280.00098296541296,
+        291.04845066356864
+      ],
+      "expected_diameter": 16.119135850278653,
+      "observed": {
+        "slot_id": "H11",
+        "cls": "stone",
+        "bbox": [
+          273.1980524659157,
+          283.1980524659157,
+          288.8019475340843,
+          298.8019475340843
+        ],
+        "centre": [
+          281.0,
+          291.0
+        ],
+        "diameter": 15.60389506816864,
+        "confidence": 1.0,
+        "source": "classical",
+        "features": {}
+      },
+      "offset_norm": 0.06204992886112929,
+      "diam_ratio": 1.0402849151098696,
+      "delta_e": 6.252260636707297,
+      "confidences": {
+        "detector": 1.0
+      },
+      "stage2_probs": {},
+      "uncertain": false,
+      "uncertain_alt_status": null,
+      "reasons": []
+    },
+    {
+      "slot_id": "H12",
+      "role": "accent",
+      "status": "ok",
+      "expected_xy": [
+        299.1185773360487,
+        275.14714171007716
+      ],
+      "expected_diameter": 16.31442821773155,
+      "observed": {
+        "slot_id": "H12",
+        "cls": "stone",
+        "bbox": [
+          291.1980524659157,
+          267.1980524659157,
+          306.8019475340843,
+          282.8019475340843
+        ],
+        "centre": [
+          299.0,
+          275.0
+        ],
+        "diameter": 15.60389506816864,
+        "confidence": 0.9375,
+        "source": "classical",
+        "features": {}
+      },
+      "offset_norm": 0.01158325920387783,
+      "diam_ratio": 1.0278321523659975,
+      "delta_e": 7.363900346542627,
+      "confidences": {
+        "detector": 0.9375
+      },
+      "stage2_probs": {},
+      "uncertain": false,
+      "uncertain_alt_status": null,
+      "reasons": []
+    }
+  ],
+  "defects": [
+    {
+      "defect_id": "D00",
+      "type": "missing_stone",
+      "slot_id": "H05",
+      "zone_id": "Z_SET",
+      "role": "accent",
+      "bbox": [
+        351.6812496185303,
+        339.6812496185303,
+        368.3187503814697,
+        356.3187503814697
+      ],
+      "mask_path": null,
+      "extent": 1.0,
+      "severity": 0.3960000000000001,
+      "level": "major",
+      "confidence": 1.0,
+      "source_module": "slot_verification",
+      "reworkable": true,
+      "uncertain": false,
+      "evidence": "empty setting detected (conf 1.00)"
+    }
+  ],
+  "extra_detections": [],
+  "quality_score": 60.4,
+  "decision": "REWORK",
+  "decision_reasons": [
+    "major missing_stone slot H05 (severity 0.40)"
+  ],
+  "uncertainty": {
+    "triggers": [],
+    "notes": [
+      "image quality note: glare"
+    ],
+    "decision_if_defect": "REWORK",
+    "decision_if_not_defect": "REWORK"
+  },
+  "actions": [
+    "Re-set accent stone in slot H05; check seat and prongs."
+  ],
+  "anomaly_score": null,
+  "latency_ms": {
+    "load": 29.4,
+    "quality+segment": 71.4,
+    "aruco": 0.0,
+    "detect": 363.4,
+    "register": 190.9,
+    "verify": 96.3,
+    "anomaly": 0.0,
+    "aggregate": 0.3,
+    "decide": 3.8,
+    "total": 755.7
+  },
+  "model_versions": {
+    "detector": "classical:1",
+    "stage2": "none (dark-seat heuristic)",
+    "anomaly": "none",
+    "registration": "auto"
+  },
+  "config_hash": "97521e47c17a",
+  "error": null
+}

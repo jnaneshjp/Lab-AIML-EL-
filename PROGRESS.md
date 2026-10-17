@@ -1,11 +1,11 @@
 # PROGRESS — JewelInspect
 
-Last updated: 2026-10-17 (Phase 0 done; Phase 1 in progress)
+Last updated: 2026-10-17 (Phases 0–2 done; Phase 3 next)
 
 ## Phases
 - [x] Phase 0 — Foundations [W1] (2026-10-17)
-- [ ] Phase 1 — Design specs + JewelSynth [W1–2]
-- [ ] Phase 2 — Walking skeleton [W2]
+- [x] Phase 1 — Design specs + JewelSynth [W1–2] (2026-10-17)
+- [x] Phase 2 — Walking skeleton [W2] (2026-10-17)
 - [ ] Phase 3 — Real-data tooling [by W3]
 - [ ] Phase 4 — Cleansing, preprocessing, registration, features [W6–7]
 - [ ] Phase 5 — EDA [W6–7]
@@ -28,13 +28,38 @@ Last updated: 2026-10-17 (Phase 0 done; Phase 1 in progress)
 - Checks run: fresh venv install from requirements.txt → exit 0 in 878 s (logs/fresh_install_phase0.log);
   `python -m jewelinspect --help` OK; 9 tests pass; ruff clean.
 
+### Phase 1 (2026-10-17)
+- 10 design families (8 seen + PAVE-01, MARQ-01 held out) → validated `spec.json`, `golden_L1.jpg`,
+  `zones.png` in `data/designs/`; import/export JSON/CSV; `docs/DESIGN_SPEC_FORMAT.md`.
+- JewelSynth renderer (metal shading, faceted/cabochon stones, empty seats, prongs, 5 lighting presets,
+  5 backgrounds incl. ArUco tray, camera homography + blur/noise/WB/JPEG, hard negatives, labelled and
+  UNLABELLED defects, before/after captures) with YOLO labels, COCO, masks, meta, manifest (SHA-256),
+  datacard, contact sheets; `data validate`.
+- Checks run: `synth --quick` → 306 images in 82 s (3.45–3.47 img/s, 1 process);
+  `data validate` quick → 3,887 checks, 0 failed; standard set → 2,176 images (8.7 min, 3 workers),
+  27,208 checks, 0 failed; determinism (same seed, 1 vs 2 workers → identical SHA-256) and split/leakage
+  tests pass (plans of quick and standard + generated sets).
+### Phase 2 (2026-10-17)
+- Preprocessing (gray-world, CLAHE, glare mask, quality gate, piece segmentation), classical ring-kernel
+  finder, Strategy B registration (RANSAC + trimmed ICP + symmetry), Hungarian slot verification,
+  aggregation, severity, decision with decision-relevant uncertainty, corrective actions, overlays,
+  `inspect` CLI (JSON + overlay), bare Inspect page + Home.
+- Checks run: 5 HALO-01 cases via CLI → PASS / REWORK (H05 missing) / REWORK (C01 misaligned) /
+  REWORK (C01 missing, critical) / REVIEW (glare) — `results/phase2_cases/`; `tests/test_pipeline_e2e.py`
+  (11 tests incl. corrupt + blank input, CLI, AppTest) pass; full suite 53 passed; ruff clean.
+
 ## Next
-Phase 1 — design specs + JewelSynth.
+Phase 3 — real-data tooling (capture protocol, ArUco tray PDF, capture app, Label Studio config,
+importers, spec-driven pre-labelling, datasheet).
 
 ## Known issues
 - OpenCV 5.0 is incompatible with the spec (no AKAZE); pinned 4.14.0.94 (DECISIONS D6).
 - The repo sits in a OneDrive-synced folder (DECISIONS D9).
 - Only ~1.4 GB RAM was free when measured; heavy training may need other apps closed.
+- Classical finder (baseline): many false positives on brushed metal (ETER/MANGO), recall 0.73 on quick
+  train images; SOL-01 misalignment/wrong size cannot be measured by Strategy B alone (needs Strategy A).
+- Under harsh glare (L3) the skeleton sometimes gives REWORK instead of REVIEW (e.g. TENN-01 glare case).
+- Generator misalignment range 0.1–0.6·d can place stones physically into neighbours (spec stress range).
 
 ## What the team must still provide
 - Real photos of imitation CZ/AD pieces + defect log + annotations (Phase R).

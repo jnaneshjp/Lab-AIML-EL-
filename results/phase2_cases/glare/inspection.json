@@ -1,0 +1,717 @@
+{
+  "inspection_id": "INS-e30d904b",
+  "timestamp": "2026-10-17T11:18:10+00:00",
+  "design_id": "HALO-01",
+  "design_version": 1,
+  "piece_id": null,
+  "batch_id": null,
+  "parent_inspection_id": null,
+  "data_source": "synthetic",
+  "image_path": "results\\phase2_cases\\glare.png",
+  "image_size": [
+    640,
+    640
+  ],
+  "overlay_paths": {},
+  "registration": {
+    "method": "B-geometry",
+    "residual_norm": 0.09187315385576805,
+    "inlier_ratio": 0.23076923076923078,
+    "ok": false,
+    "ambiguous": true,
+    "n_matched": 3,
+    "H": [
+      [
+        0.6232721666099444,
+        0.017574256832696478,
+        -5.50012786722931
+      ],
+      [
+        -0.017574256832696474,
+        0.6232721666099444,
+        4.570693350139663
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ]
+    ]
+  },
+  "quality_flags": [
+    "glare"
+  ],
+  "quality_metrics": {
+    "blur_var": 2254.3935493341714,
+    "frac_dark_clip": 0.0,
+    "frac_bright_clip": 0.01195068359375,
+    "glare_frac_piece": 0.2358058608058608,
+    "gray_std": 32.68712525500395,
+    "mean_brightness": 75.61735107421875,
+    "piece_area_frac": 0.05865234375,
+    "n_components": 1.0
+  },
+  "expected_count": 13,
+  "found_count": 6,
+  "slots": [
+    {
+      "slot_id": "C01",
+      "role": "centre",
+      "status": "ok",
+      "expected_xy": [
+        322.61324093540287,
+        314.68802315609065
+      ],
+      "expected_diameter": 70.23327995329493,
+      "observed": {
+        "slot_id": "C01",
+        "cls": "stone",
+        "bbox": [
+          285.59999918937683,
+          276.59999918937683,
+          360.40000081062317,
+          351.40000081062317
+        ],
+        "centre": [
+          323.0,
+          314.0
+        ],
+        "diameter": 74.80000162124634,
+        "confidence": 0.7843098416924477,
+        "source": "classical",
+        "features": {}
+      },
+      "offset_norm": 0.011237936799114293,
+      "diam_ratio": 0.9912536322247377,
+      "delta_e": 4.8198827694946855,
+      "confidences": {
+        "detector": 0.7843098416924477
+      },
+      "stage2_probs": {},
+      "uncertain": true,
+      "uncertain_alt_status": "missing",
+      "reasons": [
+        "glare covers 48% of the stone"
+      ]
+    },
+    {
+      "slot_id": "H01",
+      "role": "accent",
+      "status": "misaligned",
+      "expected_xy": [
+        321.2313771206479,
+        265.6801326955507
+      ],
+      "expected_diameter": 16.598099363962277,
+      "observed": {
+        "slot_id": "H01",
+        "cls": "stone",
+        "bbox": [
+          313.6670219898224,
+          263.6670219898224,
+          328.3329780101776,
+          278.3329780101776
+        ],
+        "centre": [
+          321.0,
+          271.0
+        ],
+        "diameter": 14.665956020355225,
+        "confidence": 0.6004267558455467,
+        "source": "classical",
+        "features": {}
+      },
+      "offset_norm": 0.3208136338889105,
+      "diam_ratio": 0.822390629821271,
+      "delta_e": 4.816985441565108,
+      "confidences": {
+        "detector": 0.6004267558455467
+      },
+      "stage2_probs": {},
+      "uncertain": true,
+      "uncertain_alt_status": "ok",
+      "reasons": [
+        "offset 0.32×d > tol 0.25",
+        "glare covers 75% of the stone"
+      ]
+    },
+    {
+      "slot_id": "H02",
+      "role": "accent",
+      "status": "unverified",
+      "expected_xy": [
+        345.9234956361992,
+        271.5521688312918
+      ],
+      "expected_diameter": 16.598099363963033,
+      "observed": null,
+      "offset_norm": null,
+      "diam_ratio": null,
+      "delta_e": null,
+      "confidences": {},
+      "stage2_probs": {},
+      "uncertain": true,
+      "uncertain_alt_status": "missing",
+      "reasons": [
+        "no stone matched and no confirmation of an empty seat",
+        "dark-seat heuristic: dark fraction 0.00, empty=False",
+        "glare covers 100% of the slot"
+      ]
+    },
+    {
+      "slot_id": "H03",
+      "role": "accent",
+      "status": "unverified",
+      "expected_xy": [
+        364.3670557028785,
+        288.984154674681
+      ],
+      "expected_diameter": 16.598099363962277,
+      "observed": null,
+      "offset_norm": null,
+      "diam_ratio": null,
+      "delta_e": null,
+      "confidences": {},
+      "stage2_probs": {},
+      "uncertain": true,
+      "uncertain_alt_status": "missing",
+      "reasons": [
+        "no stone matched and no confirmation of an empty seat",
+        "dark-seat heuristic: dark fraction 0.00, empty=False",
+        "glare covers 100% of the slot"
+      ]
+    },
+    {
+      "slot_id": "H04",
+      "role": "accent",
+      "status": "unverified",
+      "expected_xy": [
+        371.62113139594277,
+        313.30615934133573
+      ],
+      "expected_diameter": 16.598099363962298,
+      "observed": null,
+      "offset_norm": null,
+      "diam_ratio": null,
+      "delta_e": null,
+      "confidences": {},
+      "stage2_probs": {},
+      "uncertain": true,
+      "uncertain_alt_status": "missing",
+      "reasons": [
+        "no stone matched and no confirmation of an empty seat",
+        "dark-seat heuristic: dark fraction 0.02, empty=False"
+      ]
+    },
+    {
+      "slot_id": "H05",
+      "role": "accent",
+      "status": "misaligned",
+      "expected_xy": [
+        365.7490952602017,
+        337.99827785688706
+      ],
+      "expected_diameter": 16.598099363962252,
+      "observed": {
+        "slot_id": "H05",
+        "cls": "stone",
+        "bbox": [
+          362.6049610376358,
+          327.6049610376358,
+          375.3950389623642,
+          340.3950389623642
+        ],
+        "centre": [
+          369.0,
+          334.0
+        ],
+        "diameter": 12.790077924728394,
+        "confidence": 0.7374968752264977,
+        "source": "classical",
+        "features": {}
+      },
+      "offset_norm": 0.3104642388346417,
+      "diam_ratio": 0.7172011306580862,
+      "delta_e": 27.931199846525047,
+      "confidences": {
+        "detector": 0.7374968752264977
+      },
+      "stage2_probs": {},
+      "uncertain": false,
+      "uncertain_alt_status": null,
+      "reasons": [
+        "offset 0.31×d > tol 0.25"
+      ]
+    },
+    {
+      "slot_id": "H06",
+      "role": "accent",
+      "status": "unverified",
+      "expected_xy": [
+        348.3171094168125,
+        356.44183792356625
+      ],
+      "expected_diameter": 16.598099363963033,
+      "observed": null,
+      "offset_norm": null,
+      "diam_ratio": null,
+      "delta_e": null,
+      "confidences": {},
+      "stage2_probs": {},
+      "uncertain": true,
+      "uncertain_alt_status": "missing",
+      "reasons": [
+        "no stone matched and no confirmation of an empty seat",
+        "dark-seat heuristic: dark fraction 0.02, empty=False"
+      ]
+    },
+    {
+      "slot_id": "H07",
+      "role": "accent",
+      "status": "unverified",
+      "expected_xy": [
+        323.9951047501578,
+        363.69591361663055
+      ],
+      "expected_diameter": 16.598099363962252,
+      "observed": null,
+      "offset_norm": null,
+      "diam_ratio": null,
+      "delta_e": null,
+      "confidences": {},
+      "stage2_probs": {},
+      "uncertain": true,
+      "uncertain_alt_status": "missing",
+      "reasons": [
+        "no stone matched and no confirmation of an empty seat",
+        "dark-seat heuristic: dark fraction 0.00, empty=False",
+        "glare covers 39% of the slot"
+      ]
+    },
+    {
+      "slot_id": "H08",
+      "role": "accent",
+      "status": "unverified",
+      "expected_xy": [
+        299.30298623460646,
+        357.8238774808895
+      ],
+      "expected_diameter": 16.598099363963033,
+      "observed": null,
+      "offset_norm": null,
+      "diam_ratio": null,
+      "delta_e": null,
+      "confidences": {},
+      "stage2_probs": {},
+      "uncertain": true,
+      "uncertain_alt_status": "missing",
+      "reasons": [
+        "no stone matched and no confirmation of an empty seat",
+        "dark-seat heuristic: dark fraction 0.00, empty=False",
+        "glare covers 97% of the slot"
+      ]
+    },
+    {
+      "slot_id": "H09",
+      "role": "accent",
+      "status": "unverified",
+      "expected_xy": [
+        280.8594261679272,
+        340.3918916375003
+      ],
+      "expected_diameter": 16.598099363963765,
+      "observed": null,
+      "offset_norm": null,
+      "diam_ratio": null,
+      "delta_e": null,
+      "confidences": {},
+      "stage2_probs": {},
+      "uncertain": true,
+      "uncertain_alt_status": "missing",
+      "reasons": [
+        "no stone matched and no confirmation of an empty seat",
+        "dark-seat heuristic: dark fraction 0.02, empty=False"
+      ]
+    },
+    {
+      "slot_id": "H10",
+      "role": "accent",
+      "status": "misaligned",
+      "expected_xy": [
+        273.60535047486286,
+        316.0698869708456
+      ],
+      "expected_diameter": 16.59809936396381,
+      "observed": {
+        "slot_id": "H10",
+        "cls": "stone",
+        "bbox": [
+          260.7453902006149,
+          304.7453902006149,
+          279.2546097993851,
+          323.2546097993851
+        ],
+        "centre": [
+          270.0,
+          314.0
+        ],
+        "diameter": 18.509219598770187,
+        "confidence": 1.0,
+        "source": "classical",
+        "features": {}
+      },
+      "offset_norm": 0.25046728334374374,
+      "diam_ratio": 1.0379008870751223,
+      "delta_e": 9.36991124479781,
+      "confidences": {
+        "detector": 1.0
+      },
+      "stage2_probs": {},
+      "uncertain": true,
+      "uncertain_alt_status": "ok",
+      "reasons": [
+        "offset 0.25×d > tol 0.25"
+      ]
+    },
+    {
+      "slot_id": "H11",
+      "role": "accent",
+      "status": "ok",
+      "expected_xy": [
+        279.47738661060396,
+        291.37776845529424
+      ],
+      "expected_diameter": 16.59809936396301,
+      "observed": {
+        "slot_id": "H11",
+        "cls": "stone",
+        "bbox": [
+          268.8493745803833,
+          281.8493745803833,
+          287.1506254196167,
+          300.1506254196167
+        ],
+        "centre": [
+          278.0,
+          291.0
+        ],
+        "diameter": 18.301250839233376,
+        "confidence": 0.875,
+        "source": "classical",
+        "features": {}
+      },
+      "offset_norm": 0.09187315385576805,
+      "diam_ratio": 1.0262390793552232,
+      "delta_e": 9.60258040207072,
+      "confidences": {
+        "detector": 0.875
+      },
+      "stage2_probs": {},
+      "uncertain": false,
+      "uncertain_alt_status": null,
+      "reasons": []
+    },
+    {
+      "slot_id": "H12",
+      "role": "accent",
+      "status": "ok",
+      "expected_xy": [
+        296.90937245399317,
+        272.934208388615
+      ],
+      "expected_diameter": 16.598099363963765,
+      "observed": {
+        "slot_id": "H12",
+        "cls": "stone",
+        "bbox": [
+          289.00535115003584,
+          265.00535115003584,
+          306.99464884996416,
+          282.99464884996416
+        ],
+        "centre": [
+          298.0,
+          274.0
+        ],
+        "diameter": 17.98929769992833,
+        "confidence": 0.875,
+        "source": "classical",
+        "features": {}
+      },
+      "offset_norm": 0.09187315385576944,
+      "diam_ratio": 1.0087463677752624,
+      "delta_e": 7.950763683836959,
+      "confidences": {
+        "detector": 0.875
+      },
+      "stage2_probs": {},
+      "uncertain": false,
+      "uncertain_alt_status": null,
+      "reasons": []
+    }
+  ],
+  "defects": [
+    {
+      "defect_id": "D00",
+      "type": "missing_stone",
+      "slot_id": "C01",
+      "zone_id": "Z_CS",
+      "role": "centre",
+      "bbox": [
+        285.59999918937683,
+        276.59999918937683,
+        360.40000081062317,
+        351.40000081062317
+      ],
+      "mask_path": null,
+      "extent": 1.0,
+      "severity": 0.9,
+      "level": "critical",
+      "confidence": 0.7843098416924477,
+      "source_module": "slot_verification",
+      "reworkable": true,
+      "uncertain": true,
+      "evidence": "glare covers 48% of the stone"
+    },
+    {
+      "defect_id": "D01",
+      "type": "misaligned_stone",
+      "slot_id": "H01",
+      "zone_id": "Z_SET",
+      "role": "accent",
+      "bbox": [
+        313.6670219898224,
+        263.6670219898224,
+        328.3329780101776,
+        278.3329780101776
+      ],
+      "mask_path": null,
+      "extent": 0.641627267777821,
+      "severity": 0.22585279825779303,
+      "level": "minor",
+      "confidence": 0.6004267558455467,
+      "source_module": "slot_verification",
+      "reworkable": true,
+      "uncertain": true,
+      "evidence": "offset 0.32×d > tol 0.25; glare covers 75% of the stone"
+    },
+    {
+      "defect_id": "D02",
+      "type": "missing_stone",
+      "slot_id": "H02",
+      "zone_id": "Z_SET",
+      "role": "accent",
+      "bbox": null,
+      "mask_path": null,
+      "extent": 1.0,
+      "severity": 0.3960000000000001,
+      "level": "major",
+      "confidence": 0.5,
+      "source_module": "slot_verification",
+      "reworkable": true,
+      "uncertain": true,
+      "evidence": "no stone matched and no confirmation of an empty seat; dark-seat heuristic: dark fraction 0.00, empty=False; glare covers 100% of the slot"
+    },
+    {
+      "defect_id": "D03",
+      "type": "missing_stone",
+      "slot_id": "H03",
+      "zone_id": "Z_SET",
+      "role": "accent",
+      "bbox": null,
+      "mask_path": null,
+      "extent": 1.0,
+      "severity": 0.3960000000000001,
+      "level": "major",
+      "confidence": 0.5,
+      "source_module": "slot_verification",
+      "reworkable": true,
+      "uncertain": true,
+      "evidence": "no stone matched and no confirmation of an empty seat; dark-seat heuristic: dark fraction 0.00, empty=False; glare covers 100% of the slot"
+    },
+    {
+      "defect_id": "D04",
+      "type": "missing_stone",
+      "slot_id": "H04",
+      "zone_id": "Z_SET",
+      "role": "accent",
+      "bbox": null,
+      "mask_path": null,
+      "extent": 1.0,
+      "severity": 0.3960000000000001,
+      "level": "major",
+      "confidence": 0.5,
+      "source_module": "slot_verification",
+      "reworkable": true,
+      "uncertain": true,
+      "evidence": "no stone matched and no confirmation of an empty seat; dark-seat heuristic: dark fraction 0.02, empty=False"
+    },
+    {
+      "defect_id": "D05",
+      "type": "misaligned_stone",
+      "slot_id": "H05",
+      "zone_id": "Z_SET",
+      "role": "accent",
+      "bbox": [
+        362.6049610376358,
+        327.6049610376358,
+        375.3950389623642,
+        340.3950389623642
+      ],
+      "mask_path": null,
+      "extent": 0.6209284776692834,
+      "severity": 0.2185668241395878,
+      "level": "minor",
+      "confidence": 0.7374968752264977,
+      "source_module": "slot_verification",
+      "reworkable": true,
+      "uncertain": false,
+      "evidence": "offset 0.31×d > tol 0.25"
+    },
+    {
+      "defect_id": "D06",
+      "type": "missing_stone",
+      "slot_id": "H06",
+      "zone_id": "Z_SET",
+      "role": "accent",
+      "bbox": null,
+      "mask_path": null,
+      "extent": 1.0,
+      "severity": 0.3960000000000001,
+      "level": "major",
+      "confidence": 0.5,
+      "source_module": "slot_verification",
+      "reworkable": true,
+      "uncertain": true,
+      "evidence": "no stone matched and no confirmation of an empty seat; dark-seat heuristic: dark fraction 0.02, empty=False"
+    },
+    {
+      "defect_id": "D07",
+      "type": "missing_stone",
+      "slot_id": "H07",
+      "zone_id": "Z_SET",
+      "role": "accent",
+      "bbox": null,
+      "mask_path": null,
+      "extent": 1.0,
+      "severity": 0.3960000000000001,
+      "level": "major",
+      "confidence": 0.5,
+      "source_module": "slot_verification",
+      "reworkable": true,
+      "uncertain": true,
+      "evidence": "no stone matched and no confirmation of an empty seat; dark-seat heuristic: dark fraction 0.00, empty=False; glare covers 39% of the slot"
+    },
+    {
+      "defect_id": "D08",
+      "type": "missing_stone",
+      "slot_id": "H08",
+      "zone_id": "Z_SET",
+      "role": "accent",
+      "bbox": null,
+      "mask_path": null,
+      "extent": 1.0,
+      "severity": 0.3960000000000001,
+      "level": "major",
+      "confidence": 0.5,
+      "source_module": "slot_verification",
+      "reworkable": true,
+      "uncertain": true,
+      "evidence": "no stone matched and no confirmation of an empty seat; dark-seat heuristic: dark fraction 0.00, empty=False; glare covers 97% of the slot"
+    },
+    {
+      "defect_id": "D09",
+      "type": "missing_stone",
+      "slot_id": "H09",
+      "zone_id": "Z_SET",
+      "role": "accent",
+      "bbox": null,
+      "mask_path": null,
+      "extent": 1.0,
+      "severity": 0.3960000000000001,
+      "level": "major",
+      "confidence": 0.5,
+      "source_module": "slot_verification",
+      "reworkable": true,
+      "uncertain": true,
+      "evidence": "no stone matched and no confirmation of an empty seat; dark-seat heuristic: dark fraction 0.02, empty=False"
+    },
+    {
+      "defect_id": "D10",
+      "type": "misaligned_stone",
+      "slot_id": "H10",
+      "zone_id": "Z_SET",
+      "role": "accent",
+      "bbox": [
+        260.7453902006149,
+        304.7453902006149,
+        279.2546097993851,
+        323.2546097993851
+      ],
+      "mask_path": null,
+      "extent": 0.5009345666874875,
+      "severity": 0.17632896747399565,
+      "level": "minor",
+      "confidence": 1.0,
+      "source_module": "slot_verification",
+      "reworkable": true,
+      "uncertain": true,
+      "evidence": "offset 0.25×d > tol 0.25"
+    }
+  ],
+  "extra_detections": [],
+  "quality_score": 78.14,
+  "decision": "REVIEW",
+  "decision_reasons": [
+    "REVIEW: registration unreliable (B-geometry: residual 0.09, inliers 23%)",
+    "REVIEW: large count mismatch: 7 unexplained slots + 0 extra detections for 13 expected stones",
+    "quality score 78.1 < pass_min_quality 80"
+  ],
+  "uncertainty": {
+    "triggers": [
+      "registration unreliable (B-geometry: residual 0.09, inliers 23%)",
+      "large count mismatch: 7 unexplained slots + 0 extra detections for 13 expected stones"
+    ],
+    "notes": [
+      "image quality note: glare",
+      "symmetric design: slot identities may be rotated (positions are still checked)"
+    ],
+    "decision_if_defect": "REWORK",
+    "decision_if_not_defect": "REWORK"
+  },
+  "actions": [
+    "Send to a human inspector: registration unreliable (B-geometry: residual 0.09, inliers 23%); large count mismatch: 7 unexplained slots + 0 extra detections for 13 expected stones; quality score 78.1 < pass_min_quality 80.",
+    "(if confirmed) Re-set the centre stone in slot C01; inspect the seat and all prongs before setting.",
+    "(if confirmed) Re-set accent stone in slot H02; check seat and prongs.",
+    "(if confirmed) Re-set accent stone in slot H03; check seat and prongs.",
+    "(if confirmed) Re-set accent stone in slot H04; check seat and prongs.",
+    "(if confirmed) Re-set accent stone in slot H06; check seat and prongs.",
+    "(if confirmed) Re-set accent stone in slot H07; check seat and prongs.",
+    "(if confirmed) Re-set accent stone in slot H08; check seat and prongs.",
+    "(if confirmed) Re-set accent stone in slot H09; check seat and prongs.",
+    "(if confirmed) Re-seat the accent stone in slot H01 and re-tighten its prongs.",
+    "Re-seat the accent stone in slot H05 and re-tighten its prongs.",
+    "(if confirmed) Re-seat the accent stone in slot H10 and re-tighten its prongs."
+  ],
+  "anomaly_score": null,
+  "latency_ms": {
+    "load": 20.0,
+    "quality+segment": 38.9,
+    "aruco": 0.0,
+    "detect": 316.4,
+    "register": 111.8,
+    "verify": 113.7,
+    "anomaly": 0.0,
+    "aggregate": 0.2,
+    "decide": 1.6,
+    "total": 602.9
+  },
+  "model_versions": {
+    "detector": "classical:1",
+    "stage2": "none (dark-seat heuristic)",
+    "anomaly": "none",
+    "registration": "auto"
+  },
+  "config_hash": "97521e47c17a",
+  "error": null
+}

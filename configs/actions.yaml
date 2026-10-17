@@ -1,0 +1,21 @@
+# Corrective-action templates (spec §7). One template per defect type, optionally per role.
+# Placeholders: {slot} slot id, {role} stone role, {zone} zone id.
+missing_stone:
+  centre: "Re-set the centre stone in slot {slot}; inspect the seat and all prongs before setting."
+  side:   "Re-set the side stone in slot {slot}; check seat and prongs."
+  accent: "Re-set accent stone in slot {slot}; check seat and prongs."
+misaligned_stone:
+  default: "Re-seat the {role} stone in slot {slot} and re-tighten its prongs."
+wrong_stone:
+  default: "Replace the {role} stone in slot {slot} with the specified stone (check size and colour)."
+tilted_stone:
+  default: "Re-seat the {role} stone in slot {slot} level with the table; check the prongs. (A still image shows only a visible tilt proxy, not looseness.)"
+prong_defect:
+  centre: "Re-tip or rebuild the damaged prong on the centre setting {slot}; check the stone is secure."
+  default: "Re-tip the damaged prong at slot {slot}; check the stone is secure."
+scratch:
+  default: "Re-polish the scratched metal ({zone})."
+surface_anomaly:
+  default: "Inspect the flagged area ({zone}) under magnification; re-polish or re-plate if confirmed."
+non_reworkable: "Do not rework: seat damaged ({detail}). Scrap or escalate to the workshop supervisor."
+review: "Send to a human inspector: {detail}."

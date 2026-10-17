@@ -6,13 +6,13 @@ Every evidence path is relative to the repo root. Synthetic and real evidence ar
 ## Objectives (synopsis §3)
 | Item | Module(s) | Experiment | Evidence file(s) | Status |
 |---|---|---|---|---|
-| O1 Annotated multi-design dataset | `synth/`, `data/`, `tools/capture_app.py` | — | `data/synth/*/manifest.csv`, `data/synth/*/datacard.md`, `docs/DATASHEET.md`, `docs/CAPTURE_PROTOCOL.md` | ⏳ [1, 3] |
+| O1 Annotated multi-design dataset | `synth/`, `data/`, `tools/capture_app.py` | — | `data/synth/*/manifest.csv`, `data/synth/*/datacard.md`, `reports/validation_quick.json`, `reports/validation_standard.json`, `docs/DATASHEET.md`, `docs/CAPTURE_PROTOCOL.md` | 🟡 synthetic done [1]; real tooling [3] |
 | O2 Cleansing, preprocessing, EDA | `data/clean.py`, `preprocess/`, `features/` | — | `reports/cleaning_report.md`, `reports/eda_summary.md`, `reports/figures/eda_*` | ⏳ [4, 5] |
 | O3 Detect/localise stones, empty settings, defects | `models/detector.py`, `models/classical.py` | E1 | `results/e1_detection.json` | ⏳ [6, 8] |
-| O4 Verify count and placement vs spec | `preprocess/register.py`, `inspect/verify.py` | E2, E3 | `results/e2_design_aware.json`, `results/e3_misalignment.json` | ⏳ [7, 8] |
+| O4 Verify count and placement vs spec | `preprocess/register.py`, `inspect/verify.py` | E2, E3 | `results/phase2_cases/`, `results/e2_design_aware.json`, `results/e3_misalignment.json` | 🟡 skeleton [2]; evaluation [8] |
 | O5 Severity + PASS/REVIEW/REWORK/REJECT + human review | `inspect/severity.py`, `inspect/decision.py`, Review page | E6 | `results/e6_decisions.json` | ⏳ [7, 8, 9] |
 | O6 Compare AI/ML approaches + GUI | `models/`, `app/` | E1, E4, E5 | `results/e1_*.json`, `results/e4_*.json`, `results/e5_*.json`, `app/` | ⏳ [6, 8, 9] |
-| S1 Design specification database | `designs/`, `store/db.py` | — | `data/designs/*/spec.json`, `designs` table | ⏳ [1, 9] |
+| S1 Design specification database | `designs/`, `store/db.py` | — | `data/designs/*/spec.json`, `docs/DESIGN_SPEC_FORMAT.md`, `tests/test_designs.py`, `designs` table | 🟡 specs done [1]; DB [9] |
 | S2 Per-stone features | `features/stone_features.py` | E4 | `data/processed/*/stone_features.csv` | ⏳ [4] |
 | S3 One-class anomaly detection | `models/patchcore.py`, `models/ssim_diff.py` | E5 | `results/e5_anomaly.json` | ⏳ [6, 8] |
 | S4 Severity and uncertainty → review | `inspect/uncertainty.py`, `inspect/calibrate.py` | E6 | `results/e6_decisions.json` (risk–coverage) | ⏳ [7, 8] |

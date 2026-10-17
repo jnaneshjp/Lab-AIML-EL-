@@ -17,8 +17,8 @@ paths:
 preprocess:
   clahe_clip: 2.0
   clahe_tile: 8
-  glare_v_min: 240        # HSV value above which a pixel can be glare
-  glare_s_max: 40         # ... and saturation below this
+  glare_v_min: 250        # HSV value above which a pixel can be glare (near clipping)
+  glare_s_max: 30         # ... and saturation below this (white light, not white metal)
   glare_open_px: 2
   blur_var_min: 60.0      # variance of Laplacian below this -> "blurry"
   blur_var_very_low: 15.0 # below this -> "very_blurry" (REVIEW trigger)
