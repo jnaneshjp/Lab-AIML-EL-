@@ -164,7 +164,189 @@ def nb01() -> list[tuple[str, str]]:
     ]
 
 
-NOTEBOOKS = {"01_cleaning_preprocessing": nb01}
+def nb02() -> list[tuple[str, str]]:
+    return [
+        ("md", "# 02 — Exploratory data analysis (rubric point 2)\n\n**Data source: synthetic (JewelSynth, standard "
+               "dataset).** Every figure below is produced by `jewelinspect.viz.eda`, and every insight sentence is "
+               "*computed from the data* (it is an f-string over measured numbers), so it stays true if the data change. "
+               "Numbers are stored in `results/eda_standard.json`; the summary is `reports/eda_summary.md`."),
+        ("code", SETUP),
+        ("code", "from jewelinspect.viz.eda import run_eda\n"
+                 "fp = P.processed / 'standard' / 'stone_features.csv'\n"
+                 "summary = run_eda(P.synth / 'standard', fp if fp.exists() else None)\n"
+                 "print('figures:', summary['n_figures'], '| features:', summary['features'])"),
+        ("md", "## Figures with insights\nComposition → image statistics → annotations → stone features → designs → "
+               "data quality."),
+        ("code", "for f in summary['figures']:\n"
+                 "    display(Markdown(f\"### {f['key']}  \\n*{f['section']}* — {f['insight']}\"))\n"
+                 "    show(f['path'], 950)"),
+        ("md", "## Statistical tests"),
+        ("code", "pd.DataFrame(summary['tests'])"),
+        ("md", "## Sim-vs-real (placeholder until the team's photos exist) and insight → decision table"),
+        ("code", "txt = (P.reports / 'eda_summary.md').read_text(encoding='utf-8')\n"
+                 "display(Markdown(txt[txt.index('## Sim-vs-real'):]))"),
+    ]
+
+
+def nb03() -> list[tuple[str, str]]:
+    return [
+        ("md", "# 03 — Algorithm selection and model building (rubric point 3)\n\n**Data source: synthetic.** For "
+               "each task we compare at least two approaches and justify the choice on accuracy, speed, data needs "
+               "and explainability. Accuracy and speed are read from `results/` (validation numbers from training, "
+               "test numbers from `evaluate --all`); data needs and explainability are qualitative judgements, "
+               "stated as such.\n\nCLI: `python -m jewelinspect train detector|stone-clf|anomaly --quick|--standard|--full`."),
+        ("code", SETUP),
+        ("md", "## 1. Detector — YOLO26n vs YOLO11n vs classical ring-kernel finder (± SAHI)"),
+        ("code", "rows = []\n"
+                 "for m in ['yolo26n', 'yolo11n']:\n"
+                 "    t = load_json(f'train_detector_{m}_standard.json')\n"
+                 "    if t:\n"
+                 "        vm = t['final_val_metrics']\n"
+                 "        rows.append({'model': m, 'epochs': t['epochs'], 'imgsz': t['imgsz'], 'val mAP50': vm.get('metrics/mAP50(B)'),\n"
+                 "                     'val mAP50-95': vm.get('metrics/mAP50-95(B)'), 'wall-clock train s (incl. sleep, see notes)': t['train_seconds']})\n"
+                 "display(pd.DataFrame(rows))\n"
+                 "e1 = load_json('E1_detection.json')\n"
+                 "if e1:\n"
+                 "    display(pd.read_csv(P.results / 'E1_detection.csv'))"),
+        ("code", "J = []\n"
+                 "if e1:\n"
+                 "    for name, per in e1['detectors'].items():\n"
+                 "        t = per.get('test', {})\n"
+                 "        J.append({'approach': name, 'accuracy (test mAP50, synthetic)': round(t.get('mAP50', float('nan')), 3),\n"
+                 "                  'speed (ms/image, CPU)': round(t.get('ms_per_image', float('nan'))),\n"
+                 "                  'data needs': 'none (hand-designed kernels)' if name == 'classical' else 'labelled boxes (synthetic: free)',\n"
+                 "                  'explainability': 'high (ring/dark-seat rules)' if name == 'classical' else 'low (CNN), boxes are inspectable'})\n"
+                 "pd.DataFrame(J)"),
+        ("md", "**Choice.** The primary detector is chosen from the table above (YOLO26n is the spec's primary). SAHI is "
+               "kept as an option for the smallest stones because it multiplies inference time."),
+        ("md", "## 2. Stage-2 stone-condition classifier — classical models vs CNN vs fusion"),
+        ("code", "s2 = load_json('train_stage2_standard.json') or load_json('train_stage2_quick.json')\n"
+                 "if s2:\n"
+                 "    print('features from detector:', s2['detector_used_for_features'], '| train rows', s2['n_train_rows'],\n"
+                 "          '| excluded (bad registration):', s2['n_train_excluded_bad_registration'])\n"
+                 "    display(pd.DataFrame({k: {'CV macro-F1 (GroupKFold by piece)': v['cv_macro_f1_mean'], 'CV sd': v['cv_macro_f1_std'],\n"
+                 "                              'val macro-F1': v['val']['macro_f1'], 'fit s': v['fit_seconds'],\n"
+                 "                              'ms/slot': v['predict_ms_per_slot']} for k, v in s2['classical'].items()}).T)\n"
+                 "    if 'val' in s2.get('cnn', {}):\n"
+                 "        print('CNN (MobileNetV3-Small) val macro-F1', round(s2['cnn']['val']['macro_f1'], 3), '| best epoch',\n"
+                 "              s2['cnn']['best_epoch'], '| temperature', round(s2['cnn']['temperature'], 2))\n"
+                 "    if 'fusion' in s2:\n"
+                 "        print('fusion val macro-F1', round(s2['fusion']['val']['macro_f1'], 3), '| weight on classical',\n"
+                 "              s2['fusion']['weight_classical'])\n"
+                 "    imp = pd.DataFrame(s2['permutation_importance']).head(12)\n"
+                 "    fig, ax = plt.subplots(figsize=(8, 4)); ax.barh(imp['feature'][::-1], imp['importance_mean'][::-1])\n"
+                 "    ax.set_title(f\"Permutation importance ({s2['best_classical']}, val, synthetic)\"); plt.show()"),
+        ("code", "e4 = load_json('E4_stage2.json')\n"
+                 "if e4 and 'models' in e4:\n"
+                 "    J = [{'approach': n, 'accuracy (test macro-F1, synthetic)': round(m['macro_f1'], 3),\n"
+                 "          'data needs': 'stone features only' if n in ('logreg', 'random_forest', 'hist_gb', 'svm_rbf') else\n"
+                 "                        ('none (rules)' if n == 'geometry_rules_only' else 'slot crops'),\n"
+                 "          'explainability': {'logreg': 'high (coefficients)', 'random_forest': 'medium (importances)',\n"
+                 "                             'hist_gb': 'medium (importances)', 'svm_rbf': 'low', 'geometry_rules_only': 'high (rules)',\n"
+                 "                             'cnn_mobilenetv3s': 'low (saliency only)', 'fusion': 'medium'}.get(n, '')}\n"
+                 "         for n, m in e4['models'].items()]\n"
+                 "    display(pd.DataFrame(J))\n"
+                 "show(P.figures / 'E4_stage2.png')"),
+        ("md", "## 3. One-class anomaly model — PatchCore (per-design vs shared) vs registered 1−SSIM"),
+        ("code", "a = load_json('train_anomaly_standard.json') or load_json('train_anomaly_quick.json')\n"
+                 "if a:\n"
+                 "    print('backbone', a['backbone'], '| input', a['input_size'], 'px | train s', a['train_seconds'])\n"
+                 "    display(pd.DataFrame(a['per_design']).T)\n"
+                 "e5 = load_json('E5_anomaly.json')\n"
+                 "if e5 and 'models' in e5:\n"
+                 "    display(pd.DataFrame(e5['models']).T.filter(like='auroc'))\n"
+                 "show(P.figures / 'E5_anomaly.png')"),
+        ("md", "## 4. Registration — appearance (A) vs geometry (B) vs auto"),
+        ("code", "r = load_json('registration_eval_standard_val.json')\n"
+                 "if r:\n"
+                 "    display(pd.DataFrame(r['overall']))"),
+        ("md", "## 5. Design-agnostic baseline\nDetector only: count stones vs the expected count; no registration, no "
+               "slot identity, no role-aware severity. It is the comparison point of the headline experiment E2."),
+        ("code", "e2 = load_json('E2_design_aware.json')\n"
+                 "if e2:\n"
+                 "    t = e2['splits']['test']\n"
+                 "    display(pd.DataFrame({k: {'missing recall': v['missing_piece']['recall'], 'missing precision': v['missing_piece']['precision'],\n"
+                 "                              'count exact match': v['count_exact_match']} for k, v in t.items()}).T)"),
+        ("md", "## 6. Quick-mode training runs live (tests use the same code)"),
+        ("code", "from jewelinspect.models.stage2 import train_classical, load_table\n"
+                 "df, _ = load_table('quick')\n"
+                 "tr, va = df[df['split'] == 'train'], df[df['split'] == 'val']\n"
+                 "out = train_classical(tr[tr['reg_good']], va[va['reg_good']], seed=0, n_splits=3, models=('logreg', 'hist_gb'))\n"
+                 "pd.DataFrame({k: {'CV macro-F1': v['cv_macro_f1_mean'], 'val macro-F1': v['val']['macro_f1']} for k, v in out.items()}).T"),
+    ]
+
+
+def nb04() -> list[tuple[str, str]]:
+    return [
+        ("md", "# 04 — Evaluation (rubric point 4)\n\n**All numbers are synthetic-data results (JewelSynth test splits), "
+               "not real-world performance.** Tables and figures are produced by `python -m jewelinspect evaluate --all`; "
+               "this notebook shows them and recomputes one headline number directly from a stored run file to show "
+               "traceability. Brackets = 95% bootstrap CIs over pieces."),
+        ("code", SETUP),
+        ("code", "display(Markdown((P.reports / 'results.md').read_text(encoding='utf-8')) if (P.reports / 'results.md').exists()\n"
+                 "        else 'run `python -m jewelinspect evaluate --all` first')"),
+        ("md", "## Figures"),
+        ("code", "for f in ['E1_detection', 'E2_design_aware', 'E3_misalignment', 'E4_stage2', 'E5_anomaly', 'E6_decisions',\n"
+                 "          'E7_robustness', 'E9_latency', 'ablations']:\n"
+                 "    show(P.figures / f'{f}.png', 1000)"),
+        ("md", "## Traceability check: recompute the escape rate from the stored per-image run"),
+        ("code", "from jewelinspect.eval.metrics import decision_metrics\n"
+                 "from jewelinspect.policy import load_policy\n"
+                 "run = P.results / 'runs' / 'standard__full__test.csv.gz'\n"
+                 "if run.exists():\n"
+                 "    df = pd.read_csv(run); df = df[df['decision'] != 'ERROR']\n"
+                 "    m = decision_metrics(list(df['gt_decision']), list(df['decision']), load_policy().costs)\n"
+                 "    e6 = load_json('E6_decisions.json')\n"
+                 "    print(f\"recomputed escape {m['escape_rate']:.4f} vs results/E6_decisions.json {e6['with_review']['escape_rate']:.4f}\")\n"
+                 "    assert abs(m['escape_rate'] - e6['with_review']['escape_rate']) < 1e-9"),
+        ("md", "## Error analysis"),
+        ("code", "display(Markdown((P.reports / 'error_analysis.md').read_text(encoding='utf-8')) if (P.reports / 'error_analysis.md').exists() else '')\n"
+                 "for f in ['error_gallery_escape', 'error_gallery_false_alarm']:\n"
+                 "    show(P.figures / f'{f}.png', 900)"),
+    ]
+
+
+def nb05() -> list[tuple[str, str]]:
+    return [
+        ("md", "# 05 — Full training on Google Colab (GPU)\n\nRuns the `--full` training modes (YOLO at 1024 px for 100 "
+               "epochs, WideResNet-50-2 PatchCore, longer CNN training). It is **not** executed by `notebooks run` (CPU). "
+               "Choose *Runtime → Change runtime type → GPU* first.\n\nTwo ways to get the code: (A) `git clone` of the team's "
+               "repository, or (B) upload `jewelinspect.zip` (the repo zipped without `.venv/` and `data/`)."),
+        ("code", "# A) clone (edit the URL to the team's repository)\n"
+                 "REPO_URL = 'https://github.com/<team>/<repo>.git'  # [TEAM] fill in\n"
+                 "import os, subprocess\n"
+                 "if not os.path.exists('jewelinspect-repo') and '<team>' not in REPO_URL:\n"
+                 "    subprocess.run(['git', 'clone', REPO_URL, 'jewelinspect-repo'], check=True)"),
+        ("code", "# B) or upload a zip of the repository\n"
+                 "import os, zipfile\n"
+                 "if not os.path.exists('jewelinspect-repo'):\n"
+                 "    from google.colab import files  # only available on Colab\n"
+                 "    up = files.upload()  # choose jewelinspect.zip\n"
+                 "    zipfile.ZipFile(next(iter(up))).extractall('jewelinspect-repo')\n"
+                 "%cd jewelinspect-repo"),
+        ("code", "# GPU torch is preinstalled on Colab; install the rest (OpenCV 4.x pins, see DECISIONS D6)\n"
+                 "!pip install -q opencv-python==4.14.0.94 opencv-python-headless==4.14.0.94 ultralytics==8.4.178 sahi==0.12.8 \\\n"
+                 "    albumentations==2.0.8 pydantic==2.14.1 typer==0.27.3 scikit-image==0.26.0 reportlab==5.0.1 -e ."),
+        ("code", "!python -m jewelinspect env\n"
+                 "!python -m jewelinspect synth --full --workers 4\n"
+                 "!python -m jewelinspect data clean --dataset data/synth/full"),
+        ("code", "!python -m jewelinspect train detector --full\n"
+                 "!python -m jewelinspect data features --dataset data/synth/standard --detector yolo\n"
+                 "!python -m jewelinspect train stone-clf --full\n"
+                 "!python -m jewelinspect train anomaly --full"),
+        ("code", "# zip the trained weights + training summaries for download\n"
+                 "import shutil\n"
+                 "shutil.make_archive('jewelinspect_full_weights', 'zip', '.', 'models')\n"
+                 "from google.colab import files\n"
+                 "files.download('jewelinspect_full_weights.zip')"),
+        ("md", "Back on the laptop: unzip into the repository (it restores `models/` and `models/registry.json`), then run "
+               "`python -m jewelinspect evaluate --all --full` to evaluate the full models. Report GPU results "
+               "separately from the CPU `--standard` results."),
+    ]
+
+
+NOTEBOOKS = {"01_cleaning_preprocessing": nb01, "02_eda": nb02, "03_model_building": nb03, "04_evaluation": nb04,
+             "05_colab_training": nb05}
 
 
 def build(names: list[str] | None = None, out_dir: Path | None = None) -> list[Path]:

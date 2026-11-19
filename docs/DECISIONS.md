@@ -93,3 +93,55 @@ Format: date · decision · reason · impact. Newest last. Scope changes are mar
 | D39 | 2026-11-18 | Quality flags never drop data, except `blank` images outside `test_corrupt`. | Blur/glare/exposure are run-time conditions the inspector must handle, and the robustness study (E7) needs them. | Flags are available for EDA and error analysis. |
 | D40 | 2026-11-18 | Per-stone features are computed by the real inspection front-end (estimated registration) and stored with `reg_ok`, `reg_err_frac` (vs truth) and the detector name; slot crops (2 × expected diameter, 64 px) are saved next to them (`slot_crops.npz`). | No train/inference skew; registration failures stay visible instead of being hidden by an oracle transform. | Features must be rebuilt when the default detector changes (classical → YOLO); the file records which detector produced it. |
 | D41 | 2026-11-18 | Notebooks are generated from `src/jewelinspect/notebooks.py` and executed by `notebooks run` (nbclient). | Keeps notebook text reviewable and guarantees they run top-to-bottom. | Hand edits to `.ipynb` files are overwritten on the next run; edit `notebooks.py` instead. |
+
+## Phase 5
+
+| # | Date | Decision | Reason | Impact |
+|---|---|---|---|---|
+| D42 | 2026-11-19 | **Colour check uses chromaticity only** (CIEDE2000 with the measured lightness set to the spec lightness); `colour_de_tol` 18 → **20.0** = 99th percentile of acceptable stones on the *train* split. | With YOLO features, 11,785 of 22,000 acceptable slots were flagged `wrong_stone`; 97% of them by full ΔE2000 > 18, driven by lightness (lighting, facet sparkle). A stone's identity lives in a*/b*. On train: chroma ΔE flags 84% of wrong-colour stones at a 1.0% false-alarm rate on acceptable stones. | `results/colour_tolerance_train.json`. The stage-2 feature `delta_e` keeps the full ΔE2000 (no feature rebuild); `SlotVerdict.delta_e` is now the chroma ΔE used for the decision. |
+| D43 | 2026-11-19 | **Empty-seat conflict rule**: a matched *stone* box on a seat that looks empty (dark cup + black culet) becomes *missing*; if the detector is confident (≥ upper `det_conf_band`) it stays a doubt (uncertain, alternative "missing") instead. | 186 GT-missing slots were matched to "stone" boxes (YOLO confused empty seats); the seat cue says empty for 92% of matched missing slots on train but only 2.2% of acceptable stones (mostly the deliberate dark-reflection hard negatives). | Fewer escapes; dark-reflection hard negatives with confident boxes become REVIEW candidates only if that changes the decision. |
+| D44 | 2026-11-19 | EDA insights are f-strings over measured numbers; qualitative claims that the data did not support were removed or made conditional. | Rule 1 (never fabricate) — an insight must stay true when the data change. | `results/eda_standard.json`, `reports/eda_summary.md`. |
+
+## Phase 6
+
+| # | Date | Decision | Reason | Impact |
+|---|---|---|---|---|
+| D45 | 2026-11-19 | YOLO26n remains the registered default detector although YOLO11n had a slightly higher *validation* mAP50 after 4 epochs. | The spec names YOLO26n as primary; choosing on test would leak, and the difference after 4 CPU epochs is small. E1 reports both. | `models/registry.json`; switch with `train detector --model yolo11n` + registry. |
+| D46 | 2026-11-19 | The YOLO26n wall-clock training time (32,924 s) includes the laptop sleeping overnight; compute time is read from the per-epoch `time` column of `results.csv` (epochs 1–2 ≈ 8.6 min each). | Honest timing (rule 1). | Model card and results quote the per-epoch measure. |
+| D47 | 2026-11-19 | Rare detector classes (prong_defect, scratch: AP50 0.0 on val) are reported as not learned in the CPU budget; prong defects rely on stage-2 (label `prong_defect`) and scratches/surface damage on the anomaly map. | Few, small boxes (EDA Fig. 10) and 4 epochs. | Visible in E1; `--full` on GPU is the remedy. |
+| D48 | 2026-11-19 | Stage-2 CNN = MobileNetV3-Small (ImageNet) on 64 px crops resized to 96 px, class-balanced sampling (6,000 samples/epoch), label smoothing 0.05, best epoch by val macro-F1, temperature scaling on val; fusion weight chosen on val (grid 0–1). | CPU budget; the spec allows MobileNetV3-Small or ResNet-18. | `results/train_stage2_standard.json`. |
+| D49 | 2026-11-19 | Stage-2 trains only on rows whose true registration error ≤ 0.25 × diameter; GroupKFold(5) by piece; class weights. | A mis-registered crop does not show the labelled stone (label noise). | Excluded counts are reported (train and test). |
+| D50 | 2026-11-19 | PatchCore: training images rectified with the **true** homography; input = 256 px square crop of the piece's design-frame bounding box; stone interiors (0.55 × d) masked out; shared bank = coreset of the per-design coresets; thresholds = 95th (image) / 99.9th (pixel) percentile on val *good* images. | Clean memory bank; stones are judged by slot verification/stage-2; the full union of patches would not fit in RAM (~1 GB free). | Unseen designs use the shared bank. E5 uses the true H (oracle registration) to isolate the anomaly model. |
+| D51 | 2026-11-19 | **SCOPE (closest alternative):** the H2 ablation "without the empty_setting class" drops that class's detections at inference instead of retraining a 3-class detector. | A retrained detector costs another ~35 min of CPU per model; dropping the predictions isolates what the class contributes downstream. | Reported as such in E2/H2 and the paper. |
+| D52 | 2026-11-19 | Design-agnostic baseline = detector only: stones with conf ≥ 0.5 counted; REWORK if count < expected or any confident prong/scratch box; otherwise PASS. | Spec §6: no registration, no slot identity, no role-aware severity. | E2 headline comparison. |
+| D53 | 2026-11-19 | Model cards are generated from `results/` by `evaluate --all`. | No hand-typed numbers. | `docs/MODEL_CARD_*.md`. |
+
+## Phase 7
+
+| # | Date | Decision | Reason | Impact |
+|---|---|---|---|---|
+| D54 | 2026-11-19 | The pipeline is split into a cached *front half* (load → quality → ArUco → segmentation → detection → registration → anomaly map) and a *back half* (verification → aggregation → decision); `Inspector.reinspect(art, policy)` re-runs only the back half, with stage-2 answers memoised per slot. | Calibration searches 54 policy variants per validation image; re-running detection and registration each time would take hours. | `calibrate` cost ≈ one inspection + 54 cheap re-decisions per image. |
+| D55 | 2026-11-19 | `calibrate` writes **overrides** into the trailing `calibrated:` block of `policy.yaml` (date, data source, split, val metrics); the loader applies them on top of the documented assumptions; `load_policy(apply_calibration=False)` returns the assumptions. | Rewriting the whole YAML would destroy the documented reasoning (comments). | Settings page and POLICY.md show both. |
+| D56 | 2026-11-19 | `anomaly_band` is expressed in multiples of the anomaly model's own pixel threshold; anomaly regions on a slot that already has a slot-level defect are dropped. | Thresholds differ per model/design; a missing stone also looks anomalous (no double counting). | Policy comment updated. |
+| D57 | 2026-11-19 | Stage-2 label "empty" maps to slot status "missing" wherever stage-2 suggests an alternative status. | Bug found by the quick evaluation (pydantic rejected status "empty"). | Fixed in `verify_slots`. |
+
+## Phase 8
+
+| # | Date | Decision | Reason | Impact |
+|---|---|---|---|---|
+| D58 | 2026-11-19 | Batch inspections are stored per variant and split in `results/runs/*.csv.gz`; every experiment computes its metrics from these files; `--fresh` recomputes each run once per invocation. | One run feeds several experiments; traceability of every number. | `evaluate --all` re-uses runs unless `--fresh`. |
+| D59 | 2026-11-19 | Bootstrap CIs: 500 piece resamples (100 for detection mAP and AUROC, which are costlier); 3 seeds only where retraining is cheap (classical stage-2). | Spec §8 ("3 seeds wherever training is cheap"); CPU budget. | Stated in results.md. |
+| D60 | 2026-11-19 | Size bins for recall use the box side at a 640 px detector input. | The spec's bins (< 12, 12–24, 24–48, > 48 px) only make sense at a fixed input scale. | E1 and EDA Fig. 11 use the same definition. |
+| D61 | 2026-11-19 | Error-analysis causes are assigned by explicit rules over stored measurements (registration error vs truth, flags, per-slot GT), several per image. | Reproducible, no hand-written "causes". | `reports/error_analysis.md`. |
+| D62 | 2026-11-19 | Paper numbers are LaTeX macros (`paper/numbers.tex`) generated from `results/`; the audit scans README, paper and model cards. | Rule 1 + Phase 10 audit. | `python -m jewelinspect audit`. |
+
+## Phase 9
+
+| # | Date | Decision | Reason | Impact |
+|---|---|---|---|---|
+| D63 | 2026-11-19 | `demo seed` renders JewelSynth pieces and inspects them with the **real** pipeline; only timestamps (previous 14 days), batch names and a "demo-reviewer (simulated)" whose final decision is the synthetic ground truth are simulated; everything is tagged `simulated-demo` and removed by `demo reset`. | The GUI needs data offline; no fabricated results. | Banner on every page with demo rows. |
+| D64 | 2026-11-19 | "Send to review" records an operator request in a `review_requests` table; the system's own decision is never changed. | Keeps the audit trail honest. | Review queue = REVIEW decisions ∪ requests without a review. |
+| D65 | 2026-11-19 | Design suggestion on the Inspect page = Hu-moment shape match of the segmented piece with each design's zone mask (operator confirms). | Fast and model-free; the spec asks for an auto-suggested best match. | Suggestions shown with scores. |
+| D66 | 2026-11-19 | Golden-image slot proposer = Hough circles over radius bands + ring-closure test + duplicate/container/overlap suppression; roles and default tolerances proposed by size; a person edits the table before saving. | Spec §3(b): auto-propose → human edits. On six golden images it proposed valid specs covering 50 of 53 true slots (tested). | `designs/golden.py`, Design library page. |
+| D67 | 2026-11-19 | Simulator alerts = p-chart (3σ, baseline from the first N pieces, p̄ floored at 0.5/N) + per-slot one-sided binomial test vs the slot's Laplace-smoothed baseline rate (α = 0.01, ≥ 3 recent defects). | Names the drifting slot; robust to a perfect baseline. | Unit-tested with and without drift. |
+| D68 | 2026-11-19 | Committed demo weights (`models/demo/`, `demo export`): detector, best classical stage-2 + CNN, PatchCore banks + SSIM thresholds, ≤ 50 MB. | Fresh clone → offline demo without training. | Loaders fall back to `models/demo/` when `models/registry.json` is absent. |

@@ -17,14 +17,14 @@ log = logging.getLogger(__name__)
 
 
 def build_inspector(design_id: str, detector: str = "auto", stage2: str = "auto", anomaly: str = "auto",
-                    designs_root: Path | None = None, **kw) -> Inspector:
+                    designs_root: Path | None = None, sahi: bool | None = None, **kw) -> Inspector:
     det = ClassicalDetector()
     warnings: list[str] = []
     if detector in ("auto", "yolo"):
         try:
             from jewelinspect.models.detector import load_default_detector
 
-            yolo = load_default_detector()
+            yolo = load_default_detector(sahi=sahi)
             if yolo is not None:
                 det = yolo
             elif detector == "yolo":

@@ -1,0 +1,31 @@
+{
+ "model": "yolo11n",
+ "mode": "standard",
+ "dataset": "standard",
+ "data_source": "synthetic",
+ "seed": 20261017,
+ "epochs": 4,
+ "imgsz": 640,
+ "batch": 8,
+ "fraction": 1.0,
+ "train_seconds": 3858.5,
+ "weights": "models/detector/yolo11n_standard/weights/best.pt",
+ "weights_sha256": "062df19584c3",
+ "final_val_metrics": {
+  "epoch": 4.0,
+  "time": 3829.3,
+  "train/box_loss": 0.5034,
+  "train/cls_loss": 0.36496,
+  "train/dfl_loss": 0.79356,
+  "metrics/precision(B)": 0.74882,
+  "metrics/recall(B)": 0.47882,
+  "metrics/mAP50(B)": 0.504,
+  "metrics/mAP50-95(B)": 0.43314,
+  "val/box_loss": 0.41502,
+  "val/cls_loss": 0.34545,
+  "val/dfl_loss": 0.79485,
+  "lr/pg0": 0.000321875,
+  "lr/pg1": 0.000321875,
+  "lr/pg2": 0.000321875
+ }
+}

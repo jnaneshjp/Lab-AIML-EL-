@@ -92,7 +92,8 @@ def load_image(src: np.ndarray | str | Path) -> np.ndarray | None:
 class Inspector:
     def __init__(self, spec: DesignSpec, policy: Policy | None = None, cfg: dict | None = None,
                  designs_root: Path | None = None, detector: DetectorLike | None = None, stage2=None,
-                 anomaly=None, registration: str = "auto", use_glare: bool = True, use_clahe: bool = True):
+                 anomaly=None, registration: str = "auto", use_glare: bool = True, use_clahe: bool = True,
+                 drop_empty_class: bool = False):
         self.spec = spec
         self.policy = policy or load_policy()
         self.cfg = cfg or load_config("default")
@@ -108,13 +109,15 @@ class Inspector:
         self.registration = registration
         self.use_glare = use_glare
         self.use_clahe = use_clahe
+        self.drop_empty_class = drop_empty_class  # ablation H2: behave as if the detector had no empty_setting class
+        self.warnings: list[str] = []
         self._piece = None
         self._rotation_prior = 0.0
         self.registrar_a = None
         if self.golden is not None and registration in ("auto", "A"):
             from jewelinspect.preprocess.register_appearance import AppearanceRegistrar
 
-            self.registrar_a = AppearanceRegistrar(spec, self.golden, self.zmask)
+            self.registrar_a = AppearanceRegistrar(spec, self.golden, self.zmask, use_clahe=use_clahe)
 
     @classmethod
     def for_design(cls, design_id: str, designs_root: Path | None = None, **kw) -> Inspector:
@@ -129,7 +132,8 @@ class Inspector:
 
     def config_hash(self) -> str:
         return config_hash(self.policy.model_dump(mode="json"), self.cfg.get("inspect", {}), self.pre,
-                           self.model_versions(), {"glare": self.use_glare, "clahe": self.use_clahe})
+                           self.model_versions(), {"glare": self.use_glare, "clahe": self.use_clahe,
+                                                   "drop_empty_class": self.drop_empty_class})
 
     # -----------------------------------------------------------------------------------------
     def inspect(self, image: np.ndarray | str | Path, **kw) -> InspectionResult:
@@ -205,6 +209,8 @@ class Inspector:
         norm = normalise(img, self.pre, use_clahe=self.use_clahe)
         art.normalised = norm
         dets = self.detector.detect(img, spec, pmask)  # detectors do their own normalisation
+        if self.drop_empty_class:
+            dets = [d for d in dets if d.cls != "empty_setting"]
         art.detections = dets
         stone_like = [d for d in dets if d.cls in ("stone", "empty_setting")]
         defect_boxes = [d for d in dets if d.cls in ("prong_defect", "scratch")]
@@ -230,43 +236,86 @@ class Inspector:
             return res, art
         art.H = reg.H
 
-        # 6 slot verification (+ stage-2 second opinions)
-        verdicts, extras, ctx = verify_slots(img, spec, reg.H, dets, pol, art.glare, stage2=self.stage2,
-                                             preprocess_cfg=self.pre, norm_img=normalise(img, self.pre, use_clahe=False))
-        art.extra["slot_context"] = ctx
-        t = tick("verify", t)
-
-        # 7 anomaly map (optional)
+        # 7 anomaly map (optional). It does not depend on the policy, so it is computed once and cached.
         regions: list[dict] = []
         anomaly_score = None
         if self.anomaly is not None:
-            amap, regions, anomaly_score = self.anomaly.score(img, reg.H, spec, self.zmask, art.glare, pmask)
-            art.anomaly_map = amap
+            try:
+                amap, regions, anomaly_score = self.anomaly.score(img, reg.H, spec, self.zmask, art.glare, pmask)
+                art.anomaly_map = amap
+            except Exception as exc:  # noqa: BLE001 - a broken optional model must not crash an inspection
+                log.warning("anomaly model failed: %s", exc)
+                self.warnings.append(f"anomaly model failed ({type(exc).__name__}); inspected without it")
         t = tick("anomaly", t)
+        art.extra["front"] = {"base": base, "flags": flags, "qm": qm, "reg": reg, "defect_boxes": defect_boxes,
+                              "regions": regions, "anomaly_score": anomaly_score, "lat": dict(lat),
+                              "s2cache": {}}
+        res = self._back_half(art, pol, t_all=t_all)
+        return res, art
 
+    def reinspect(self, art: Artefacts, policy: Policy) -> InspectionResult:
+        """Re-run stages 6, 8 and 9 (verification, aggregation, decision) under another policy, reusing the
+        cached detections, registration, anomaly map and stage-2 opinions. Used by ``calibrate``."""
+        front = art.extra.get("front")
+        if front is None or art.H is None:
+            raise ValueError("reinspect needs the artefacts of a completed inspection with a registration")
+        return self._back_half(art, policy, t_all=time.perf_counter())
+
+    def _back_half(self, art: Artefacts, pol: Policy, t_all: float) -> InspectionResult:
+        spec = self.spec
+        f = art.extra["front"]
+        base, flags, qm, reg = f["base"], f["flags"], f["qm"], f["reg"]
+        lat = dict(f["lat"])
+        img = art.image
+        base = dict(base, config_hash=config_hash(pol.model_dump(mode="json"), self.cfg.get("inspect", {}), self.pre,
+                                                  self.model_versions(), {"glare": self.use_glare, "clahe": self.use_clahe,
+                                                                          "drop_empty_class": self.drop_empty_class}))
+        reg_schema = reg.to_schema(pol.uncertainty.reg_max_residual, pol.uncertainty.reg_min_inlier_ratio,
+                                   pol.uncertainty.reg_min_silhouette_iou)
+        t = time.perf_counter()
+        # 6 slot verification (+ stage-2 second opinions, memoised per slot so a re-run is cheap)
+        s2 = _MemoStage2(self.stage2, f["s2cache"]) if self.stage2 is not None else None
+        verdicts, extras, ctx = verify_slots(img, spec, reg.H, art.detections, pol, art.glare, stage2=s2,
+                                             preprocess_cfg=self.pre, norm_img=normalise(img, self.pre, use_clahe=False))
+        art.extra["slot_context"] = ctx
+        lat["verify"] = round((time.perf_counter() - t) * 1000, 1)
+        t = time.perf_counter()
         # 8 aggregation + severity
         slot_xy = {v.slot_id: (v.expected_xy[0], v.expected_xy[1], v.expected_diameter) for v in verdicts}
         defects = slot_defects(verdicts, spec, pol)
-        defects += box_defects(defect_boxes, reg.H, spec, self.zmask, pol, slot_xy, start=len(defects))
-        defects += anomaly_defects(regions, pol, start=len(defects))
+        defects += box_defects(f["defect_boxes"], reg.H, spec, self.zmask, pol, slot_xy, start=len(defects))
+        defects += anomaly_defects(self._anomaly_regions(f["regions"], verdicts, pol), pol, start=len(defects))
         defects = deduplicate(defects)
-        t = tick("aggregate", t)
-
+        lat["aggregate"] = round((time.perf_counter() - t) * 1000, 1)
+        t = time.perf_counter()
         # 9 decision
         found = sum(1 for v in verdicts if v.observed is not None and v.observed.cls == "stone")
         triggers, notes = global_triggers(pol, flags, reg_schema, verdicts, len(extras), spec.expected_count)
         decision, reasons, q, info = decide(defects, pol, triggers)
-        notes += info["notes"]
+        notes += info["notes"] + [f"warning: {w}" for w in self.warnings]
         acts = actions_for([d for d in defects if not d.uncertain or decision == "REVIEW"], decision, reasons)
-        t = tick("decide", t)
-        lat["total"] = round((time.perf_counter() - t_all) * 1000, 1)
-        res = InspectionResult(
+        lat["decide"] = round((time.perf_counter() - t) * 1000, 1)
+        lat["total"] = round(sum(v for k, v in lat.items() if k != "total"), 1)
+        return InspectionResult(
             **base, registration=reg_schema, quality_flags=flags, quality_metrics=qm, found_count=found,
             slots=verdicts, defects=defects, extra_detections=extras, quality_score=q, decision=decision,
-            decision_reasons=reasons, actions=acts, anomaly_score=anomaly_score, latency_ms=lat,
+            decision_reasons=reasons, actions=acts, anomaly_score=f["anomaly_score"], latency_ms=lat,
             uncertainty={"triggers": triggers, "notes": notes, "decision_if_defect": info["decision_if_defect"],
                          "decision_if_not_defect": info["decision_if_not_defect"]})
-        return res, art
+
+    @staticmethod
+    def _anomaly_regions(regions: list[dict], verdicts, pol: Policy) -> list[dict]:
+        """Drop regions already explained by a logical slot defect (no double counting) and mark regions whose
+        score is only just above threshold as uncertain (``anomaly_band``, in multiples of the threshold)."""
+        bad_slots = {v.slot_id for v in verdicts if v.status != "ok"}
+        lo, hi = pol.uncertainty.anomaly_band
+        out = []
+        for r in regions:
+            if r.get("slot_id") in bad_slots:
+                continue
+            ratio = r["score"] / max(r["threshold"], 1e-9)
+            out.append(dict(r, uncertain=bool(hi > lo and lo <= ratio < hi)))
+        return out
 
     def _register(self, img: np.ndarray, dets: list[Detection]) -> RegResult:
         """Collect registration hypotheses and keep the one the evidence supports best.
@@ -387,3 +436,19 @@ class Inspector:
             return float(np.mean(des)) if des else 1e9
 
         return score
+
+
+class _MemoStage2:
+    """Caches stage-2 answers per slot for one image, so a policy re-run does not re-run the CNN."""
+
+    def __init__(self, inner, cache: dict):
+        self.inner = inner
+        self.cache = cache
+        self.name = inner.name
+        self.version = inner.version
+
+    def predict_slot(self, img, xy, dexp, slot, features=None):
+        key = slot.slot_id
+        if key not in self.cache:
+            self.cache[key] = self.inner.predict_slot(img, xy, dexp, slot, features=features)
+        return self.cache[key]

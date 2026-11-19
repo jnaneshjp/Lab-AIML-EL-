@@ -1,0 +1,38 @@
+{
+ "best_classical": "hist_gb",
+ "fusion_weight": 0.4,
+ "cnn": true,
+ "temperature": 0.9469838834637854,
+ "labels": [
+  "ok",
+  "empty",
+  "misaligned",
+  "tilted",
+  "wrong_stone",
+  "prong_defect"
+ ],
+ "features": [
+  "matched",
+  "det_conf",
+  "is_empty_box",
+  "aspect",
+  "ellipticity",
+  "offset_norm",
+  "offset_norm_tol",
+  "diam_ratio",
+  "L_mean",
+  "a_mean",
+  "b_mean",
+  "delta_e",
+  "local_contrast",
+  "glare_fraction",
+  "dark_fraction",
+  "centre_ratio",
+  "sharpness",
+  "lbp_entropy",
+  "glcm_contrast",
+  "nn_spacing_norm",
+  "spacing_dev",
+  "ring_score"
+ ]
+}

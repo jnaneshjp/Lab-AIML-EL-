@@ -1,0 +1,22 @@
+{
+ "data_source": "synthetic",
+ "dataset": "standard",
+ "n_images": 2176,
+ "n_rows": 25854,
+ "n_slot_rows": 23100,
+ "n_unassigned_rows": 2754,
+ "detector": [
+  "yolo26n_standard"
+ ],
+ "seconds": 4228.0,
+ "registration_ok_rate": 0.8929227941176471,
+ "gt_status_counts": {
+  "ok": 22000,
+  "missing": 500,
+  "prong_defect": 159,
+  "misaligned": 157,
+  "wrong_stone": 149,
+  "tilted": 135
+ },
+ "slot_accuracy_vs_gt": 0.38151515151515153
+}

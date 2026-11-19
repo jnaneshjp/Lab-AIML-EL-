@@ -259,7 +259,7 @@ def train_cnn(tr: pd.DataFrame, va: pd.DataFrame, crops: np.ndarray, cfg: dict, 
             loss = loss_fn(model(x), yb)
             loss.backward()
             opt.step()
-            tot += float(loss) * len(b)
+            tot += float(loss.detach()) * len(b)
         sched.step()
         P = cnn_proba(model, cva)
         f1 = _metrics(yva, P)["macro_f1"]

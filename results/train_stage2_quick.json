@@ -1,0 +1,463 @@
+{
+ "mode": "quick",
+ "dataset": "quick",
+ "data_source": "synthetic",
+ "seed": 20261017,
+ "detector_used_for_features": [
+  "classical"
+ ],
+ "n_train_rows": 1205,
+ "n_train_excluded_bad_registration": 95,
+ "n_val_rows": 281,
+ "train_label_counts": {
+  "ok": 1158,
+  "empty": 25,
+  "tilted": 7,
+  "prong_defect": 7,
+  "wrong_stone": 5,
+  "misaligned": 3
+ },
+ "val_label_counts": {
+  "ok": 274,
+  "empty": 7
+ },
+ "labels": [
+  "ok",
+  "empty",
+  "misaligned",
+  "tilted",
+  "wrong_stone",
+  "prong_defect"
+ ],
+ "features": [
+  "matched",
+  "det_conf",
+  "is_empty_box",
+  "aspect",
+  "ellipticity",
+  "offset_norm",
+  "offset_norm_tol",
+  "diam_ratio",
+  "L_mean",
+  "a_mean",
+  "b_mean",
+  "delta_e",
+  "local_contrast",
+  "glare_fraction",
+  "dark_fraction",
+  "centre_ratio",
+  "sharpness",
+  "lbp_entropy",
+  "glcm_contrast",
+  "nn_spacing_norm",
+  "spacing_dev",
+  "ring_score"
+ ],
+ "classical": {
+  "logreg": {
+   "cv_macro_f1_mean": 0.344091321939177,
+   "cv_macro_f1_std": 0.08190811209825376,
+   "val": {
+    "macro_f1": 0.8582293523469994,
+    "accuracy": 0.8113879003558719,
+    "per_class": {
+     "ok": {
+      "precision": 1.0,
+      "recall": 0.8065693430656934,
+      "f1": 0.8929292929292929,
+      "support": 274
+     },
+     "empty": {
+      "precision": 0.7,
+      "recall": 1.0,
+      "f1": 0.8235294117647058,
+      "support": 7
+     },
+     "misaligned": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 0
+     },
+     "tilted": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 0
+     },
+     "wrong_stone": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 0
+     },
+     "prong_defect": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 0
+     }
+    }
+   },
+   "fit_seconds": 1.9,
+   "predict_ms_per_slot": 0.0036
+  },
+  "random_forest": {
+   "cv_macro_f1_mean": 0.4300600891247505,
+   "cv_macro_f1_std": 0.02924481165082797,
+   "val": {
+    "macro_f1": 0.9648351648351648,
+    "accuracy": 0.9928825622775801,
+    "per_class": {
+     "ok": {
+      "precision": 1.0,
+      "recall": 0.9927007299270073,
+      "f1": 0.9963369963369964,
+      "support": 274
+     },
+     "empty": {
+      "precision": 0.875,
+      "recall": 1.0,
+      "f1": 0.9333333333333333,
+      "support": 7
+     },
+     "misaligned": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 0
+     },
+     "tilted": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 0
+     },
+     "wrong_stone": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 0
+     },
+     "prong_defect": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 0
+     }
+    }
+   },
+   "fit_seconds": 6.8,
+   "predict_ms_per_slot": 0.3905
+  },
+  "hist_gb": {
+   "cv_macro_f1_mean": 0.3869448095331782,
+   "cv_macro_f1_std": 0.07993651069080246,
+   "val": {
+    "macro_f1": 0.963914373088685,
+    "accuracy": 0.9893238434163701,
+    "per_class": {
+     "ok": {
+      "precision": 1.0,
+      "recall": 0.9890510948905109,
+      "f1": 0.9944954128440368,
+      "support": 274
+     },
+     "empty": {
+      "precision": 0.875,
+      "recall": 1.0,
+      "f1": 0.9333333333333333,
+      "support": 7
+     },
+     "misaligned": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 0
+     },
+     "tilted": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 0
+     },
+     "wrong_stone": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 0
+     },
+     "prong_defect": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 0
+     }
+    }
+   },
+   "fit_seconds": 39.5,
+   "predict_ms_per_slot": 0.5084
+  },
+  "svm_rbf": {
+   "cv_macro_f1_mean": 0.33759532063259595,
+   "cv_macro_f1_std": 0.09571289644828793,
+   "val": {
+    "macro_f1": 0.9606277147260753,
+    "accuracy": 0.99644128113879,
+    "per_class": {
+     "ok": {
+      "precision": 0.9963636363636363,
+      "recall": 1.0,
+      "f1": 0.9981785063752276,
+      "support": 274
+     },
+     "empty": {
+      "precision": 1.0,
+      "recall": 0.8571428571428571,
+      "f1": 0.9230769230769231,
+      "support": 7
+     },
+     "misaligned": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 0
+     },
+     "tilted": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 0
+     },
+     "wrong_stone": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 0
+     },
+     "prong_defect": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 0
+     }
+    }
+   },
+   "fit_seconds": 0.5,
+   "predict_ms_per_slot": 0.0383
+  }
+ },
+ "best_classical": "random_forest",
+ "permutation_importance": [
+  {
+   "feature": "is_empty_box",
+   "importance_mean": 0.11291491327788972,
+   "importance_std": 0.0
+  },
+  {
+   "feature": "dark_fraction",
+   "importance_mean": 0.11291491327788972,
+   "importance_std": 0.0
+  },
+  {
+   "feature": "centre_ratio",
+   "importance_mean": 0.08710003124522184,
+   "importance_std": 0.021077762916725914
+  },
+  {
+   "feature": "sharpness",
+   "importance_mean": 0.06992208430683455,
+   "importance_std": 0.036009254981631544
+  },
+  {
+   "feature": "L_mean",
+   "importance_mean": 0.027829930031677108,
+   "importance_std": 0.012207791410854707
+  },
+  {
+   "feature": "diam_ratio",
+   "importance_mean": 0.026003977740723716,
+   "importance_std": 0.0
+  },
+  {
+   "feature": "spacing_dev",
+   "importance_mean": 0.01560238664443423,
+   "importance_std": 0.012739295349492965
+  },
+  {
+   "feature": "lbp_entropy",
+   "importance_mean": 0.006615820916518822,
+   "importance_std": 0.02618700448391152
+  },
+  {
+   "feature": "delta_e",
+   "importance_mean": 0.0,
+   "importance_std": 0.0
+  },
+  {
+   "feature": "offset_norm_tol",
+   "importance_mean": 0.0,
+   "importance_std": 0.0
+  },
+  {
+   "feature": "ellipticity",
+   "importance_mean": 0.0,
+   "importance_std": 0.0
+  },
+  {
+   "feature": "a_mean",
+   "importance_mean": 0.0,
+   "importance_std": 0.0
+  },
+  {
+   "feature": "ring_score",
+   "importance_mean": 0.0,
+   "importance_std": 0.0
+  },
+  {
+   "feature": "aspect",
+   "importance_mean": 0.0,
+   "importance_std": 0.0
+  },
+  {
+   "feature": "det_conf",
+   "importance_mean": 0.0,
+   "importance_std": 0.0
+  },
+  {
+   "feature": "matched",
+   "importance_mean": 0.0,
+   "importance_std": 0.0
+  },
+  {
+   "feature": "offset_norm",
+   "importance_mean": -0.06450582933215473,
+   "importance_std": 0.12901165866430947
+  },
+  {
+   "feature": "local_contrast",
+   "importance_mean": -0.13979388070795745,
+   "importance_std": 0.1645125476991002
+  },
+  {
+   "feature": "b_mean",
+   "importance_mean": -0.18730844757145668,
+   "importance_std": 0.1171685042843052
+  },
+  {
+   "feature": "glare_fraction",
+   "importance_mean": -0.3225291466607737,
+   "importance_std": 0.0
+  },
+  {
+   "feature": "nn_spacing_norm",
+   "importance_mean": -0.3225291466607737,
+   "importance_std": 0.0
+  },
+  {
+   "feature": "glcm_contrast",
+   "importance_mean": -0.3362281107070869,
+   "importance_std": 0.016777735959099874
+  }
+ ],
+ "cnn": {
+  "temperature": 1.8646899679650577,
+  "best_epoch": 1,
+  "history": [
+   {
+    "epoch": 1,
+    "train_loss": 0.9389660321176052,
+    "val_macro_f1": 0.3500348486021838
+   }
+  ],
+  "val": {
+   "macro_f1": 0.3500348486021838,
+   "accuracy": 0.2846975088967972,
+   "per_class": {
+    "ok": {
+     "precision": 1.0,
+     "recall": 0.2737226277372263,
+     "f1": 0.4297994269340974,
+     "support": 274
+    },
+    "empty": {
+     "precision": 0.16666666666666666,
+     "recall": 0.7142857142857143,
+     "f1": 0.2702702702702703,
+     "support": 7
+    },
+    "misaligned": {
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "support": 0
+    },
+    "tilted": {
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "support": 0
+    },
+    "wrong_stone": {
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "support": 0
+    },
+    "prong_defect": {
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "support": 0
+    }
+   }
+  },
+  "fit_seconds": 8.1,
+  "predict_ms_per_slot": 2.28
+ },
+ "fusion": {
+  "weight_classical": 0.6000000000000001,
+  "val": {
+   "macro_f1": 0.9648351648351648,
+   "accuracy": 0.9928825622775801,
+   "per_class": {
+    "ok": {
+     "precision": 1.0,
+     "recall": 0.9927007299270073,
+     "f1": 0.9963369963369964,
+     "support": 274
+    },
+    "empty": {
+     "precision": 0.875,
+     "recall": 1.0,
+     "f1": 0.9333333333333333,
+     "support": 7
+    },
+    "misaligned": {
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "support": 0
+    },
+    "tilted": {
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "support": 0
+    },
+    "wrong_stone": {
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "support": 0
+    },
+    "prong_defect": {
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "support": 0
+    }
+   }
+  }
+ }
+}

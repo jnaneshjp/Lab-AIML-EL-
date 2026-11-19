@@ -129,23 +129,89 @@ def inspect(design: str = typer.Option(..., help="Design id, e.g. HALO-01."),
 
 @app.command()
 def calibrate(split: str = typer.Option("val", help="Split used for calibration (never test)."),
-              dataset: Path | None = typer.Option(None)) -> None:
+              dataset: Path | None = typer.Option(None, help="Dataset folder (default data/synth/standard)."),
+              workers: int = typer.Option(3, help="Worker processes."),
+              limit: int | None = typer.Option(None, help="Only the first N images (quick check).")) -> None:
     """Choose REVIEW thresholds on val that keep the escape rate under target; write policy.yaml."""
-    _pending(7)
+    _init("calibrate")
+    from jewelinspect.inspect.calibrate import calibrate as run_cal
+
+    ds = dataset or get_paths().synth / "standard"
+    s = run_cal(ds, split, workers=workers, limit=limit)
+    c = s["chosen"]
+    typer.echo(f"data source: {s['data_source']} | {s['dataset']}/{split} | {s['n_images']} images | "
+               f"{len(s['grid'])} grid points | {s['seconds']:.0f} s")
+    typer.echo(f"status: {s['status']}")
+    typer.echo(f"chosen: {c['overrides']}")
+    typer.echo(f"val: escape {c['escape_rate']:.1%} | review {c['review_rate']:.1%} | false reject "
+               f"{c['false_reject_rate']:.1%} | accuracy on auto-decided {c['accuracy_auto']:.1%} | "
+               f"cost/piece {c['cost_per_piece']:.3f}")
+    typer.echo(f"wrote configs/policy.yaml (calibrated:) and results/calibration_{split}.json")
+
+
+@app.command()
+def batch(dataset: Path = typer.Option(None, help="Dataset folder (default data/synth/standard)."),
+          split: str = typer.Option("test", help="Comma-separated splits."),
+          variant: str = typer.Option("full", help="full | no_stage2 | sahi | no_registration | reg_A | reg_B | "
+                                                   "no_glare | no_clahe | no_empty_class | classical_detector | agnostic"),
+          workers: int = typer.Option(3, help="Worker processes."),
+          limit: int | None = typer.Option(None, help="Only N images.")) -> None:
+    """Batch-inspect a dataset split; writes results/runs/<ds>__<variant>__<split>.csv.gz."""
+    _init(f"batch_{variant}")
+    from jewelinspect.inspect.batch import run_variant
+
+    ds = dataset or get_paths().synth / "standard"
+    df = run_variant(ds, [x.strip() for x in split.split(",")], variant, workers=workers, limit=limit)
+    typer.echo(f"data source: {', '.join(map(str, df['data_source'].unique()))} | {len(df)} images | variant {variant}")
+    typer.echo(df["decision"].value_counts().to_string())
+    if "wall_s" in df:
+        typer.echo(f"median wall time per image: {df['wall_s'].median():.2f} s")
 
 
 @app.command()
 def evaluate(all_: bool = typer.Option(False, "--all", help="Run every experiment E1–E9 + ablations."),
              exp: str | None = typer.Option(None, help="Run a single experiment, e.g. E2."),
-             quick: bool = QUICK, standard: bool = STANDARD, full: bool = FULL) -> None:
+             quick: bool = QUICK, standard: bool = STANDARD, full: bool = FULL,
+             workers: int = typer.Option(3, help="Worker processes for batch inspection."),
+             fresh: bool = typer.Option(False, help="Re-run batch inspections even if run files exist.")) -> None:
     """Run experiments and regenerate results/, reports/results.md, figures and paper tables."""
-    _pending(8)
+    mode = resolve_mode(quick, standard, full, default="standard")
+    _init(f"evaluate_{mode}")
+    from jewelinspect.eval.experiments import evaluate_all
+
+    if not all_ and not exp:
+        raise typer.BadParameter("use --all or --exp E1..E9|ABL")
+    only = None if all_ else [e.strip().upper() for e in exp.split(",")]
+    out = evaluate_all(mode, only=only, workers=workers, reuse=not fresh)
+    for k, v in out.items():
+        status = v.get("status") or v.get("error") or "ok"
+        typer.echo(f"{k:28s} {status}")
+    hy = out.get("hypotheses", {})
+    for k, v in hy.items():
+        typer.echo(f"{k}: {v['outcome']}")
+    typer.echo("wrote results/*.json, reports/results.md, reports/error_analysis.md, paper/tables/*.tex "
+               "(quick mode: results/quick_eval/)")
 
 
 @app.command()
 def audit() -> None:
     """Honesty audit: every number in README and paper must trace to a file in results/."""
-    _pending(10)
+    _init("audit")
+    import json
+
+    from jewelinspect.eval.audit import audit as run_audit
+
+    rep = run_audit(get_paths().root)
+    for f, v in rep["files"].items():
+        typer.echo(f"{f:45s} traced to results: {v['results']:4d} | to configs: {v['config']:3d} | untraced: {len(v['untraced'])}")
+    for u in rep["untraced"][:40]:
+        typer.echo(f"  UNTRACED {u}")
+    out = get_paths().results / "audit.json"
+    out.write_text(json.dumps(rep, indent=1), encoding="utf-8")
+    typer.echo(f"{rep['n_checked']} result-like numbers checked: {rep['n_results']} traced to results/, "
+               f"{rep['n_config']} to configs/, {len(rep['untraced'])} untraced → {'PASS' if rep['passed'] else 'FAIL'}")
+    if not rep["passed"]:
+        raise typer.Exit(code=1)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -316,15 +382,39 @@ def train_anomaly(quick: bool = QUICK, standard: bool = STANDARD, full: bool = F
 
 # ---------------------------------------------------------------------------------------------
 @demo_app.command("seed")
-def demo_seed() -> None:
+def demo_seed(batches: int = typer.Option(10, help="Number of simulated-demo batches (previous 14 days)."),
+              pieces: int = typer.Option(6, help="Pieces per batch.")) -> None:
     """Create simulated-demo batches, review items and a reinspection pair in the GUI database."""
-    _pending(9)
+    _init("demo_seed")
+    import time
+
+    from jewelinspect.store.demo import reset_demo, seed_demo
+
+    t0 = time.time()
+    removed = reset_demo()  # idempotent: re-seeding replaces the previous demo data
+    if any(removed.values()):
+        typer.echo(f"removed previous simulated-demo rows: {removed}")
+    c = seed_demo(batches, pieces, progress=lambda f, msg: typer.echo(f"  {f:4.0%} {msg}"))
+    typer.echo(f"seeded (data source: simulated-demo): {c} in {time.time() - t0:.0f} s")
+    typer.echo("start the GUI with: streamlit run app/Home.py")
+
+
+@demo_app.command("export")
+def demo_export() -> None:
+    """Copy the registered models into models/demo/ (committed, ≤ 50 MB) for the offline demo."""
+    _init()
+    from jewelinspect.models.export import export_demo
+
+    typer.echo(export_demo())
 
 
 @demo_app.command("reset")
 def demo_reset() -> None:
     """Remove every simulated-demo record from the GUI database."""
-    _pending(9)
+    _init()
+    from jewelinspect.store.demo import reset_demo
+
+    typer.echo(f"removed simulated-demo rows: {reset_demo()}")
 
 
 @tools_app.command("tray")

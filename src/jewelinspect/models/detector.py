@@ -45,8 +45,12 @@ def read_registry() -> dict:
 
 
 def write_registry(key: str, entry: dict) -> None:
+    """Register a model as the default. A ``quick`` model never replaces a ``standard``/``full`` one (quick runs are
+    for tests and must not silently downgrade the demo)."""
     p = get_paths().models / REGISTRY
     reg = read_registry()
+    if entry.get("mode") == "quick" and reg.get(key, {}).get("mode") in ("standard", "full"):
+        return
     reg[key] = entry
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(reg, indent=1), encoding="utf-8")

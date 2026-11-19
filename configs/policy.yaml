@@ -33,7 +33,8 @@ costs:                        # truth -> decision; used for the cost-weighted er
 
 verification:
   match_gate: 0.6             # Hungarian gating: max centre distance / expected diameter
-  colour_de_tol: 18.0         # CIEDE2000 distance (after colour constancy) for "wrong colour"
+  colour_de_tol: 20.0         # CIEDE2000 at equal lightness (chromaticity) for "wrong colour": 99th percentile of
+                              # acceptable stones on the TRAIN split (results/colour_tolerance_train.json, DECISIONS D42)
   colour_rank_check: true     # wrong stone if another slot's spec colour is clearly closer
   colour_rank_margin: 6.0
   use_stage2: true
@@ -48,7 +49,7 @@ uncertainty:
   reg_min_silhouette_iou: 0.60    # warped design outline vs piece mask; below this the outline does not match
   glare_in_slot_max: 0.35         # glare fraction inside a slot above this -> slot uncertain
   glare_in_slot_measure_max: 0.15 # above this, size/colour findings in that slot are only "uncertain"
-  anomaly_band: [0.0, 0.0]        # placeholder; set by `calibrate` from validation scores
+  anomaly_band: [0.0, 0.0]        # [lo, hi] x the anomaly model threshold: regions scoring in this band are uncertain ([0,0] = none); set by `calibrate`
   max_extra_detections: 1         # more unassigned stone boxes than this -> REVIEW (wrong design?)
   extra_min_conf: 0.75            # only confident, stone-sized detections inside the layout count as "extra"
   count_mismatch_frac: 0.30       # |found - expected| / expected above this -> REVIEW

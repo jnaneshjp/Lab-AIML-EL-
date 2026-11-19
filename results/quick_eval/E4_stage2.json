@@ -1,0 +1,357 @@
+{
+ "data_source": "synthetic",
+ "split": "test",
+ "n_test_rows": 231,
+ "n_test_excluded_bad_registration": 44,
+ "labels": [
+  "ok",
+  "empty",
+  "misaligned",
+  "tilted",
+  "wrong_stone",
+  "prong_defect"
+ ],
+ "test_label_counts": {
+  "ok": 224,
+  "empty": 7
+ },
+ "features_detector": [
+  "classical"
+ ],
+ "models": {
+  "logreg": {
+   "macro_f1_3seeds_mean": 0.9282051282051281,
+   "macro_f1_3seeds_std": 1.1102230246251565e-16,
+   "per_class": {
+    "ok": {
+     "precision": 1.0,
+     "recall": 0.8571428571428571,
+     "f1": 0.923076923076923,
+     "support": 224
+    },
+    "empty": {
+     "precision": 0.875,
+     "recall": 1.0,
+     "f1": 0.9333333333333333,
+     "support": 7
+    },
+    "misaligned": {
+     "precision": 0.0,
+     "recall": NaN,
+     "f1": NaN,
+     "support": 0
+    },
+    "tilted": {
+     "precision": 0.0,
+     "recall": NaN,
+     "f1": NaN,
+     "support": 0
+    },
+    "wrong_stone": {
+     "precision": 0.0,
+     "recall": NaN,
+     "f1": NaN,
+     "support": 0
+    },
+    "prong_defect": {
+     "precision": 0.0,
+     "recall": NaN,
+     "f1": NaN,
+     "support": 0
+    }
+   },
+   "macro_f1": 0.9282051282051282,
+   "accuracy": 0.8614718614718615,
+   "macro_f1_ci": [
+    0.9282051282051282,
+    0.8252527351020211,
+    0.9782670454545455
+   ]
+  },
+  "random_forest": {
+   "macro_f1_3seeds_mean": 0.8603104212860311,
+   "macro_f1_3seeds_std": 0.0,
+   "per_class": {
+    "ok": {
+     "precision": 0.986784140969163,
+     "recall": 1.0,
+     "f1": 0.9933481152993348,
+     "support": 224
+    },
+    "empty": {
+     "precision": 1.0,
+     "recall": 0.5714285714285714,
+     "f1": 0.7272727272727273,
+     "support": 7
+    },
+    "misaligned": {
+     "precision": NaN,
+     "recall": NaN,
+     "f1": NaN,
+     "support": 0
+    },
+    "tilted": {
+     "precision": NaN,
+     "recall": NaN,
+     "f1": NaN,
+     "support": 0
+    },
+    "wrong_stone": {
+     "precision": NaN,
+     "recall": NaN,
+     "f1": NaN,
+     "support": 0
+    },
+    "prong_defect": {
+     "precision": NaN,
+     "recall": NaN,
+     "f1": NaN,
+     "support": 0
+    }
+   },
+   "macro_f1": 0.8603104212860311,
+   "accuracy": 0.987012987012987,
+   "macro_f1_ci": [
+    0.8603104212860311,
+    0.7431845678182551,
+    1.0
+   ]
+  },
+  "hist_gb": {
+   "macro_f1_3seeds_mean": 0.957054156605726,
+   "macro_f1_3seeds_std": 0.0,
+   "per_class": {
+    "ok": {
+     "precision": 0.9954954954954955,
+     "recall": 0.9866071428571429,
+     "f1": 0.9910313901345291,
+     "support": 224
+    },
+    "empty": {
+     "precision": 1.0,
+     "recall": 0.8571428571428571,
+     "f1": 0.923076923076923,
+     "support": 7
+    },
+    "misaligned": {
+     "precision": NaN,
+     "recall": NaN,
+     "f1": NaN,
+     "support": 0
+    },
+    "tilted": {
+     "precision": NaN,
+     "recall": NaN,
+     "f1": NaN,
+     "support": 0
+    },
+    "wrong_stone": {
+     "precision": NaN,
+     "recall": NaN,
+     "f1": NaN,
+     "support": 0
+    },
+    "prong_defect": {
+     "precision": 0.0,
+     "recall": NaN,
+     "f1": NaN,
+     "support": 0
+    }
+   },
+   "macro_f1": 0.957054156605726,
+   "accuracy": 0.9826839826839827,
+   "macro_f1_ci": [
+    0.957054156605726,
+    0.9190588588291123,
+    0.9994638826185102
+   ]
+  },
+  "svm_rbf": {
+   "macro_f1_3seeds_mean": 0.9282765274124335,
+   "macro_f1_3seeds_std": 0.02116669760303676,
+   "per_class": {
+    "ok": {
+     "precision": 0.9911504424778761,
+     "recall": 1.0,
+     "f1": 0.9955555555555555,
+     "support": 224
+    },
+    "empty": {
+     "precision": 1.0,
+     "recall": 0.7142857142857143,
+     "f1": 0.8333333333333333,
+     "support": 7
+    },
+    "misaligned": {
+     "precision": NaN,
+     "recall": NaN,
+     "f1": NaN,
+     "support": 0
+    },
+    "tilted": {
+     "precision": NaN,
+     "recall": NaN,
+     "f1": NaN,
+     "support": 0
+    },
+    "wrong_stone": {
+     "precision": NaN,
+     "recall": NaN,
+     "f1": NaN,
+     "support": 0
+    },
+    "prong_defect": {
+     "precision": NaN,
+     "recall": NaN,
+     "f1": NaN,
+     "support": 0
+    }
+   },
+   "macro_f1": 0.9144444444444444,
+   "accuracy": 0.9913419913419913,
+   "macro_f1_ci": [
+    0.9144444444444444,
+    0.8965684047965117,
+    1.0
+   ]
+  },
+  "geometry_rules_only": {
+   "per_class": {
+    "ok": {
+     "precision": 1.0,
+     "recall": 0.38839285714285715,
+     "f1": 0.5594855305466238,
+     "support": 224
+    },
+    "empty": {
+     "precision": 0.25925925925925924,
+     "recall": 1.0,
+     "f1": 0.4117647058823529,
+     "support": 7
+    },
+    "misaligned": {
+     "precision": 0.0,
+     "recall": NaN,
+     "f1": NaN,
+     "support": 0
+    },
+    "tilted": {
+     "precision": NaN,
+     "recall": NaN,
+     "f1": NaN,
+     "support": 0
+    },
+    "wrong_stone": {
+     "precision": 0.0,
+     "recall": NaN,
+     "f1": NaN,
+     "support": 0
+    },
+    "prong_defect": {
+     "precision": NaN,
+     "recall": NaN,
+     "f1": NaN,
+     "support": 0
+    }
+   },
+   "macro_f1": 0.48562511821448834,
+   "accuracy": 0.4069264069264069
+  },
+  "cnn_mobilenetv3s": {
+   "per_class": {
+    "ok": {
+     "precision": 0.96,
+     "recall": 0.42857142857142855,
+     "f1": 0.5925925925925924,
+     "support": 224
+    },
+    "empty": {
+     "precision": 0.09523809523809523,
+     "recall": 0.2857142857142857,
+     "f1": 0.14285714285714285,
+     "support": 7
+    },
+    "misaligned": {
+     "precision": NaN,
+     "recall": NaN,
+     "f1": NaN,
+     "support": 0
+    },
+    "tilted": {
+     "precision": 0.0,
+     "recall": NaN,
+     "f1": NaN,
+     "support": 0
+    },
+    "wrong_stone": {
+     "precision": NaN,
+     "recall": NaN,
+     "f1": NaN,
+     "support": 0
+    },
+    "prong_defect": {
+     "precision": 0.0,
+     "recall": NaN,
+     "f1": NaN,
+     "support": 0
+    }
+   },
+   "macro_f1": 0.3677248677248677,
+   "accuracy": 0.42424242424242425,
+   "macro_f1_ci": [
+    0.3677248677248677,
+    0.2090890522875817,
+    0.7068399044205496
+   ]
+  },
+  "fusion": {
+   "per_class": {
+    "ok": {
+     "precision": 0.9955555555555555,
+     "recall": 1.0,
+     "f1": 0.9977728285077951,
+     "support": 224
+    },
+    "empty": {
+     "precision": 1.0,
+     "recall": 0.8571428571428571,
+     "f1": 0.923076923076923,
+     "support": 7
+    },
+    "misaligned": {
+     "precision": NaN,
+     "recall": NaN,
+     "f1": NaN,
+     "support": 0
+    },
+    "tilted": {
+     "precision": NaN,
+     "recall": NaN,
+     "f1": NaN,
+     "support": 0
+    },
+    "wrong_stone": {
+     "precision": NaN,
+     "recall": NaN,
+     "f1": NaN,
+     "support": 0
+    },
+    "prong_defect": {
+     "precision": NaN,
+     "recall": NaN,
+     "f1": NaN,
+     "support": 0
+    }
+   },
+   "macro_f1": 0.960424875792359,
+   "accuracy": 0.9956709956709957,
+   "weight_classical": 0.6000000000000001,
+   "classical_member": "random_forest",
+   "macro_f1_ci": [
+    0.960424875792359,
+    0.9257064098301024,
+    1.0
+   ]
+  }
+ }
+}

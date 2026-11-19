@@ -1,0 +1,105 @@
+{
+ "mode": "standard",
+ "dataset": "standard",
+ "data_source": "synthetic",
+ "backbone": "resnet18",
+ "input_size": 256,
+ "coreset_fraction": 0.05,
+ "per_design": {
+  "CLUS-01": {
+   "n_train_good": 40,
+   "n_val_good": 4,
+   "n_patches": 40960,
+   "bank_size": 2048,
+   "thr_image": 2.1121254563331604,
+   "thr_pixel": 2.0967276096343994,
+   "thr_source": "val good images",
+   "seconds": 23.3
+  },
+  "ETER-01": {
+   "n_train_good": 40,
+   "n_val_good": 9,
+   "n_patches": 40960,
+   "bank_size": 2048,
+   "thr_image": 1.882248592376709,
+   "thr_pixel": 1.9569660425186157,
+   "thr_source": "val good images",
+   "seconds": 29.2
+  },
+  "HALO-01": {
+   "n_train_good": 31,
+   "n_val_good": 7,
+   "n_patches": 31744,
+   "bank_size": 1587,
+   "thr_image": 2.1416502475738524,
+   "thr_pixel": 2.096451997756958,
+   "thr_source": "val good images",
+   "seconds": 16.8
+  },
+  "MANGO-01": {
+   "n_train_good": 15,
+   "n_val_good": 7,
+   "n_patches": 15360,
+   "bank_size": 768,
+   "thr_image": 2.068672299385071,
+   "thr_pixel": 2.023059368133545,
+   "thr_source": "val good images",
+   "seconds": 5.2
+  },
+  "NAVR-01": {
+   "n_train_good": 37,
+   "n_val_good": 14,
+   "n_patches": 37888,
+   "bank_size": 1894,
+   "thr_image": 2.0380717158317565,
+   "thr_pixel": 1.9515076875686646,
+   "thr_source": "val good images",
+   "seconds": 27.0
+  },
+  "SOL-01": {
+   "n_train_good": 40,
+   "n_val_good": 16,
+   "n_patches": 40960,
+   "bank_size": 2048,
+   "thr_image": 2.196768343448639,
+   "thr_pixel": 2.245743751525879,
+   "thr_source": "val good images",
+   "seconds": 26.9
+  },
+  "TENN-01": {
+   "n_train_good": 40,
+   "n_val_good": 9,
+   "n_patches": 40960,
+   "bank_size": 2048,
+   "thr_image": 2.0989301681518553,
+   "thr_pixel": 2.166264533996582,
+   "thr_source": "val good images",
+   "seconds": 26.9
+  },
+  "TRIO-01": {
+   "n_train_good": 40,
+   "n_val_good": 18,
+   "n_patches": 40960,
+   "bank_size": 2048,
+   "thr_image": 2.3389766693115233,
+   "thr_pixel": 2.4330313205718994,
+   "thr_source": "val good images",
+   "seconds": 26.4
+  }
+ },
+ "shared": {
+  "bank_size": 4096,
+  "from_union": 14489,
+  "thr_image": 2.3067943453788757,
+  "thr_pixel": 2.264655351638794
+ },
+ "ssim": {
+  "size": 256,
+  "sigma": 4.0,
+  "glare_weight": 0.7,
+  "thr_image": 1.4270499646663666,
+  "thr_pixel": 1.3888020515441895,
+  "min_region": 0.0008
+ },
+ "train_seconds": 200.4
+}

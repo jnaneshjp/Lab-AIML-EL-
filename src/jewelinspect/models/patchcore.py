@@ -64,14 +64,33 @@ def rectify(img: np.ndarray, H: np.ndarray, box: tuple[float, float, float], siz
                                borderMode=cv2.BORDER_CONSTANT)
 
 
+def stone_mask(spec: DesignSpec, box: tuple[float, float, float], size: int, frac: float = 0.55) -> np.ndarray:
+    """1 inside each stone disc (radius ``frac`` × diameter) in crop px. Stone appearance (sparkle, colour,
+    an empty seat) is judged by slot verification and stage-2; the anomaly map covers metal and settings."""
+    x0, y0, side = box
+    s = size / side
+    m = np.zeros((size, size), np.uint8)
+    for sl in spec.slots:
+        cv2.circle(m, (int(round((sl.x - x0) * s)), int(round((sl.y - y0) * s))), max(1, int(round(frac * sl.diameter * s))),
+                   1, -1)
+    return m
+
+
 def zone_crop(zmask: np.ndarray | None, box: tuple[float, float, float], size: int) -> np.ndarray:
     """The zone-label image cut to the same design crop (nearest neighbour keeps label values)."""
     if zmask is None:
         return np.ones((size, size), np.uint8)
-    x0, y0, side = box
+    x0, y0, side = box  # NOTE: callers remove stone interiors with ``stone_mask`` (see ``analysis_zone``)
     s = side / size
     C = np.array([[s, 0, x0], [0, s, y0], [0, 0, 1]], np.float64)
     return cv2.warpPerspective(zmask, C, (size, size), flags=cv2.INTER_NEAREST | cv2.WARP_INVERSE_MAP)
+
+
+def analysis_zone(zmask: np.ndarray | None, spec: DesignSpec, box, size: int) -> np.ndarray:
+    """Zone labels of metal and settings with the stone interiors removed (0 = not analysed)."""
+    zc = zone_crop(zmask, box, size).copy()
+    zc[stone_mask(spec, box, size) > 0] = 0
+    return zc
 
 
 def _prep(img: np.ndarray) -> np.ndarray:
@@ -255,7 +274,7 @@ class PatchCoreModel:
               glare: np.ndarray | None, pmask: np.ndarray | None = None):
         box = tuple(self.boxes.get(spec.design_id) or design_crop_box(zmask, spec.canonical_size))
         rect = rectify(img, H, box, self.size)
-        zc = zone_crop(zmask, box, self.size)
+        zc = analysis_zone(zmask, spec, box, self.size)
         gc = rectify(glare, H, box, self.size, cv2.INTER_NEAREST) if glare is not None else None
         m = finish_map(self.raw_map(rect), self.size, self.sigma, zc, gc, self.glare_weight)
         M = crop_to_image(H, box, self.size)
@@ -300,7 +319,7 @@ class SSIMModel:
     def score(self, img, H, spec, zmask, glare, pmask=None):
         box = tuple(self.boxes.get(spec.design_id) or design_crop_box(zmask, spec.canonical_size))
         rect = rectify(img, H, box, self.size)
-        zc = zone_crop(zmask, box, self.size)
+        zc = analysis_zone(zmask, spec, box, self.size)
         gc = rectify(glare, H, box, self.size, cv2.INTER_NEAREST) if glare is not None else None
         m = finish_map(self.raw_map(rect, spec.design_id, box), self.size, self.sigma, zc, gc, self.glare_weight)
         M = crop_to_image(H, box, self.size)
@@ -391,7 +410,7 @@ def fit_patchcore(mode: str, seed: int | None = None) -> dict:
         idx = greedy_coreset(F, float(cfg["coreset_fraction"]), int(cfg["projection_dim"]), seed)
         bank = F[idx]
         coresets[d] = bank
-        zc = zone_crop(zmask, box, size)
+        zc = analysis_zone(zmask, spec, box, size)
         # thresholds from validation GOOD images of this design
         va = good_images(dataset, "val", d)
         thr_source = "val good images"
@@ -434,7 +453,7 @@ def fit_patchcore(mode: str, seed: int | None = None) -> dict:
         img_scores, px_scores = [], []
         for d in coresets:
             zmask = cv2.imread(str(designs_dir / d / "zones.png"), cv2.IMREAD_GRAYSCALE)
-            zc = zone_crop(zmask, boxes[d], size)
+            zc = analysis_zone(zmask, load_spec(d, designs_dir), boxes[d], size)
             for r in good_images(dataset, "val", d)[:10]:
                 rect = rectify(_load(dataset, r), _true_h(r["meta"]), boxes[d], size)
                 f = bb([_prep(rect)])[0]

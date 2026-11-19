@@ -43,6 +43,14 @@ class SlotContext:
     lab_mean: tuple[float, float, float] | None
 
 
+def chroma_de(lab: np.ndarray, ref: np.ndarray) -> float:
+    """CIEDE2000 at equal lightness: lighting and facet sparkle change a stone's lightness, its colour identity
+    lives in a*/b* (see results/colour_tolerance_train.json)."""
+    m = np.array(lab, dtype=np.float64, copy=True)
+    m[0] = ref[0]
+    return delta_e(m, ref)
+
+
 def disc_lab_mean(lab: np.ndarray, cx: float, cy: float, r: float) -> np.ndarray | None:
     h, w = lab.shape[:2]
     R = int(math.ceil(r))
@@ -199,9 +207,20 @@ def verify_slots(img: np.ndarray, spec: DesignSpec, H: np.ndarray, dets: list[De
                 m = disc_lab_mean(lab, det.centre[0], det.centre[1], 0.3 * det.diameter)
                 if m is not None:
                     lab_mean = m
-                    de = delta_e(m, spec_labs[s.slot_id])
+                    de = chroma_de(m, spec_labs[s.slot_id])  # colour identity: chromaticity, not lightness
                 band = unc.geometry_band
-                if offset_norm > s.tol_offset:
+                # Detector says "stone" but the seat looks empty (dark cup + black culet): an empty seat or a dark
+                # reflection that mimics one (hard negative). A confident detector makes it a doubt (→ REVIEW only
+                # if it matters); a weak one is overruled.
+                if looks_empty(gray, det.centre[0], det.centre[1], 0.5 * det.diameter):
+                    reasons.append(f"stone box (conf {det.conf:.2f}) on a seat that looks empty")
+                    if det.conf >= hi:
+                        uncertain, alt = True, "missing"
+                    else:
+                        status = "missing"
+                if status == "missing":
+                    pass  # an empty seat has no offset, size or colour to check
+                elif offset_norm > s.tol_offset:
                     status = "misaligned"
                     reasons.append(f"offset {offset_norm:.2f}×d > tol {s.tol_offset:.2f}")
                     if offset_norm < s.tol_offset * (1 + band):
@@ -219,13 +238,13 @@ def verify_slots(img: np.ndarray, spec: DesignSpec, H: np.ndarray, dets: list[De
                 if de is not None and status == "ok":
                     wrong_colour = de > ver.colour_de_tol
                     if ver.colour_rank_check and distinct_colours:
-                        others = [delta_e(lab_mean, spec_labs[o.slot_id]) for o in spec.slots
+                        others = [chroma_de(lab_mean, spec_labs[o.slot_id]) for o in spec.slots
                                   if o.colour != s.colour]
                         if others and min(others) + ver.colour_rank_margin < de:
                             wrong_colour = True
                     if wrong_colour:
                         status = "wrong_stone"
-                        reasons.append(f"colour ΔE2000 {de:.1f} vs spec {s.colour_name}")
+                        reasons.append(f"colour ΔE2000 (chromaticity) {de:.1f} vs spec {s.colour_name}")
                         if glary:
                             uncertain, alt = True, "ok"
                             reasons.append("colour measured under glare")
@@ -263,7 +282,7 @@ def verify_slots(img: np.ndarray, spec: DesignSpec, H: np.ndarray, dets: list[De
                 reasons.append(f"geometry sees a stone but stage-2 says empty (p={p_top:.2f})")
             if margin < unc.stage2_margin_min and top != "ok":
                 uncertain = True
-                alt = alt or top
+                alt = alt or ("missing" if top == "empty" else top)  # stage-2 label "empty" = slot status "missing"
                 reasons.append(f"stage-2 margin {margin:.2f} is small")
         if obs is not None and obs.cls == "stone":
             # a stone was found: glare matters if it covers the stone itself (appearance unreliable)

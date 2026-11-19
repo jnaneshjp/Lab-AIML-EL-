@@ -372,7 +372,9 @@ def make_corrupt(records: list[dict], cfg: dict, out_dir: Path, seed: int) -> li
                 m2.update({"image_id": iid, "file": rel_img.as_posix(), "split": "test_corrupt",
                            "capture_kind": "corrupt", "base_image_id": r["image_id"],
                            "corruption": {"type": kind, "level": level + 1}})
-                h_meta = _write(out_dir / rel_meta, json.dumps(_r(m2), indent=1, sort_keys=True).encode("utf-8"))
+                m2r = _r(m2)
+                m2r["H_design_to_image"] = meta["H_design_to_image"]  # keep full precision (see D36)
+                h_meta = _write(out_dir / rel_meta, json.dumps(m2r, indent=1, sort_keys=True).encode("utf-8"))
                 rec = dict(r)
                 rec.update({"image_id": iid, "path": rel_img.as_posix(), "sha256": h_img, "split": "test_corrupt",
                             "kind": f"corrupt_{kind}{level + 1}", "label_path": rel_lab.as_posix(), "label_sha256": h_lab,

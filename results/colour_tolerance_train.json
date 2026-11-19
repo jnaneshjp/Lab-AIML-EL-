@@ -1,0 +1,54 @@
+{
+ "data_source": "synthetic",
+ "dataset": "standard",
+ "split": "train",
+ "features_detector": [
+  "yolo26n_standard"
+ ],
+ "quantile": 0.99,
+ "ok": {
+  "n": 9775,
+  "full_delta_e_percentiles_50_95_99": [
+   20.29,
+   46.89,
+   88.68
+  ],
+  "chroma_delta_e_percentiles_5_50_95_99": [
+   1.01,
+   5.01,
+   15.68,
+   20.05
+  ]
+ },
+ "wrong_colour": {
+  "n": 32,
+  "full_delta_e_percentiles_50_95_99": [
+   55.43,
+   87.65,
+   93.95
+  ],
+  "chroma_delta_e_percentiles_5_50_95_99": [
+   7.37,
+   25.52,
+   55.23,
+   59.62
+  ]
+ },
+ "wrong_size_same_colour": {
+  "n": 59,
+  "full_delta_e_percentiles_50_95_99": [
+   23.3,
+   48.18,
+   77.68
+  ],
+  "chroma_delta_e_percentiles_5_50_95_99": [
+   0.91,
+   5.7,
+   20.09,
+   24.15
+  ]
+ },
+ "chosen_colour_de_tol": 20.0,
+ "wrong_colour_detected_at_tol": 0.84375,
+ "ok_false_alarm_at_tol": 0.010127877237851662
+}

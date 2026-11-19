@@ -1,0 +1,85 @@
+{
+ "data_source": "synthetic",
+ "split": "test",
+ "registration": "true homography (oracle) to isolate the anomaly model",
+ "backbone": "resnet18",
+ "note_wrn50": "WideResNet-50-2 runs only in --full (GPU/Colab); not evaluated on CPU",
+ "groups": {
+  "labelled": "scratch, prong defect",
+  "unlabelled": "dent, porosity, stain, solder blob"
+ },
+ "models": {
+  "patchcore_shared": {
+   "n_images": 24,
+   "n_clean": 17,
+   "image_auroc_labelled": NaN,
+   "image_auroc_labelled_ci": [
+    NaN,
+    NaN,
+    NaN
+   ],
+   "f1_at_threshold_labelled": 0.0,
+   "pixel_auroc_labelled": NaN,
+   "aupro_labelled": NaN,
+   "n_positive_images_labelled": 0,
+   "image_auroc_unlabelled": NaN,
+   "image_auroc_unlabelled_ci": [
+    NaN,
+    NaN,
+    NaN
+   ],
+   "f1_at_threshold_unlabelled": 0.0,
+   "pixel_auroc_unlabelled": NaN,
+   "aupro_unlabelled": NaN,
+   "n_positive_images_unlabelled": 0
+  },
+  "patchcore_per_design": {
+   "n_images": 24,
+   "n_clean": 17,
+   "image_auroc_labelled": NaN,
+   "image_auroc_labelled_ci": [
+    NaN,
+    NaN,
+    NaN
+   ],
+   "f1_at_threshold_labelled": 0.0,
+   "pixel_auroc_labelled": NaN,
+   "aupro_labelled": NaN,
+   "n_positive_images_labelled": 0,
+   "image_auroc_unlabelled": NaN,
+   "image_auroc_unlabelled_ci": [
+    NaN,
+    NaN,
+    NaN
+   ],
+   "f1_at_threshold_unlabelled": 0.0,
+   "pixel_auroc_unlabelled": NaN,
+   "aupro_unlabelled": NaN,
+   "n_positive_images_unlabelled": 0
+  },
+  "ssim": {
+   "n_images": 24,
+   "n_clean": 17,
+   "image_auroc_labelled": NaN,
+   "image_auroc_labelled_ci": [
+    NaN,
+    NaN,
+    NaN
+   ],
+   "f1_at_threshold_labelled": 0.0,
+   "pixel_auroc_labelled": NaN,
+   "aupro_labelled": NaN,
+   "n_positive_images_labelled": 0,
+   "image_auroc_unlabelled": NaN,
+   "image_auroc_unlabelled_ci": [
+    NaN,
+    NaN,
+    NaN
+   ],
+   "f1_at_threshold_unlabelled": 0.0,
+   "pixel_auroc_unlabelled": NaN,
+   "aupro_unlabelled": NaN,
+   "n_positive_images_unlabelled": 0
+  }
+ }
+}

@@ -1,0 +1,179 @@
+% Design-Aware AI for Jewellery Defect Inspection — IEEE conference draft (IEEEtran).
+% Every number in the running text is a macro from numbers.tex and every table is \input from tables/,
+% both regenerated from results/ by `python -m jewelinspect evaluate --all`. All results are SYNTHETIC-data results.
+\documentclass[conference]{IEEEtran}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figures/}}
+\input{numbers.tex}
+\providecommand{\na}{n/a}
+
+\begin{document}
+\title{Design-Aware AI for Jewellery Defect Inspection}
+
+\author{
+\IEEEauthorblockN{Jnanesh J P, Jhenkar H N, Likhith}
+\IEEEauthorblockA{Dept. of Computer Science and Engineering, RV College of Engineering, Bengaluru, India\\
+[TEAM: confirm name spelling, add e-mail addresses]}
+\and
+\IEEEauthorblockN{Prof. Sahana D Shejwadkar (guide)}
+\IEEEauthorblockA{Dept. of Computer Science and Engineering, RV College of Engineering, Bengaluru, India}
+}
+\maketitle
+
+\begin{abstract}
+Stone setting is a frequent source of rework in jewellery manufacturing, yet a missing or misplaced stone leaves no
+texture for an appearance-only model to detect: it is a \emph{logical} defect that can only be recognised against a
+reference of what should be there~\cite{bergmann2022loco}. We present JewelInspect, an inspection system that checks
+every stone slot of a piece against a stored per-design specification: a detector finds stones and empty settings,
+the photo is registered to the design frame, slots are matched with the Hungarian algorithm and checked against
+positional, size and colour tolerances, a stage-2 classifier and a one-class PatchCore model add second opinions,
+and a role- and zone-aware severity drives a PASS/REVIEW/REWORK/REJECT decision in which only
+\emph{decision-relevant} uncertainty is sent to a human. Because no public dataset of set-stone defects exists, we
+build a procedural generator (JewelSynth) with exact ground truth and a capture/annotation protocol for real
+photographs. On the synthetic test split, design-aware inspection detects images with a missing stone with recall
+\AwareMissRecall{} versus \AgnMissRecall{} for a design-agnostic count-only baseline, with an escape rate of
+\EscapeWith{} at a review rate of \ReviewRate{}. All numbers in this draft are synthetic-data results; real-photo
+evaluation is pending.
+\end{abstract}
+
+\begin{IEEEkeywords}
+jewellery inspection, logical anomalies, design specification, PatchCore, synthetic data, human-in-the-loop
+\end{IEEEkeywords}
+
+\section{Introduction}
+Stone setting is one of the main sources of defects and rework in jewellery manufacturing [CITE?]. Common defects
+are missing stones, loose or tilted stones, stones set off-centre, damaged prongs and scratches on the surrounding
+metal. Inspection is manual, with loupes, special lighting and reference designs, and suffers from fatigue, limited
+speed and variation between inspectors [CITE?]. Machine vision is hard here: stones are tiny, look alike, reflect
+and refract light, and polished metal glares.
+
+The key observation of this work is that a missing or misplaced stone is a logical defect in the sense of Bergmann
+et al.~\cite{bergmann2022loco}: an absence has no texture for a one-class appearance model to flag, but it is
+immediately verifiable against a design that says a stone must be there. We therefore make the \emph{design
+specification} the inspection reference. To the best of our knowledge, our contributions are:
+(G1) an annotated multi-design synthetic dataset with exact ground truth and a documented protocol for collecting
+and labelling real photographs of set stones; (G2) a complete inspection system for \emph{set} stones, whereas
+gemstone vision research has mostly studied loose stones~\cite{chow2022gemstone,huo2026diamond}; (G3) slot-level
+verification of stone count and placement against a stored per-design specification; (G4) an explicit
+empty-setting class, slice-based detection for small stones~\cite{akyon2022sahi}, and accuracy reported by stone
+size, design and lighting; (G5) role- and zone-aware severity with a PASS/REVIEW/REWORK/REJECT decision in which only
+uncertainty that could change the decision is routed to a human reviewer.
+
+\section{Related Work}
+\textbf{Gemstone vision.} Chow and Reyes-Aldasoro classify loose gemstones from images~\cite{chow2022gemstone};
+Huo detects inclusions and grades the clarity of diamonds with an enhanced YOLOv7~\cite{huo2026diamond}. Both study
+individual stones, not stones set in a piece.
+\textbf{Industrial anomaly detection.} PatchCore~\cite{roth2022patchcore} stores locally aware patch features of
+good images in a coreset memory bank and scores test patches by nearest-neighbour distance. Bergmann et
+al.~\cite{bergmann2022loco} separate structural from logical anomalies and show that the latter need global
+reasoning. Baitieva et al.~\cite{baitieva2025beyond} document the gap between academic benchmarks and production
+and recommend reporting robustness explicitly, which we follow (E7).
+\textbf{Cascaded inspection and small objects.} Chen et al.~\cite{chen2018fasteners} cascade detectors and a
+classifier for small fasteners; our stage-2 classifier on slot crops follows the same idea. SAHI~\cite{akyon2022sahi}
+slices images to detect small objects.
+\textbf{Synthetic training data.} Learning from synthesized data has been shown to transfer in electronics
+assembly~\cite{song2025synth} and CAD-based assembly inspection~\cite{zhu2025cad}; Schraml and
+Notni~\cite{schraml2024synthetic} show that camera and lighting variation matter more than sensor noise, which
+guided the design of our renderer.
+
+\section{Problem Formulation}
+A design specification $\mathcal{D}$ lists slots $s_j=(x_j,y_j,d_j,\mathrm{role}_j,\mathrm{shape}_j,
+\mathrm{colour}_j,\tau^{\mathrm{off}}_j,\tau^{\mathrm{size}}_j,\mathrm{zone}_j)$ in a canonical design frame, plus
+zones (centre setting, setting, metal front, metal edge) and a symmetry order. Given a photo $I$, inspection must
+(i) find the homography $H$ from the design frame to $I$; (ii) assign each slot a status in \{ok, missing,
+misaligned, wrong\_stone, tilted, prong\_defect, unverified\}; (iii) list structural defects (prongs, scratches,
+unlabelled surface anomalies); and (iv) decide. \emph{Logical} defects (missing, misaligned, wrong stone, extra
+detections) are violations of $\mathcal{D}$; \emph{structural} defects are local appearance changes. A still image
+cannot prove that a stone is loose; \emph{tilted} is a visible proxy only.
+
+Severity of a defect is $\mathrm{clip}(b_{\mathrm{type}}\, w_{\mathrm{role}}\, w_{\mathrm{zone}}\, e, 0, 1)$ with
+extent $e$; the quality score is $100\prod_i(1-\mathrm{sev}_i)$. The decision is REJECT for non-reworkable
+combinations or too many critical defects, REWORK for any major/critical defect or low quality, PASS otherwise.
+Decision-relevant uncertainty: the decision is computed with every uncertain finding counted and not counted; if
+the two differ, or a global trigger fires, the piece goes to REVIEW. All weights are configuration and documented as
+assumptions.
+
+\section{Dataset}
+\textbf{JewelSynth.} A procedural OpenCV renderer for ten design families (solitaire, three-stone, halo,
+half-eternity, flower cluster, Navratna, mango pendant, tennis segment; pav\'e and marquise-halo held out) with metal
+shading, faceted stones and cabochons, empty seats with culet holes, prongs, five lighting presets (harsh glare L3
+held out), five backgrounds including an ArUco tray, a camera homography with tilt, blur, noise, white-balance and
+JPEG artefacts, labelled defects (missing, misaligned, tilted, wrong stone, prong, scratch), \emph{unlabelled}
+surface anomalies (dent, porosity, stain, solder blob) and hard negatives (glare-washed stone, dark reflection).
+Splits are by piece instance with held-out designs and lighting; tests enforce the absence of leakage.
+\textbf{StoneSet-Real} (planned). A capture protocol (imitation CZ/AD pieces, controlled defects, an ArUco tray, a
+capture app, Label Studio configuration, importers, spec-driven pre-labelling and double annotation) is ready; the
+real dataset is being collected by the team and is not used in this draft.
+
+\section{Method}
+\textbf{Preprocessing.} Gray-world colour constancy, CLAHE on the L channel, a glare mask, ArUco rectification and
+piece segmentation; the same code runs in training and inspection.
+\textbf{Detection.} YOLO26n (and YOLO11n) fine-tuned on JewelSynth, optionally with SAHI; a classical ring-kernel
+finder is the baseline.
+\textbf{Registration.} Strategy A matches AKAZE features to the golden image and refines with multi-start ECC on
+silhouettes; Strategy B fits a RANSAC similarity from detected stones to slots, refines with trimmed ICP and tries
+the symmetric rotations; an A$\rightarrow$B hypothesis refines A with ICP. Each hypothesis is judged by the IoU of the
+warped design silhouette with the segmented piece plus slot support. On validation images this judge failed in
+\RegFailAuto{} of images versus \RegFailA{} (A) and \RegFailB{} (B).
+\textbf{Slot verification.} Projected slots are matched to detections by the Hungarian algorithm with gating; offsets,
+self-calibrated size ratios and CIEDE2000 colour differences are compared with the slot tolerances.
+\textbf{Stage-2.} Four classical classifiers on 22 per-stone features and a MobileNetV3-Small on slot crops, fused by
+weighted averaging of calibrated probabilities~\cite{chen2018fasteners}.
+\textbf{Anomaly.} An in-repo PatchCore~\cite{roth2022patchcore} (ResNet-18, layer2+3, greedy coreset) on the
+photo rectified into the design frame, masked to metal and setting zones, and a registered 1$-$SSIM baseline.
+\textbf{Decision.} Severity, decision rules and decision-relevant uncertainty as in Section III; REVIEW thresholds
+are calibrated on validation data to keep escapes low while minimising reviews.
+
+\section{Experiments}
+All experiments use the untouched JewelSynth test splits (\NTestImages{} test images for E6); 95\% confidence
+intervals come from a bootstrap that resamples pieces. Synthetic ground-truth decisions are the policy applied to the
+injected defects, so decision metrics measure how detection errors propagate into decisions. E1 compares detectors;
+E2 (headline) compares design-aware with design-agnostic inspection; E3 measures misalignment sensitivity; E4 compares
+stage-2 classifiers; E5 compares anomaly models on labelled and unlabelled defect types; E6 evaluates decisions;
+E7 measures robustness; E9 measures latency on a laptop CPU (\CpuModel). Sim-to-real (E8) awaits real data.
+
+\section{Results}
+\input{tables/E1_detection.tex}
+\input{tables/E2_design_aware.tex}
+\input{tables/E6_decisions.tex}
+\input{tables/E7_robustness.tex}
+\textbf{Detection (E1).} YOLO26n reached AP50 \YoloSixApStone{} for stones and \YoloSixApEmpty{} for empty settings
+on the test split (Table~\ref{tab:e1}); the rare prong-defect and scratch classes were not learned within the CPU
+training budget.
+\textbf{Design-aware vs design-agnostic (E2).} Missing-stone recall per image was \AwareMissRecall{}
+\AwareMissRecallCI{} (precision \AwareMissPrec{}) with the design reference versus \AgnMissRecall{}
+\AgnMissRecallCI{} (precision \AgnMissPrec{}) without it (Table~\ref{tab:e2}); slot-status macro-F1 was
+\SlotMacroF{} \SlotMacroFCI{}. Hypothesis H1 is \HOneOutcome; H2 (explicit empty-setting class) is \HTwoOutcome.
+\textbf{Misalignment (E3).} \MisFalseAlarm{} of acceptable stones were flagged, while \MisDetectFar{} of stones beyond
+1.5$\times$ tolerance were detected.
+\textbf{Stage-2 (E4).} The best classifier was \StageTwoBest{} (macro-F1 \StageTwoBestF{}) versus \StageTwoRulesF{}
+for geometry rules alone.
+\textbf{Anomaly (E5).} Image AUROC on unlabelled anomaly types: PatchCore per-design \PcPerAurocUnl, shared
+\PcSharedAurocUnl, SSIM \SsimAurocUnl.
+\textbf{Decisions (E6).} With decision-relevant REVIEW the escape rate was \EscapeWith{} \EscapeWithCI{} at a review
+rate of \ReviewRate{}, versus \EscapeWithout{} when every piece is decided automatically (H4: \HFourOutcome);
+accuracy on auto-decided pieces was \AccAuto.
+\textbf{Robustness (E7) and speed (E9).} Decision accuracy was \AccNominal{} nominal, \AccUnseenDesign{} on unseen
+designs and \AccUnseenLight{} under unseen harsh lighting (Table~\ref{tab:e7}). Median inspection time was
+\LatencyFull{} s per image (\PiecesPerMin{} pieces per minute) on a laptop CPU.
+
+\section{Discussion and Limitations}
+All results are on synthetic images rendered by our own generator, so they measure the method under controlled
+conditions, not real-world performance; the renderer's optics are simplified and imitation CZ/AD stones differ from
+diamonds. Synthetic ground-truth decisions come from the same policy that the system applies. Detector training was
+limited to a few CPU epochs; rare classes would need more data or GPU training. The policy weights are assumptions
+not yet reviewed by a jeweller. A still image cannot establish that a stone is loose. The empty-setting ablation drops
+the class at inference rather than retraining the detector. Real-photo evaluation (E8) is the next step.
+
+\section{Conclusion}
+Using the design specification as the inspection reference turns missing and misplaced stones from invisible
+anomalies into checkable logical violations, and decision-relevant uncertainty keeps the human reviewer for the cases
+where doubt matters. The complete system, generator, real-data tooling and evaluation are released for the next step:
+validation on real photographs.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}

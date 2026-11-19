@@ -27,8 +27,9 @@ class AppearanceRegistrar:
     """Holds the golden image's keypoints so each inspection only computes the photo's."""
 
     def __init__(self, spec: DesignSpec, golden: np.ndarray, zmask: np.ndarray | None = None,
-                 method: str = "akaze", ratio: float = 0.8, max_side: int = 900):
+                 method: str = "akaze", ratio: float = 0.8, max_side: int = 900, use_clahe: bool = True):
         self.spec = spec
+        self.use_clahe = use_clahe
         self.method = method
         self.ratio = ratio
         self.max_side = max_side
@@ -59,9 +60,9 @@ class AppearanceRegistrar:
         self.G2D = np.array([[1, 0, 0.25], [0, 1, 0.25], [0, 0, 1]], dtype=np.float64) @ np.diag(
             [1 / self.g_scale, 1 / self.g_scale, 1.0])
 
-    @staticmethod
-    def _prep(img: np.ndarray) -> np.ndarray:
-        return cv2.cvtColor(clahe_l(gray_world(img)), cv2.COLOR_BGR2GRAY)
+    def _prep(self, img: np.ndarray) -> np.ndarray:
+        g = gray_world(img)
+        return cv2.cvtColor(clahe_l(g) if self.use_clahe else g, cv2.COLOR_BGR2GRAY)
 
     def _features(self, img: np.ndarray, piece: np.ndarray | None) -> tuple[np.ndarray | None, dict]:
         """Feature-based estimate (design px → photo px) and diagnostics; H is None if it fails."""

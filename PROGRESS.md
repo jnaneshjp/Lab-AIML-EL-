@@ -1,6 +1,6 @@
 # PROGRESS — JewelInspect
 
-Last updated: 2026-11-19 (Phases 0–4 done; Phase 5 in progress)
+Last updated: 2026-11-19 (Phases 0–6 done)
 
 ## Phases
 - [x] Phase 0 — Foundations [W1] (2026-10-17)
@@ -8,8 +8,8 @@ Last updated: 2026-11-19 (Phases 0–4 done; Phase 5 in progress)
 - [x] Phase 2 — Walking skeleton [W2] (2026-10-17)
 - [x] Phase 3 — Real-data tooling [by W3] (2026-10-17)
 - [x] Phase 4 — Cleansing, preprocessing, registration, features [W6–7] (2026-11-18)
-- [ ] Phase 5 — EDA [W6–7]
-- [ ] Phase 6 — Models [W8–10]
+- [x] Phase 5 — EDA [W6–7] (2026-11-19)
+- [x] Phase 6 — Models [W8–10] (2026-11-19)
 - [ ] Phase 7 — Inspection engine [W11–12]
 - [ ] Phase 8 — Evaluation [W11–12 build; W15–16 final]
 - [ ] Phase 9 — Full GUI, database, analytics, simulator, reports [W13–14]
@@ -71,9 +71,24 @@ Last updated: 2026-11-19 (Phases 0–4 done; Phase 5 in progress)
   registration standard val (246 images, classical detector): failure A 11.4%, B 41.1%, auto 7.3%;
   `data features` quick (classical) → 6,363 rows; notebook 01 executed in 39 s; `tests/test_phase4.py` 7 passed.
 
+### Phase 5 (2026-11-19)
+- `viz/eda.py` (23 figures, computed insights, 4 statistical tests, sim-vs-real placeholder, insight→decision table),
+  notebook 02 → `reports/figures/eda_*.png`, `reports/eda_summary.md`, `results/eda_standard.json`.
+- Checks run: notebook 02 executed in 43 s; 23 figures each with an insight; tests 104 passed; ruff clean.
+
+### Phase 6 (2026-11-19)
+- YOLO26n/YOLO11n `--quick` (38 s / 26 s) and `--standard` (4 epochs, 640 px; val mAP50 0.486 / 0.504, rare classes
+  prong/scratch AP50 0.0 — not learned on CPU); per-class val: stone AP50 0.995, empty 0.951 (YOLO26n).
+- Stage-2 `--quick` and `--standard` (val macro-F1: HGB 0.680, SVM 0.571, RF 0.430, LR 0.372, CNN 0.565, fusion 0.717).
+- PatchCore `--quick` and `--standard` (8 per-design banks + shared bank, 200 s) + SSIM thresholds.
+- Design-agnostic baseline (`batch --variant agnostic`), model cards (generated), demo weights 32.7 MB, notebooks 03/05.
+- Bugs found and fixed: colour check used full ΔE (half of good stones flagged) → chromaticity ΔE, tolerance from train
+  (D42); stone boxes on empty seats → conflict rule (D43); stage-2 "empty" leaked as a slot status (D57).
+- Checks run: train commands above; notebook 03 executed (19 s); tests 104 passed in 104 s; ruff clean.
+
 ## Next
-1. Phase 5: EDA on the standard dataset (features rebuilt with the YOLO detector) → notebook 02, ≥ 20 figures.
-2. Phase 6: finish detector training (running), stage-2, PatchCore, design-agnostic baseline, model cards, notebooks 03/05.
+1. Phase 7: `calibrate` on val, batch runs, engine tests (written), commit.
+2. Phase 8: `evaluate --all` (E1–E9 + ablations), error analysis, paper tables.
 
 ## Known issues
 - OpenCV 5.0 is incompatible with the spec (no AKAZE); pinned 4.14.0.94 (DECISIONS D6).

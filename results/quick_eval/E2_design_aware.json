@@ -1,0 +1,304 @@
+{
+ "data_source": "synthetic",
+ "splits": {
+  "test": {
+   "design_aware": {
+    "missing_piece": {
+     "precision": 0.3333333333333333,
+     "recall": 0.3333333333333333,
+     "f1": 0.3333333333333333,
+     "tp": 1,
+     "fp": 2,
+     "fn": 2
+    },
+    "missing_recall_ci": [
+     0.3333333333333333,
+     0.3333333333333333,
+     0.3333333333333333
+    ],
+    "missing_precision_ci": [
+     0.3333333333333333,
+     0.0,
+     1.0
+    ],
+    "misaligned_piece": {
+     "precision": 0.0,
+     "recall": NaN,
+     "f1": 0.0,
+     "tp": 0,
+     "fp": 2,
+     "fn": 0
+    },
+    "count_exact_match": 0.5833333333333334,
+    "count_exact_match_ci": [
+     0.5833333333333334,
+     0.2841269841269841,
+     0.8781249999999998
+    ],
+    "count_mae": 1.4,
+    "missing_piece_strict": {
+     "precision": NaN,
+     "recall": 0.0,
+     "f1": 0.0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 3
+    },
+    "slot_level": {
+     "per_class": {
+      "ok": {
+       "precision": 1.0,
+       "recall": 0.08433734939759036,
+       "f1": 0.15555555555555556,
+       "support": 83
+      },
+      "missing": {
+       "precision": 0.125,
+       "recall": 1.0,
+       "f1": 0.2222222222222222,
+       "support": 2
+      },
+      "misaligned": {
+       "precision": 0.0,
+       "recall": NaN,
+       "f1": NaN,
+       "support": 0
+      },
+      "tilted": {
+       "precision": NaN,
+       "recall": NaN,
+       "f1": NaN,
+       "support": 0
+      },
+      "wrong_stone": {
+       "precision": 0.0,
+       "recall": NaN,
+       "f1": NaN,
+       "support": 0
+      },
+      "prong_defect": {
+       "precision": NaN,
+       "recall": NaN,
+       "f1": NaN,
+       "support": 0
+      }
+     },
+     "macro_f1": 0.18888888888888888,
+     "accuracy": 0.10588235294117647
+    },
+    "slot_macro_f1_ci": [
+     0.18888888888888888,
+     0.08965517241379313,
+     0.30173076923076914
+    ],
+    "missing_slot_recall_by_size": {
+     "<12": {
+      "recall": NaN,
+      "n": 0
+     },
+     "12-24": {
+      "recall": 1.0,
+      "n": 2
+     },
+     "24-48": {
+      "recall": NaN,
+      "n": 0
+     },
+     ">48": {
+      "recall": NaN,
+      "n": 0
+     }
+    }
+   },
+   "design_agnostic": {
+    "missing_piece": {
+     "precision": 1.0,
+     "recall": 0.6666666666666666,
+     "f1": 0.8,
+     "tp": 2,
+     "fp": 0,
+     "fn": 1
+    },
+    "missing_recall_ci": [
+     0.6666666666666666,
+     0.6666666666666666,
+     0.6666666666666666
+    ],
+    "missing_precision_ci": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "misaligned_piece": "not applicable: no positions without a design reference",
+    "count_exact_match": 0.8333333333333334,
+    "count_exact_match_ci": [
+     0.8333333333333334,
+     0.571031746031746,
+     1.0
+    ],
+    "count_mae": 0.25
+   }
+  },
+  "test_unseen_design": {
+   "design_aware": {
+    "missing_piece": {
+     "precision": 0.2222222222222222,
+     "recall": 1.0,
+     "f1": 0.3636363636363636,
+     "tp": 2,
+     "fp": 7,
+     "fn": 0
+    },
+    "missing_recall_ci": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "missing_precision_ci": [
+     0.2222222222222222,
+     0.0,
+     0.5
+    ],
+    "misaligned_piece": {
+     "precision": 0.5714285714285714,
+     "recall": 1.0,
+     "f1": 0.7272727272727273,
+     "tp": 4,
+     "fp": 3,
+     "fn": 0
+    },
+    "count_exact_match": 0.25,
+    "count_exact_match_ci": [
+     0.25,
+     0.0,
+     0.6949999999999998
+    ],
+    "count_mae": 3.5833333333333335,
+    "missing_piece_strict": {
+     "precision": 1.0,
+     "recall": 0.5,
+     "f1": 0.6666666666666666,
+     "tp": 1,
+     "fp": 0,
+     "fn": 1
+    },
+    "slot_level": {
+     "per_class": {
+      "ok": {
+       "precision": 1.0,
+       "recall": 0.37786259541984735,
+       "f1": 0.5484764542936288,
+       "support": 262
+      },
+      "missing": {
+       "precision": 0.022727272727272728,
+       "recall": 0.3333333333333333,
+       "f1": 0.04255319148936171,
+       "support": 3
+      },
+      "misaligned": {
+       "precision": 0.3333333333333333,
+       "recall": 1.0,
+       "f1": 0.5,
+       "support": 4
+      },
+      "tilted": {
+       "precision": NaN,
+       "recall": 0.0,
+       "f1": 0.0,
+       "support": 1
+      },
+      "wrong_stone": {
+       "precision": 0.0,
+       "recall": NaN,
+       "f1": NaN,
+       "support": 0
+      },
+      "prong_defect": {
+       "precision": NaN,
+       "recall": NaN,
+       "f1": NaN,
+       "support": 0
+      }
+     },
+     "macro_f1": 0.2727574114457476,
+     "accuracy": 0.3851851851851852
+    },
+    "slot_macro_f1_ci": [
+     0.2727574114457476,
+     0.14648168885570903,
+     0.6450129336315975
+    ],
+    "missing_slot_recall_by_size": {
+     "<12": {
+      "recall": NaN,
+      "n": 0
+     },
+     "12-24": {
+      "recall": 0.0,
+      "n": 2
+     },
+     "24-48": {
+      "recall": NaN,
+      "n": 0
+     },
+     ">48": {
+      "recall": 1.0,
+      "n": 1
+     }
+    }
+   },
+   "design_agnostic": {
+    "missing_piece": {
+     "precision": 0.2222222222222222,
+     "recall": 1.0,
+     "f1": 0.3636363636363636,
+     "tp": 2,
+     "fp": 7,
+     "fn": 0
+    },
+    "missing_recall_ci": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "missing_precision_ci": [
+     0.2222222222222222,
+     0.0,
+     0.5
+    ],
+    "misaligned_piece": "not applicable: no positions without a design reference",
+    "count_exact_match": 0.25,
+    "count_exact_match_ci": [
+     0.25,
+     0.0,
+     0.6949999999999998
+    ],
+    "count_mae": 8.833333333333334
+   }
+  }
+ },
+ "note": "piece-level = per image (one capture of a piece)",
+ "H2_empty_class_ablation": {
+  "with_empty_class": {
+   "missing_slot_precision": 0.125,
+   "missing_slot_recall": 0.3333333333333333,
+   "missing_slot_f1": 0.18181818181818182,
+   "missing_recall_ci": [
+    0.3333333333333333,
+    0.3333333333333333,
+    0.3333333333333333
+   ]
+  },
+  "without_empty_class": {
+   "missing_slot_precision": 0.125,
+   "missing_slot_recall": 0.3333333333333333,
+   "missing_slot_f1": 0.18181818181818182,
+   "missing_recall_ci": [
+    0.3333333333333333,
+    0.3333333333333333,
+    0.3333333333333333
+   ]
+  }
+ }
+}

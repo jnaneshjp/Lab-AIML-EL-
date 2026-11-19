@@ -208,3 +208,76 @@ and multi-start ECC.
 6. *Q: Name three per-stone features and why they matter.*
    A: `offset_norm` (centre offset ÷ diameter: misalignment), `dark_fraction` (dark seat: empty setting),
    `lbp_entropy` (facet texture vs smooth seat or glare). All 22 model inputs are listed in `features/stone.py`.
+
+---
+
+## Phase 5 — Exploratory data analysis
+
+**What.** `viz/eda.py` produces 23 figures (composition, image statistics, annotations, stone features, designs, data
+quality), four statistical tests, a sim-vs-real placeholder and an insight→decision table; notebook 02 runs it.
+
+**Why.** Every insight sentence is an f-string over measured numbers (`results/eda_standard.json`), so the text can
+never drift from the data. The EDA directly shaped design decisions: tiny stones → SAHI and recall by size; lightness
+dominating ΔE → the chromaticity colour check (D42); dark reflections looking like empty seats → the conflict rule
+(D43) and REVIEW.
+
+**Likely examiner questions.**
+1. *Q: Name an EDA finding that changed the system.*
+   A: Fig. `eda_19_shift_by_lighting` showed the ΔE of acceptable stones moving with lighting alone. That led us to
+   find that the full-ΔE colour check flagged half of all good stones, and to switch to chromaticity (D42,
+   `results/colour_tolerance_train.json`).
+2. *Q: Why a Mann–Whitney test and not a t-test for dark fraction?*
+   A: Dark fraction is bounded in [0, 1] and strongly skewed (most stones 0, empty seats 1), so a rank test without a
+   normality assumption is appropriate; we also report its AUC as an effect size.
+3. *Q: What does the χ² test on view bins tell you?*
+   A: Whether the ground-truth decision mix depends on the camera tilt bin. If it did, a robustness drop by view could
+   be caused by a different defect mix rather than by the view itself.
+4. *Q: Why is there a "sim-vs-real" section with no numbers?*
+   A: Real photos do not exist yet. The section states that and lists the comparisons the same code will run in
+   Phase R. Writing numbers there would be fabrication.
+
+---
+
+## Phase 6 — Models
+
+**What.** Detectors: YOLO26n and YOLO11n fine-tuned for 4 CPU epochs at 640 px (± SAHI at inference) vs the classical
+ring-kernel finder. Stage-2: LR, RF, HistGradientBoosting, SVM-RBF on 22 stone features (GroupKFold by piece, class
+weights, permutation importance), MobileNetV3-Small on slot crops, and their fusion. Anomaly: an in-repo PatchCore
+(ResNet-18, per-design and shared banks) vs registered 1−SSIM. Design-agnostic baseline: detector only. Model cards in
+`docs/MODEL_CARD_*.md`, demo weights in `models/demo/` (`demo export`), Colab notebook 05 for `--full`.
+
+**Why these choices.** YOLO-n models are the smallest current detectors that still train on a laptop CPU; the
+classical finder needs no data and is explainable; HistGradientBoosting handles mixed-scale tabular features and class
+weights well; the CNN sees appearance cues (tilt, prong) that hand-made features miss; fusion combines both. PatchCore
+needs only good images — essential for defects nobody labelled.
+
+**Negative results we report.** The rare detector classes (prong defect, scratch) were not learned in 4 CPU epochs
+(val AP50 0.0). The empty-class ablation drops the class at inference instead of retraining (D51).
+
+**Likely examiner questions.**
+1. *Q: Why GroupKFold by piece and not ordinary k-fold?*
+   A: Captures of one piece are near-duplicates. If one capture is in the training fold and another in the test fold,
+   the score measures memory of that piece, not generalisation (the same rule as our dataset splits).
+2. *Q: Why is CV macro-F1 lower than val macro-F1?*
+   A: The CV folds are smaller and contain fewer examples of the rare classes, and macro-F1 averages over the classes
+   present in each fold. We report both and treat CV mean ± sd as the model-selection signal
+   (`results/train_stage2_standard.json`).
+3. *Q: What does permutation importance tell you, and why not use coefficients?*
+   A: It measures how much val macro-F1 drops when one feature is shuffled. It works for any model and is not fooled
+   by correlated features the way linear coefficients are (EDA found ρ ≈ 0.99 between offset_norm and offset_norm_tol).
+4. *Q: What is temperature scaling?*
+   A: Dividing the CNN's logits by one scalar T chosen on validation data to minimise the negative log-likelihood. It
+   makes the probabilities calibrated without changing the predicted class, which matters before averaging them with
+   another model's probabilities (fusion).
+5. *Q: Explain PatchCore in three sentences.*
+   A: A frozen ImageNet CNN turns every local patch of good images into a feature vector, and a greedy coreset keeps a
+   small subset that covers them all (the memory bank). At test time each patch's distance to its nearest neighbour in
+   the bank is its anomaly score, which is upsampled and smoothed into a map. The image score is the map's maximum.
+6. *Q: Why mask the stones out of the anomaly map?*
+   A: Stones sparkle differently in every photo, and a missing stone is a logical defect already handled by slot
+   verification. The anomaly map's job is metal and settings (dents, porosity, stains, solder), where nobody labelled
+   anything.
+7. *Q: What exactly is the design-agnostic baseline?*
+   A: Count the detector's confident stone boxes. If there are fewer than the design's count, or a prong/scratch box is
+   present, say REWORK; otherwise PASS. It knows how many stones there should be, but not *where*, so it cannot see a
+   misaligned or swapped stone or tell a centre stone from an accent.
