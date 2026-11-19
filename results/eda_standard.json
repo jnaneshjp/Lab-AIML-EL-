@@ -1,0 +1,225 @@
+{
+ "data_source": "synthetic",
+ "dataset": "standard",
+ "n_images": 2176,
+ "features": "`standard/stone_features.csv` (detector: yolo26n_standard, 23100 slot rows)",
+ "n_figures": 23,
+ "figures": [
+  {
+   "key": "eda_01_images_by_design_split",
+   "section": "composition",
+   "path": "C:\\Users\\JNANESH J P\\OneDrive\\Desktop\\Documents\\COLLEGE\\3RD YEAR\\5th SEM\\AIML\\LAB PROJECT\\reports\\figures\\eda_01_images_by_design_split.png",
+   "insight": "2176 images over 10 designs (90\u2013290 per design). Held-out designs MARQ-01, PAVE-01 appear only in test_unseen_design, as the split rules require."
+  },
+  {
+   "key": "eda_02_lighting_view",
+   "section": "composition",
+   "path": "C:\\Users\\JNANESH J P\\OneDrive\\Desktop\\Documents\\COLLEGE\\3RD YEAR\\5th SEM\\AIML\\LAB PROJECT\\reports\\figures\\eda_02_lighting_view.png",
+   "insight": "View bins hold 0-10: 36.4%, 10-20: 37.8%, 20-30: 25.8% of images. L3 (harsh glare) occurs only in test_unseen_lighting \u2014 never in train/val."
+  },
+  {
+   "key": "eda_03_defect_types",
+   "section": "composition",
+   "path": "C:\\Users\\JNANESH J P\\OneDrive\\Desktop\\Documents\\COLLEGE\\3RD YEAR\\5th SEM\\AIML\\LAB PROJECT\\reports\\figures\\eda_03_defect_types.png",
+   "insight": "Most frequent: missing_stone (500); rarest: unlabelled:dent (44). 265 unlabelled surface anomalies exist only in images/masks \u2014 the detector never sees a label for them (S3)."
+  },
+  {
+   "key": "eda_04_decision_mix",
+   "section": "composition",
+   "path": "C:\\Users\\JNANESH J P\\OneDrive\\Desktop\\Documents\\COLLEGE\\3RD YEAR\\5th SEM\\AIML\\LAB PROJECT\\reports\\figures\\eda_04_decision_mix.png",
+   "insight": "Overall PASS 58.5%, REWORK 41.0%, REJECT 0.6%. REJECT is rare, so decision metrics need per-class reporting and bootstrap CIs, not accuracy alone."
+  },
+  {
+   "key": "eda_05_backgrounds_metals",
+   "section": "composition",
+   "path": "C:\\Users\\JNANESH J P\\OneDrive\\Desktop\\Documents\\COLLEGE\\3RD YEAR\\5th SEM\\AIML\\LAB PROJECT\\reports\\figures\\eda_05_backgrounds_metals.png",
+   "insight": "5 backgrounds (20.6% on the ArUco tray) and 4 metal finishes (most common yellow_gold, 38.7%)."
+  },
+  {
+   "key": "eda_06_brightness_contrast",
+   "section": "image statistics",
+   "path": "C:\\Users\\JNANESH J P\\OneDrive\\Desktop\\Documents\\COLLEGE\\3RD YEAR\\5th SEM\\AIML\\LAB PROJECT\\reports\\figures\\eda_06_brightness_contrast.png",
+   "insight": "Median brightness ranges from 107 (L5) to 196 (L3); lowest contrast in L5 (std 18.4). This motivates CLAHE and gray-world normalisation."
+  },
+  {
+   "key": "eda_07_colour_cast",
+   "section": "image statistics",
+   "path": "C:\\Users\\JNANESH J P\\OneDrive\\Desktop\\Documents\\COLLEGE\\3RD YEAR\\5th SEM\\AIML\\LAB PROJECT\\reports\\figures\\eda_07_colour_cast.png",
+   "insight": "Strongest raw cast: L4 (median |a*b*| 23.8); gray-world reduces the median cast from 4.3 to 0.3 Lab units, which is why \u0394E colour checks run after gray-world."
+  },
+  {
+   "key": "eda_08_glare_blur",
+   "section": "image statistics",
+   "path": "C:\\Users\\JNANESH J P\\OneDrive\\Desktop\\Documents\\COLLEGE\\3RD YEAR\\5th SEM\\AIML\\LAB PROJECT\\reports\\figures\\eda_08_glare_blur.png",
+   "insight": "Mean glare on the piece is highest under L3 (14.6%) and lowest under L5 (0.3%); glare is therefore used as an uncertainty signal, not ignored."
+  },
+  {
+   "key": "eda_09_boxes_per_image",
+   "section": "annotations",
+   "path": "C:\\Users\\JNANESH J P\\OneDrive\\Desktop\\Documents\\COLLEGE\\3RD YEAR\\5th SEM\\AIML\\LAB PROJECT\\reports\\figures\\eda_09_boxes_per_image.png",
+   "insight": "Stone boxes per image: median 10, max 30 (PAVE-01); images contain on average 0.23 empty settings, so empty seats are a minority class."
+  },
+  {
+   "key": "eda_10_class_balance",
+   "section": "annotations",
+   "path": "C:\\Users\\JNANESH J P\\OneDrive\\Desktop\\Documents\\COLLEGE\\3RD YEAR\\5th SEM\\AIML\\LAB PROJECT\\reports\\figures\\eda_10_class_balance.png",
+   "insight": "stone boxes outnumber prong_defect boxes 102:1; classes below 5% of boxes: empty_setting, prong_defect, scratch. Their per-class AP is reported separately rather than hidden in the mean."
+  },
+  {
+   "key": "eda_11_box_sizes",
+   "section": "annotations",
+   "path": "C:\\Users\\JNANESH J P\\OneDrive\\Desktop\\Documents\\COLLEGE\\3RD YEAR\\5th SEM\\AIML\\LAB PROJECT\\reports\\figures\\eda_11_box_sizes.png",
+   "insight": "At a 640 px detector input, 15.3% of stones are < 12 px and 59.4% are < 24 px; the tiniest design is PAVE-01. Tiny stones motivate SAHI slicing (H3) and recall-by-size reporting (G4)."
+  },
+  {
+   "key": "eda_12_spatial_heatmap",
+   "section": "annotations",
+   "path": "C:\\Users\\JNANESH J P\\OneDrive\\Desktop\\Documents\\COLLEGE\\3RD YEAR\\5th SEM\\AIML\\LAB PROJECT\\reports\\figures\\eda_12_spatial_heatmap.png",
+   "insight": "70.0% of all slots are defective in at least one image; the most affected slot is SOL-01/C01 (30.1% of its images). In real production this map would reveal a drifting setter."
+  },
+  {
+   "key": "eda_13_features_by_status",
+   "section": "stone features",
+   "path": "C:\\Users\\JNANESH J P\\OneDrive\\Desktop\\Documents\\COLLEGE\\3RD YEAR\\5th SEM\\AIML\\LAB PROJECT\\reports\\figures\\eda_13_features_by_status.png",
+   "insight": "Missing slots have median dark fraction 1.00 vs 0.00 for ok stones; misaligned stones sit at a median 1.24\u00d7 tolerance vs 0.28\u00d7 for ok."
+  },
+  {
+   "key": "eda_14_feature_correlation",
+   "section": "stone features",
+   "path": "C:\\Users\\JNANESH J P\\OneDrive\\Desktop\\Documents\\COLLEGE\\3RD YEAR\\5th SEM\\AIML\\LAB PROJECT\\reports\\figures\\eda_14_feature_correlation.png",
+   "insight": "Strongest pair: offset_norm \u2013 offset_norm_tol (|\u03c1| = 0.99); 2 pairs exceed 0.8. Redundant pairs inflate linear-model coefficients, so we read permutation importance, not raw weights."
+  },
+  {
+   "key": "eda_15_pairplot",
+   "section": "stone features",
+   "path": "C:\\Users\\JNANESH J P\\OneDrive\\Desktop\\Documents\\COLLEGE\\3RD YEAR\\5th SEM\\AIML\\LAB PROJECT\\reports\\figures\\eda_15_pairplot.png",
+   "insight": "Median dark_fraction: missing 1.00 vs ok 0.00; median lbp_entropy: missing 2.85 vs ok 3.03; tilted vs ok offset ratio 0.41 vs 0.28. Overlapping clouds show which statuses need appearance (CNN) features."
+  },
+  {
+   "key": "eda_16_glare_vs_empty",
+   "section": "stone features",
+   "path": "C:\\Users\\JNANESH J P\\OneDrive\\Desktop\\Documents\\COLLEGE\\3RD YEAR\\5th SEM\\AIML\\LAB PROJECT\\reports\\figures\\eda_16_glare_vs_empty.png",
+   "insight": "Median dark fraction: dark-reflection hard negative 1.00, ok stones 0.00, empty seats 1.00; the hard negative does not lie between ok and empty on this cue."
+  },
+  {
+   "key": "eda_17_offset_vs_tolerance",
+   "section": "stone features",
+   "path": "C:\\Users\\JNANESH J P\\OneDrive\\Desktop\\Documents\\COLLEGE\\3RD YEAR\\5th SEM\\AIML\\LAB PROJECT\\reports\\figures\\eda_17_offset_vs_tolerance.png",
+   "insight": "4.0% of acceptable (ok) stones are measured beyond tolerance (false alarms from registration and box noise), while 91.7% of stones truly beyond 1.5\u00d7 tolerance are caught. The borderline band is why offsets near the tolerance are marked uncertain (E3)."
+  },
+  {
+   "key": "eda_18_wrong_stone",
+   "section": "stone features",
+   "path": "C:\\Users\\JNANESH J P\\OneDrive\\Desktop\\Documents\\COLLEGE\\3RD YEAR\\5th SEM\\AIML\\LAB PROJECT\\reports\\figures\\eda_18_wrong_stone.png",
+   "insight": "Wrong stones: median |ratio\u22121| 0.18 vs 0.02 for ok, median \u0394E 28.0 vs 20.0. Colour separates them on its own as well."
+  },
+  {
+   "key": "eda_19_shift_by_lighting",
+   "section": "stone features",
+   "path": "C:\\Users\\JNANESH J P\\OneDrive\\Desktop\\Documents\\COLLEGE\\3RD YEAR\\5th SEM\\AIML\\LAB PROJECT\\reports\\figures\\eda_19_shift_by_lighting.png",
+   "insight": "Median \u0394E of acceptable stones moves from 12.5 (L3) to 42.3 (L5) with lighting alone: the colour tolerance must cover this shift, and unseen lighting (L3) is evaluated separately (E7)."
+  },
+  {
+   "key": "eda_20_designs",
+   "section": "designs",
+   "path": "C:\\Users\\JNANESH J P\\OneDrive\\Desktop\\Documents\\COLLEGE\\3RD YEAR\\5th SEM\\AIML\\LAB PROJECT\\reports\\figures\\eda_20_designs.png",
+   "insight": "Designs range from 1 (SOL-01) to 30 stones (PAVE-01); stone diameters span 1.6\u201317.0% of the width; 7 designs are rotationally symmetric, which makes slot identity ambiguous without a tie-breaker."
+  },
+  {
+   "key": "eda_21_quality_flags",
+   "section": "data quality",
+   "path": "C:\\Users\\JNANESH J P\\OneDrive\\Desktop\\Documents\\COLLEGE\\3RD YEAR\\5th SEM\\AIML\\LAB PROJECT\\reports\\figures\\eda_21_quality_flags.png",
+   "insight": "Most common quality flag: glare; the split with the most blur flags is test_corrupt (27.8% of its images). 993 images have a near-duplicate partner (see the cleaning report for how many share a piece)."
+  },
+  {
+   "key": "eda_22_view_angle",
+   "section": "data quality",
+   "path": "C:\\Users\\JNANESH J P\\OneDrive\\Desktop\\Documents\\COLLEGE\\3RD YEAR\\5th SEM\\AIML\\LAB PROJECT\\reports\\figures\\eda_22_view_angle.png",
+   "insight": "Tilt spans 0\u201330\u00b0 (median 14\u00b0); the PASS share differs by 7.4% between view bins (\u03c7\u00b2 test below says whether that matters for E7)."
+  },
+  {
+   "key": "eda_23_slot_status",
+   "section": "annotations",
+   "path": "C:\\Users\\JNANESH J P\\OneDrive\\Desktop\\Documents\\COLLEGE\\3RD YEAR\\5th SEM\\AIML\\LAB PROJECT\\reports\\figures\\eda_23_slot_status.png",
+   "insight": "95.2% of all slots are ok: slot-level classes are highly imbalanced, hence class weights, macro-F1 and per-status recall. Defect rate by role: accent 2.7%, centre 20.1%, side 6.1%."
+  }
+ ],
+ "tests": [
+  {
+   "test": "Kruskal\u2013Wallis",
+   "question": "Does the raw colour cast differ between lighting presets?",
+   "statistic": 638.9043579101562,
+   "p_value": 0.0,
+   "conclusion": "yes, cast depends on lighting (p < 0.05) \u2192 colour constancy is needed"
+  },
+  {
+   "test": "Mann\u2013Whitney U (one-sided)",
+   "question": "Are empty seats darker than set stones?",
+   "statistic": 10430796.5,
+   "p_value": 0.0,
+   "effect_size_auc": 0.9482542272727272,
+   "conclusion": "yes (AUC 0.95): darkness is informative but not sufficient alone"
+  },
+  {
+   "test": "Kruskal\u2013Wallis",
+   "question": "Does \u0394E of acceptable stones depend on lighting?",
+   "statistic": 12890.648569631427,
+   "p_value": 0.0,
+   "conclusion": "yes \u2192 robustness to lighting must be measured (E7)"
+  },
+  {
+   "test": "\u03c7\u00b2 independence",
+   "question": "Is the GT decision mix independent of the view bin?",
+   "statistic": 7.78730118804298,
+   "p_value": 0.09968779504438616,
+   "dof": 4,
+   "conclusion": "independent (p \u2265 0.05): view-angle results are not confounded by defect mix"
+  }
+ ],
+ "numbers": {
+  "defect_counts": {
+   "unlabelled:dent": 44,
+   "unlabelled:porosity": 46,
+   "unlabelled:solder_blob": 63,
+   "unlabelled:stain": 112,
+   "tilted_stone": 135,
+   "wrong_stone": 149,
+   "misaligned_stone": 157,
+   "prong_defect": 221,
+   "surface_anomaly": 265,
+   "scratch": 267,
+   "missing_stone": 500
+  },
+  "gt_decision_share": {
+   "PASS": 0.5845588235294118,
+   "REWORK": 0.4099264705882353,
+   "REJECT": 0.0055147058823529415
+  },
+  "colour_cast_median": {
+   "raw": {
+    "L1": 3.6247663497924805,
+    "L2": 3.8296735286712646,
+    "L3": 2.347144603729248,
+    "L4": 23.781631469726562,
+    "L5": 2.6402840614318848
+   },
+   "gray_world": {
+    "L1": 0.33030858635902405,
+    "L2": 0.27395981550216675,
+    "L3": 0.29171445965766907,
+    "L4": 0.2802232503890991,
+    "L5": 0.29200977087020874
+   }
+  },
+  "box_class_counts": {
+   "empty_setting": 500,
+   "prong_defect": 221,
+   "scratch": 258,
+   "stone": 22600
+  },
+  "stone_share_lt12_at640": 0.15300884955752211,
+  "stone_share_lt24_at640": 0.5938053097345133,
+  "offset_false_alarm_ok": 0.040256569814752764,
+  "slot_ok_share": 0.9523809523809523
+ }
+}
