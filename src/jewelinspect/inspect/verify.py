@@ -129,12 +129,19 @@ def slot_feature_rows(img, lab, gray, glare, spec: DesignSpec, proj: np.ndarray,
 
 def verify_slots(img: np.ndarray, spec: DesignSpec, H: np.ndarray, dets: list[Detection], policy: Policy,
                  glare: np.ndarray, stage2=None, preprocess_cfg: dict | None = None,
-                 norm_img: np.ndarray | None = None) -> tuple[list[SlotVerdict], list[Detection], list[SlotContext]]:
-    """Return (slot verdicts, extra detections, per-slot context)."""
+                 norm_img: np.ndarray | None = None, cache: dict | None = None
+                 ) -> tuple[list[SlotVerdict], list[Detection], list[SlotContext]]:
+    """Return (slot verdicts, extra detections, per-slot context).
+
+    ``cache`` (optional): a dict kept between calls on the SAME image and registration. Colour conversions and the
+    per-slot features do not depend on the policy's uncertainty knobs, so a policy re-run (calibration) reuses them."""
     ver = policy.verification
     unc = policy.uncertainty
-    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-    lab = bgr_to_lab_float(norm_img if norm_img is not None else img)
+    cache = cache if cache is not None else {}
+    if "gray" not in cache:
+        cache["gray"] = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+        cache["lab"] = bgr_to_lab_float(norm_img if norm_img is not None else img)
+    gray, lab = cache["gray"], cache["lab"]
     slots_xy = np.array([(s.x, s.y) for s in spec.slots], np.float64)
     slots_d = np.array([s.diameter for s in spec.slots], np.float64)
     proj = apply_h(H, slots_xy)
@@ -169,8 +176,11 @@ def verify_slots(img: np.ndarray, spec: DesignSpec, H: np.ndarray, dets: list[De
     lo, hi = unc.det_conf_band
     # Per-slot features (S2), computed by the same code as stone_features.csv, so stage-2 sees exactly
     # what it was trained on.
-    feats = slot_feature_rows(img, lab, gray, glare, spec, proj, dproj, stones, match, ref_for, asp_ref,
-                              size_bias, spec_labs)
+    fkey = ("feats", ver.match_gate)  # features depend on the matching, i.e. on the gate only
+    if fkey not in cache:
+        cache[fkey] = slot_feature_rows(img, lab, gray, glare, spec, proj, dproj, stones, match, ref_for, asp_ref,
+                                        size_bias, spec_labs)
+    feats = cache[fkey]
     verdicts: list[SlotVerdict] = []
     contexts: list[SlotContext] = []
     for j, s in enumerate(spec.slots):
@@ -236,8 +246,11 @@ def verify_slots(img: np.ndarray, spec: DesignSpec, H: np.ndarray, dets: list[De
                         if glary:
                             reasons.append("size measured under glare")
                 if de is not None and status == "ok":
-                    wrong_colour = de > ver.colour_de_tol
-                    if ver.colour_rank_check and distinct_colours:
+                    tol_c = ver.colour_de_tol_by_colour.get(s.colour_name, ver.colour_de_tol)
+                    wrong_colour = de > tol_c
+                    # rank check (multi-colour designs): another slot's spec colour is clearly closer — only when the
+                    # stone is also well away from its own spec colour (natural variation is not a swap)
+                    if ver.colour_rank_check and distinct_colours and de > 0.75 * tol_c:
                         others = [chroma_de(lab_mean, spec_labs[o.slot_id]) for o in spec.slots
                                   if o.colour != s.colour]
                         if others and min(others) + ver.colour_rank_margin < de:

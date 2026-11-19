@@ -35,6 +35,8 @@ verification:
   match_gate: 0.6             # Hungarian gating: max centre distance / expected diameter
   colour_de_tol: 20.0         # CIEDE2000 at equal lightness (chromaticity) for "wrong colour": 99th percentile of
                               # acceptable stones on the TRAIN split (results/colour_tolerance_train.json, DECISIONS D42)
+  colour_de_tol_by_colour: {blue_sapphire: 20.0, cats_eye: 21.2, diamond: 20.0, emerald: 25.3, hessonite: 38.7, pearl: 25.0, red_coral: 21.9, ruby: 28.8, white: 20.0, yellow_sapphire: 26.7}
+                              # same quantile per spec colour (coloured stones vary more with lighting), D69
   colour_rank_check: true     # wrong stone if another slot's spec colour is clearly closer
   colour_rank_margin: 6.0
   use_stage2: true
@@ -57,4 +59,17 @@ uncertainty:
   tta_instability: false          # test-time augmentation check (slower); enabled by experiments
 
 escape_target: 0.01               # `calibrate` keeps the val escape rate at or below this
-calibrated: {}
+calibrated:
+  overrides:
+    uncertainty.geometry_band: 0.3
+    uncertainty.det_conf_band: [0.25, 0.4]
+    uncertainty.stage2_margin_min: 0.25
+    uncertainty.anomaly_band: [0.0, 0.0]
+  status: escape target 1.0% NOT met on val; chose the lowest escape rate
+  escape_target: 0.01
+  val_metrics: {escape_rate: 0.0893, false_reject_rate: 0.0, review_rate: 0.4187,
+    accuracy_auto: 0.7133, cost_per_piece: 0.7703, n: 246}
+  results_file: results/calibration_val.json
+  date: '2026-11-19'
+  data_source: synthetic
+  split: val

@@ -31,10 +31,10 @@ log = logging.getLogger(__name__)
 
 GRID = {
     "uncertainty.geometry_band": [0.1, 0.2, 0.3],
-    "uncertainty.det_conf_band": [[0.25, 0.4], [0.25, 0.5], [0.25, 0.6]],
+    "uncertainty.det_conf_band": [[0.25, 0.4], [0.25, 0.6]],
     "uncertainty.stage2_margin_min": [0.1, 0.25],
-    "uncertainty.anomaly_band": [[0.0, 0.0], [1.0, 1.25], [1.0, 1.5]],
-}
+    "uncertainty.anomaly_band": [[0.0, 0.0], [1.0, 1.5]],
+}  # 24 points: each costs one cheap re-decision per image (D54)
 
 
 def grid_points(grid: dict | None = None) -> list[dict]:

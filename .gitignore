@@ -41,3 +41,7 @@ desktop.ini
 .vscode/
 .idea/
 results/**/*.png
+
+# quick-mode evaluation outputs are test artefacts, not reported results
+results/quick_eval/
+results/runs/*__quick.csv.gz

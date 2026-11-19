@@ -259,3 +259,31 @@ def fmt_ci(t: tuple[float, float, float], pct: bool = True, nd: int = 1) -> str:
     if pct:
         return f"{100 * p:.{nd}f}% [{100 * lo:.{nd}f}, {100 * hi:.{nd}f}]" if np.isfinite(lo) else f"{100 * p:.{nd}f}%"
     return f"{p:.3f} [{lo:.3f}, {hi:.3f}]" if np.isfinite(lo) else f"{p:.3f}"
+
+
+def cache_tp50(images: list[dict], classes: tuple[str, ...]) -> list[dict]:
+    """Per image and class: (confidences, TP flags at IoU 0.5, number of GT boxes). Matching is per image, so it is
+    done once; a bootstrap then only re-concatenates these arrays (fast)."""
+    out = []
+    for im in images:
+        rec = {}
+        for c in classes:
+            pb = np.array([p[1] for p in im["preds"] if p[0] == c], float).reshape(-1, 4)
+            pc = np.array([p[2] for p in im["preds"] if p[0] == c], float)
+            gb = np.array([g[1] for g in im["gts"] if g[0] == c], float).reshape(-1, 4)
+            tp, _ = match_image(pb, pc, gb, 0.5)
+            rec[c] = (pc, tp, len(gb))
+        out.append(rec)
+    return out
+
+
+def map50_cached(cached: list[dict], classes: tuple[str, ...]) -> float:
+    aps = []
+    for c in classes:
+        n_gt = sum(r[c][2] for r in cached)
+        if n_gt == 0:
+            continue
+        conf = np.concatenate([r[c][0] for r in cached]) if cached else np.zeros(0)
+        tp = np.concatenate([r[c][1] for r in cached]) if cached else np.zeros(0, bool)
+        aps.append(average_precision(conf, tp, n_gt))
+    return float(np.mean(aps)) if aps else float("nan")

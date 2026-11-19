@@ -53,6 +53,18 @@ def colour_tolerance_study(dataset: Path, quantile: float = 0.99) -> dict:
                   if len(g) else []}
     tol = float(np.round(np.quantile(groups["ok"]["dE_chroma"], quantile), 1))
     out["chosen_colour_de_tol"] = tol
+    # Coloured stones vary much more in saturation with lighting than white ones, so each spec colour gets its own
+    # tolerance (same quantile of its own acceptable stones; never below the global value).
+    per = {}
+    for name, g in groups["ok"].groupby("exp_colour"):
+        if len(g) >= 50:
+            per[str(name)] = float(max(tol, np.round(np.quantile(g["dE_chroma"], quantile), 1)))
+    out["chosen_colour_de_tol_by_colour"] = per
+    out["n_ok_by_colour"] = groups["ok"]["exp_colour"].value_counts().to_dict()
+    tol_row = groups["wrong_colour"]["exp_colour"].map(lambda c: per.get(str(c), tol))
+    out["wrong_colour_detected_at_per_colour_tol"] = float((groups["wrong_colour"]["dE_chroma"] > tol_row).mean())         if len(groups["wrong_colour"]) else None
+    ok_tol = groups["ok"]["exp_colour"].map(lambda c: per.get(str(c), tol))
+    out["ok_false_alarm_at_per_colour_tol"] = float((groups["ok"]["dE_chroma"] > ok_tol).mean())
     out["wrong_colour_detected_at_tol"] = float((groups["wrong_colour"]["dE_chroma"] > tol).mean()) if len(groups["wrong_colour"]) else None
     out["ok_false_alarm_at_tol"] = float((groups["ok"]["dE_chroma"] > tol).mean())
     p = get_paths().results / "colour_tolerance_train.json"

@@ -2,8 +2,8 @@
  "size": 256,
  "sigma": 4.0,
  "glare_weight": 0.7,
- "thr_image": 1.4270499646663666,
- "thr_pixel": 1.3888020515441895,
+ "thr_image": 1.4498722910881043,
+ "thr_pixel": 1.3594663669128202,
  "min_region": 0.0008,
  "boxes": {
   "CLUS-01": [

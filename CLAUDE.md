@@ -63,9 +63,12 @@ Start of a session: read PROGRESS.md, `git log --oneline -20`, run `python -m py
 | Import / pre-label real data | `python -m jewelinspect data import --src <file> --format labelstudio\|coco\|yolo` · `data prelabel --design <id> --images <dir> --defect-log <csv>` |
 | Train | `python -m jewelinspect train detector --quick` (also `stone-clf`, `anomaly`) |
 | Inspect one image | `python -m jewelinspect inspect --design <id> --image <path>` |
+| Registration evaluation | `python -m jewelinspect data registration --dataset <dir> --split val` |
 | Calibrate REVIEW thresholds | `python -m jewelinspect calibrate --split val` |
+| Batch-inspect a split / variant | `python -m jewelinspect batch --split test --variant full` (ablations: `--variant no_stage2` …) |
 | All experiments | `python -m jewelinspect evaluate --all --quick` |
-| GUI demo data | `python -m jewelinspect demo seed` · `python -m jewelinspect demo reset` |
+| GUI demo data | `python -m jewelinspect demo seed` · `demo reset` · `demo export` (copy models to models/demo/) |
+| Fresh-clone test | `python tools/fresh_clone_test.py --python "py -3.12" --workdir <temp>` |
 | GUI | `streamlit run app/Home.py` |
 | Capture tool | `streamlit run tools/capture_app.py` |
 | ArUco tray PDF | `python -m jewelinspect tools tray` |

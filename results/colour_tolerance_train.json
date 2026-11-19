@@ -49,6 +49,32 @@
   ]
  },
  "chosen_colour_de_tol": 20.0,
+ "chosen_colour_de_tol_by_colour": {
+  "blue_sapphire": 20.0,
+  "cats_eye": 21.2,
+  "diamond": 20.0,
+  "emerald": 25.3,
+  "hessonite": 38.7,
+  "pearl": 25.0,
+  "red_coral": 21.9,
+  "ruby": 28.8,
+  "white": 20.0,
+  "yellow_sapphire": 26.7
+ },
+ "n_ok_by_colour": {
+  "white": 8434,
+  "emerald": 268,
+  "pearl": 146,
+  "cats_eye": 142,
+  "yellow_sapphire": 140,
+  "red_coral": 138,
+  "diamond": 135,
+  "hessonite": 133,
+  "blue_sapphire": 133,
+  "ruby": 106
+ },
+ "wrong_colour_detected_at_per_colour_tol": 0.84375,
+ "ok_false_alarm_at_per_colour_tol": 0.004705882352941176,
  "wrong_colour_detected_at_tol": 0.84375,
  "ok_false_alarm_at_tol": 0.010127877237851662
 }

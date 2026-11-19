@@ -279,7 +279,7 @@ class PatchCoreModel:
         m = finish_map(self.raw_map(rect), self.size, self.sigma, zc, gc, self.glare_weight)
         M = crop_to_image(H, box, self.size)
         regs = regions_from_map(m, self.thr_pixel, self.min_region, zc, M, spec, zone_kinds(spec), box, self.size)
-        amap = cv2.warpPerspective(m, np.linalg.inv(M), (img.shape[1], img.shape[0]), flags=cv2.INTER_LINEAR)
+        amap = cv2.warpPerspective(m, M, (img.shape[1], img.shape[0]), flags=cv2.INTER_LINEAR)  # M: crop px -> photo px
         return amap, regs, float(m.max())
 
 
@@ -324,7 +324,7 @@ class SSIMModel:
         m = finish_map(self.raw_map(rect, spec.design_id, box), self.size, self.sigma, zc, gc, self.glare_weight)
         M = crop_to_image(H, box, self.size)
         regs = regions_from_map(m, self.thr_pixel, self.min_region, zc, M, spec, zone_kinds(spec), box, self.size)
-        amap = cv2.warpPerspective(m, np.linalg.inv(M), (img.shape[1], img.shape[0]), flags=cv2.INTER_LINEAR)
+        amap = cv2.warpPerspective(m, M, (img.shape[1], img.shape[0]), flags=cv2.INTER_LINEAR)  # M: crop px -> photo px
         return amap, regs, float(m.max())
 
 
@@ -531,3 +531,88 @@ def load_default_anomaly(design_id: str, kind: str = "auto", scope: str = "auto"
         model = load_ssim(d)
     _CACHE[key] = model
     return model
+
+
+# ------------------------------------------------------------------------------------------------
+# Threshold re-calibration under inspection conditions
+# ------------------------------------------------------------------------------------------------
+def _val_image_scores(args: tuple) -> dict:
+    """Run the inspection front end (detector + ESTIMATED registration) on one val good image and score it with every
+    anomaly model, exactly as at inspection time."""
+    img_path, design, designs_root, model_dir = args
+    from jewelinspect.inspect.factory import build_inspector
+
+    insp = build_inspector(design, stage2="none", anomaly="none", designs_root=Path(designs_root))
+    _, art = insp.inspect_full(img_path, data_source="synthetic")
+    if art.H is None:
+        return {"design": design, "ok": False}
+    d = Path(model_dir)
+    out = {"design": design, "ok": True, "scores": {}}
+    rng = np.random.default_rng(0)
+    for key, path in (("per_design", d / f"patchcore_{design}.pt"), ("shared", d / "patchcore_shared.pt")):
+        if path.exists():
+            m = PatchCoreModel(path)
+            amap, _, s = m.score(art.image, art.H, insp.spec, insp.zmask, art.glare, art.piece)
+            px = amap[amap > 0]
+            out["scores"][key] = (s, rng.choice(px, min(3000, len(px)), replace=False).tolist() if len(px) else [])
+    ssim = load_ssim(d)
+    if ssim is not None:
+        amap, _, s = ssim.score(art.image, art.H, insp.spec, insp.zmask, art.glare, art.piece)
+        px = amap[amap > 0]
+        out["scores"]["ssim"] = (s, rng.choice(px, min(3000, len(px)), replace=False).tolist() if len(px) else [])
+    return out
+
+
+def recalibrate_thresholds(dataset: Path, split: str = "val", workers: int = 2, img_q: float = 0.95,
+                           px_q: float = 0.999) -> dict:
+    """Set every anomaly model's thresholds from GOOD images of ``split`` scored with the ESTIMATED registration.
+
+    Why: thresholds fitted with the true homography were too low for inspection, where a registration error of a few
+    pixels makes metal edges look anomalous (Phase 7 val analysis: most false REWORKs of good pieces). Same quantiles
+    as training; the old values are kept in the results file."""
+    import torch
+
+    if split.startswith("test"):
+        raise ValueError("thresholds must never be fitted on test data")
+    from concurrent.futures import ProcessPoolExecutor
+
+    dataset = Path(dataset)
+    d = anomaly_dir()
+    rows = good_images(dataset, split)
+    args = [(str(dataset / r["path"]), r["design"], str(dataset / "designs"), str(d)) for r in rows]
+    if workers > 1:
+        with ProcessPoolExecutor(max_workers=workers) as ex:
+            res = list(ex.map(_val_image_scores, args, chunksize=2))
+    else:
+        res = [_val_image_scores(a) for a in args]
+    res = [r for r in res if r["ok"]]
+    report: dict = {"data_source": "synthetic", "split": split, "registration": "estimated (as at inspection)",
+                    "n_images": len(res), "quantiles": {"image": img_q, "pixel": px_q}, "models": {}}
+
+    def thr(key: str, design: str | None):
+        sel = [r["scores"][key] for r in res if key in r["scores"] and (design is None or r["design"] == design)]
+        if len(sel) < 3:
+            return None
+        return float(np.quantile([s for s, _ in sel], img_q)), float(np.quantile(np.concatenate([np.array(p) for _, p in sel if p]), px_q))
+
+    for p in sorted(d.glob("patchcore_*.pt")):
+        ck = torch.load(p, map_location="cpu", weights_only=False)
+        scope = ck["scope"]
+        t = thr("shared" if scope == "shared" else "per_design", None if scope == "shared" else scope)
+        if t is None:
+            report["models"][p.stem] = {"kept_training_thresholds": True}
+            continue
+        report["models"][p.stem] = {"old": [ck["thr_image"], ck["thr_pixel"]], "new": list(t)}
+        ck["thr_image"], ck["thr_pixel"] = t
+        ck["thr_source"] = f"{split} good images, estimated registration"
+        torch.save(ck, p)
+    t = thr("ssim", None)
+    sj = d / "ssim.json"
+    if t is not None and sj.exists():
+        c = json.loads(sj.read_text(encoding="utf-8"))
+        report["models"]["ssim"] = {"old": [c["thr_image"], c["thr_pixel"]], "new": list(t)}
+        c["thr_image"], c["thr_pixel"] = t
+        sj.write_text(json.dumps(c, indent=1), encoding="utf-8")
+    _CACHE.clear()
+    (get_paths().results / f"anomaly_thresholds_{split}.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
+    return report

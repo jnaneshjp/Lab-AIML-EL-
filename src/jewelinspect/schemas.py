@@ -343,6 +343,7 @@ class CostPolicy(_Model):
 class VerificationPolicy(_Model):
     match_gate: float = Field(gt=0)  # max centre distance ÷ expected diameter to accept a match
     colour_de_tol: float = Field(gt=0)  # ΔE2000 above which a stone is the wrong colour
+    colour_de_tol_by_colour: dict[str, float] = Field(default_factory=dict)  # per spec colour name (overrides the global)
     colour_rank_check: bool = True  # wrong if another slot's spec colour is clearly closer
     colour_rank_margin: float = Field(default=5.0, ge=0)
     use_stage2: bool = True

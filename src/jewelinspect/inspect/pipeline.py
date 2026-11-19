@@ -188,7 +188,7 @@ class Inspector:
         if pinfo["n_components"] > 1:
             flags.append("multiple_pieces")
         if pinfo["touches_border"] and pinfo["area_frac"] > 0.02:
-            flags.append("out_of_frame")
+            flags.append("touches_border")  # rings' shanks often do; out_of_frame is decided after registration
         if pinfo["area_frac"] < 0.003 and "blank" not in flags:
             flags.append("no_piece_found")
         qm.update({"piece_area_frac": pinfo["area_frac"], "n_components": float(pinfo["n_components"])})
@@ -235,6 +235,14 @@ class Inspector:
             res.latency_ms = {**lat, "total": round((time.perf_counter() - t_all) * 1000, 1)}
             return res, art
         art.H = reg.H
+        # out of frame = part of the STONE LAYOUT (not just the shank) lies outside the photo
+        xy = np.array([(s_.x, s_.y) for s_ in spec.slots], np.float64)
+        p_img = apply_h(reg.H, xy)
+        r_img = 0.6 * np.array([s_.diameter for s_ in spec.slots]) * local_scale(reg.H, xy)
+        outside = (p_img[:, 0] - r_img < 0) | (p_img[:, 1] - r_img < 0) | (p_img[:, 0] + r_img > w) | (p_img[:, 1] + r_img > h)
+        if outside.any():
+            flags.append("out_of_frame")
+            qm["slots_outside_frame"] = float(outside.sum())
 
         # 7 anomaly map (optional). It does not depend on the policy, so it is computed once and cached.
         regions: list[dict] = []
@@ -249,7 +257,7 @@ class Inspector:
         t = tick("anomaly", t)
         art.extra["front"] = {"base": base, "flags": flags, "qm": qm, "reg": reg, "defect_boxes": defect_boxes,
                               "regions": regions, "anomaly_score": anomaly_score, "lat": dict(lat),
-                              "s2cache": {}}
+                              "s2cache": {}, "vcache": {}}
         res = self._back_half(art, pol, t_all=t_all)
         return res, art
 
@@ -275,8 +283,11 @@ class Inspector:
         t = time.perf_counter()
         # 6 slot verification (+ stage-2 second opinions, memoised per slot so a re-run is cheap)
         s2 = _MemoStage2(self.stage2, f["s2cache"]) if self.stage2 is not None else None
+        vc = f["vcache"]
+        if "norm" not in vc:
+            vc["norm"] = normalise(img, self.pre, use_clahe=False)
         verdicts, extras, ctx = verify_slots(img, spec, reg.H, art.detections, pol, art.glare, stage2=s2,
-                                             preprocess_cfg=self.pre, norm_img=normalise(img, self.pre, use_clahe=False))
+                                             preprocess_cfg=self.pre, norm_img=vc["norm"], cache=vc)
         art.extra["slot_context"] = ctx
         lat["verify"] = round((time.perf_counter() - t) * 1000, 1)
         t = time.perf_counter()

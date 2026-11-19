@@ -135,8 +135,9 @@ def _detectors(ctx: EvalCtx) -> list[tuple[str, object]]:
             w = resolve_model_path(f"models/detector/{m}_quick/weights/best.pt")
         if w is None:
             continue
-        out.append((m, YoloDetector(w, conf=0.01, name=m)))
-        out.append((f"{m}+SAHI", YoloDetector(w, conf=0.01, sahi=True, name=m)))
+        # AP is computed over boxes with conf >= 0.05 (a lower floor only adds near-zero-precision boxes)
+        out.append((m, YoloDetector(w, conf=0.05, name=m)))
+        out.append((f"{m}+SAHI", YoloDetector(w, conf=0.05, sahi=True, name=m)))
     out.append(("classical", ClassicalDetector()))
     return out
 
@@ -155,6 +156,7 @@ def e1_detection(ctx: EvalCtx) -> dict:
     metas = {r["image_id"]: json.loads((ctx.dataset / r["meta_path"]).read_text(encoding="utf-8")) for r in man}
     specs = {}
     res: dict = {"data_source": SOURCE, "dataset": ctx.dataset.name, "iou_match": 0.5, "conf_for_PR": 0.25,
+                 "conf_floor_for_AP": 0.05,
                  "size_bins_px_at_640": SIZE_LABELS, "detectors": {}}
     rows = []
     for name, det in _detectors(ctx):
@@ -179,9 +181,12 @@ def e1_detection(ctx: EvalCtx) -> dict:
                 continue
             m = detection_metrics(ims, DET_CLASSES)
             idx = pd.DataFrame({"i": range(len(ims)), "piece_id": pieces})
-            ci = bootstrap_ci(idx, lambda d, ims=ims: detection_metrics([ims[i] for i in d["i"]],
-                                                                       ("stone", "empty_setting"))["mAP50"],
-                              n=max(50, ctx.n_boot // 5))
+            from jewelinspect.eval.metrics import cache_tp50, map50_cached
+
+            cached = cache_tp50(ims, ("stone", "empty_setting"))
+            ci = bootstrap_ci(idx, lambda d, cached=cached: map50_cached([cached[i] for i in d["i"]],
+                                                                        ("stone", "empty_setting")),
+                              n=max(100, ctx.n_boot // 2))
             m["mAP50_stone_empty_ci"] = ci
             m["ms_per_image"] = float(1000 * np.median(times))
             m["n_images"] = len(ims)
@@ -363,6 +368,7 @@ def e3_misalignment(ctx: EvalCtx) -> dict:
     ok = sl[sl["x"] < 1.0]
     far = sl[sl["x"] >= 1.5]
     res = {"data_source": SOURCE, "split": "test", "definition": "x = true offset / slot tolerance; rate = share flagged misaligned",
+           "bin_width_x_tol": 0.25, "far_threshold_x_tol": 1.5, "ok_below_x_tol": 1.0,
            "curve": curve, "false_alarm_ok_below_tol": float(ok["flag"].mean()) if len(ok) else float("nan"),
            "false_alarm_ci": bootstrap_ci(ok, lambda d: float(d["flag"].mean()), n=ctx.n_boot) if len(ok) else None,
            "detection_rate_beyond_1p5_tol": float(far["flag"].mean()) if len(far) else float("nan"),
@@ -433,9 +439,14 @@ def e4_stage2(ctx: EvalCtx) -> dict:
         preds[name] = P
         res["models"][name] = {"macro_f1_3seeds_mean": float(np.mean(f1s)), "macro_f1_3seeds_std": float(np.std(f1s)),
                                **prf(y_lab, [LABELS[i] for i in P.argmax(1)], LABELS)}
-    # rule-based geometry (the pipeline without stage-2) for reference
-    rule = [{"missing": "empty", "unverified": "empty"}.get(s, s) for s in te["pred_status"]]
-    res["models"]["geometry_rules_only"] = prf(y_lab, rule, LABELS)
+    # rule-based geometry = the current pipeline without stage-2 (batch run "no_stage2" on the same test images)
+    ns = _slots(get_run(ctx, "no_stage2", ["test"]))
+    if len(ns):
+        look = {(r.image_id, r.slot_id): r.pred for r in ns.itertuples()}
+        rule = [{"missing": "empty", "unverified": "empty"}.get(look.get((i, sl), "ok"), look.get((i, sl), "ok"))
+                for i, sl in zip(te["image_id"], te["slot_id"])]
+        res["models"]["geometry_rules_only"] = prf(y_lab, rule, LABELS)
+        res["geometry_rules_note"] = "slot statuses of the full pipeline without stage-2 (results/runs/*__no_stage2__test)"
     st = Stage2(mdir, "fusion")
     if st.cnn is not None and crops is not None:
         c = crops[te["crop_idx"].astype(int).to_numpy()]
@@ -538,7 +549,7 @@ def e5_anomaly(ctx: EvalCtx) -> dict:
         size = 256
         zc = analysis_zone(zmask, spec, box, size)
         M = crop_to_image(H, box, size)
-        valid = cv2.warpPerspective((zc > 0).astype(np.uint8), np.linalg.inv(M), (img.shape[1], img.shape[0]),
+        valid = cv2.warpPerspective((zc > 0).astype(np.uint8), M, (img.shape[1], img.shape[0]),
                                     flags=cv2.INTER_NEAREST) > 0
         clean = not meta.get("defects") and not meta.get("surface_defects")
         lab_px = np.isin(gtm, LABELLED_CODES) & valid if gtm is not None else np.zeros_like(valid)
@@ -845,7 +856,11 @@ def ablations(ctx: EvalCtx) -> dict:
 
 
 def hypotheses(ctx: EvalCtx) -> dict:
-    o = ctx.out
+    o = dict(ctx.out)
+    for name in ("E1_detection", "E2_design_aware", "E6_decisions"):  # computed in an earlier invocation?
+        f = ctx.results / f"{name}.json"
+        if name not in o and f.exists():
+            o[name] = json.loads(f.read_text(encoding="utf-8"))
     out = {}
     e2 = o.get("E2_design_aware", {}).get("splits", {}).get("test", {})
     if e2:

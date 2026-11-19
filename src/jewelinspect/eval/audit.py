@@ -18,7 +18,10 @@ from pathlib import Path
 NUM = re.compile(r"(?<![\w.])(\d+\.\d+|\d+)(\s*\\?%)?")
 SKIP_BLOCKS = [re.compile(r"```.*?```", re.S), re.compile(r"\\cite\{[^}]*\}"), re.compile(r"\[\d+(?:[,–-]\s*\d+)*\]"),
                re.compile(r"https?://\S+"), re.compile(r"`[^`]*`"), re.compile(r"\\(?:label|ref|includegraphics|input)\{[^}]*\}"),
-               re.compile(r"arXiv:\d+\.\d+"), re.compile(r"\b(?:19|20)\d\d\b"), re.compile(r"\b[A-Z]{1,6}-?\d+(?:\.\d+)?\b")]
+               re.compile(r"arXiv:\d+\.\d+"), re.compile(r"\b(?:19|20)\d\d\b"), re.compile(r"\b[A-Z]{1,6}-?\d+(?:\.\d+)?\b"),
+               # software versions are not results: "Python 3.12", "py -3.12", "4.14.0.94", "v8.4.0", "OpenCV 4.x"
+               re.compile(r"(?i)(?:python|py\s*-|opencv|torch|version|v)\s*\d+(?:\.\d+)+"),
+               re.compile(r"\d+\.\d+\.\d+(?:\.\d+)?"), re.compile(r"\d+\.x\b")]
 
 
 def _values_from_obj(o, out: set[float]) -> None:

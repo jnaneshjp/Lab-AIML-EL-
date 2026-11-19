@@ -1,0 +1,511 @@
+{
+ "data_source": "synthetic",
+ "dataset": "standard",
+ "split": "val",
+ "n_images": 246,
+ "escape_target": 0.01,
+ "status": "escape target 1.0% NOT met on val; chose the lowest escape rate",
+ "seconds": 638.4,
+ "chosen": {
+  "overrides": {
+   "uncertainty.geometry_band": 0.3,
+   "uncertainty.det_conf_band": [
+    0.25,
+    0.4
+   ],
+   "uncertainty.stage2_margin_min": 0.25,
+   "uncertainty.anomaly_band": [
+    0.0,
+    0.0
+   ]
+  },
+  "escape_rate": 0.08928571428571429,
+  "false_reject_rate": 0.0,
+  "review_rate": 0.4186991869918699,
+  "accuracy_auto": 0.7132867132867133,
+  "cost_per_piece": 0.7703252032520326,
+  "n": 246
+ },
+ "grid": [
+  {
+   "overrides": {
+    "uncertainty.geometry_band": 0.1,
+    "uncertainty.det_conf_band": [
+     0.25,
+     0.4
+    ],
+    "uncertainty.stage2_margin_min": 0.1,
+    "uncertainty.anomaly_band": [
+     0.0,
+     0.0
+    ]
+   },
+   "escape_rate": 0.10714285714285714,
+   "false_reject_rate": 0.0,
+   "review_rate": 0.2764227642276423,
+   "accuracy_auto": 0.7471910112359551,
+   "cost_per_piece": 0.7886178861788617,
+   "n": 246
+  },
+  {
+   "overrides": {
+    "uncertainty.geometry_band": 0.1,
+    "uncertainty.det_conf_band": [
+     0.25,
+     0.4
+    ],
+    "uncertainty.stage2_margin_min": 0.1,
+    "uncertainty.anomaly_band": [
+     1.0,
+     1.5
+    ]
+   },
+   "escape_rate": 0.10714285714285714,
+   "false_reject_rate": 0.0,
+   "review_rate": 0.3617886178861789,
+   "accuracy_auto": 0.8089171974522293,
+   "cost_per_piece": 0.7703252032520326,
+   "n": 246
+  },
+  {
+   "overrides": {
+    "uncertainty.geometry_band": 0.1,
+    "uncertainty.det_conf_band": [
+     0.25,
+     0.4
+    ],
+    "uncertainty.stage2_margin_min": 0.25,
+    "uncertainty.anomaly_band": [
+     0.0,
+     0.0
+    ]
+   },
+   "escape_rate": 0.09821428571428571,
+   "false_reject_rate": 0.0,
+   "review_rate": 0.3699186991869919,
+   "accuracy_auto": 0.7290322580645161,
+   "cost_per_piece": 0.7865853658536586,
+   "n": 246
+  },
+  {
+   "overrides": {
+    "uncertainty.geometry_band": 0.1,
+    "uncertainty.det_conf_band": [
+     0.25,
+     0.4
+    ],
+    "uncertainty.stage2_margin_min": 0.25,
+    "uncertainty.anomaly_band": [
+     1.0,
+     1.5
+    ]
+   },
+   "escape_rate": 0.09821428571428571,
+   "false_reject_rate": 0.0,
+   "review_rate": 0.45934959349593496,
+   "accuracy_auto": 0.7969924812030075,
+   "cost_per_piece": 0.7703252032520326,
+   "n": 246
+  },
+  {
+   "overrides": {
+    "uncertainty.geometry_band": 0.1,
+    "uncertainty.det_conf_band": [
+     0.25,
+     0.6
+    ],
+    "uncertainty.stage2_margin_min": 0.1,
+    "uncertainty.anomaly_band": [
+     0.0,
+     0.0
+    ]
+   },
+   "escape_rate": 0.10714285714285714,
+   "false_reject_rate": 0.0,
+   "review_rate": 0.2804878048780488,
+   "accuracy_auto": 0.7457627118644068,
+   "cost_per_piece": 0.790650406504065,
+   "n": 246
+  },
+  {
+   "overrides": {
+    "uncertainty.geometry_band": 0.1,
+    "uncertainty.det_conf_band": [
+     0.25,
+     0.6
+    ],
+    "uncertainty.stage2_margin_min": 0.1,
+    "uncertainty.anomaly_band": [
+     1.0,
+     1.5
+    ]
+   },
+   "escape_rate": 0.10714285714285714,
+   "false_reject_rate": 0.0,
+   "review_rate": 0.36585365853658536,
+   "accuracy_auto": 0.8076923076923077,
+   "cost_per_piece": 0.7723577235772358,
+   "n": 246
+  },
+  {
+   "overrides": {
+    "uncertainty.geometry_band": 0.1,
+    "uncertainty.det_conf_band": [
+     0.25,
+     0.6
+    ],
+    "uncertainty.stage2_margin_min": 0.25,
+    "uncertainty.anomaly_band": [
+     0.0,
+     0.0
+    ]
+   },
+   "escape_rate": 0.09821428571428571,
+   "false_reject_rate": 0.0,
+   "review_rate": 0.37398373983739835,
+   "accuracy_auto": 0.7272727272727273,
+   "cost_per_piece": 0.7886178861788617,
+   "n": 246
+  },
+  {
+   "overrides": {
+    "uncertainty.geometry_band": 0.1,
+    "uncertainty.det_conf_band": [
+     0.25,
+     0.6
+    ],
+    "uncertainty.stage2_margin_min": 0.25,
+    "uncertainty.anomaly_band": [
+     1.0,
+     1.5
+    ]
+   },
+   "escape_rate": 0.09821428571428571,
+   "false_reject_rate": 0.0,
+   "review_rate": 0.4634146341463415,
+   "accuracy_auto": 0.7954545454545454,
+   "cost_per_piece": 0.7723577235772358,
+   "n": 246
+  },
+  {
+   "overrides": {
+    "uncertainty.geometry_band": 0.2,
+    "uncertainty.det_conf_band": [
+     0.25,
+     0.4
+    ],
+    "uncertainty.stage2_margin_min": 0.1,
+    "uncertainty.anomaly_band": [
+     0.0,
+     0.0
+    ]
+   },
+   "escape_rate": 0.10714285714285714,
+   "false_reject_rate": 0.0,
+   "review_rate": 0.3008130081300813,
+   "accuracy_auto": 0.7383720930232558,
+   "cost_per_piece": 0.8008130081300813,
+   "n": 246
+  },
+  {
+   "overrides": {
+    "uncertainty.geometry_band": 0.2,
+    "uncertainty.det_conf_band": [
+     0.25,
+     0.4
+    ],
+    "uncertainty.stage2_margin_min": 0.1,
+    "uncertainty.anomaly_band": [
+     1.0,
+     1.5
+    ]
+   },
+   "escape_rate": 0.10714285714285714,
+   "false_reject_rate": 0.0,
+   "review_rate": 0.3861788617886179,
+   "accuracy_auto": 0.8013245033112583,
+   "cost_per_piece": 0.782520325203252,
+   "n": 246
+  },
+  {
+   "overrides": {
+    "uncertainty.geometry_band": 0.2,
+    "uncertainty.det_conf_band": [
+     0.25,
+     0.4
+    ],
+    "uncertainty.stage2_margin_min": 0.25,
+    "uncertainty.anomaly_band": [
+     0.0,
+     0.0
+    ]
+   },
+   "escape_rate": 0.09821428571428571,
+   "false_reject_rate": 0.0,
+   "review_rate": 0.3943089430894309,
+   "accuracy_auto": 0.7181208053691275,
+   "cost_per_piece": 0.7987804878048781,
+   "n": 246
+  },
+  {
+   "overrides": {
+    "uncertainty.geometry_band": 0.2,
+    "uncertainty.det_conf_band": [
+     0.25,
+     0.4
+    ],
+    "uncertainty.stage2_margin_min": 0.25,
+    "uncertainty.anomaly_band": [
+     1.0,
+     1.5
+    ]
+   },
+   "escape_rate": 0.09821428571428571,
+   "false_reject_rate": 0.0,
+   "review_rate": 0.483739837398374,
+   "accuracy_auto": 0.7874015748031497,
+   "cost_per_piece": 0.782520325203252,
+   "n": 246
+  },
+  {
+   "overrides": {
+    "uncertainty.geometry_band": 0.2,
+    "uncertainty.det_conf_band": [
+     0.25,
+     0.6
+    ],
+    "uncertainty.stage2_margin_min": 0.1,
+    "uncertainty.anomaly_band": [
+     0.0,
+     0.0
+    ]
+   },
+   "escape_rate": 0.10714285714285714,
+   "false_reject_rate": 0.0,
+   "review_rate": 0.3048780487804878,
+   "accuracy_auto": 0.7368421052631579,
+   "cost_per_piece": 0.8028455284552846,
+   "n": 246
+  },
+  {
+   "overrides": {
+    "uncertainty.geometry_band": 0.2,
+    "uncertainty.det_conf_band": [
+     0.25,
+     0.6
+    ],
+    "uncertainty.stage2_margin_min": 0.1,
+    "uncertainty.anomaly_band": [
+     1.0,
+     1.5
+    ]
+   },
+   "escape_rate": 0.10714285714285714,
+   "false_reject_rate": 0.0,
+   "review_rate": 0.3902439024390244,
+   "accuracy_auto": 0.8,
+   "cost_per_piece": 0.7845528455284553,
+   "n": 246
+  },
+  {
+   "overrides": {
+    "uncertainty.geometry_band": 0.2,
+    "uncertainty.det_conf_band": [
+     0.25,
+     0.6
+    ],
+    "uncertainty.stage2_margin_min": 0.25,
+    "uncertainty.anomaly_band": [
+     0.0,
+     0.0
+    ]
+   },
+   "escape_rate": 0.09821428571428571,
+   "false_reject_rate": 0.0,
+   "review_rate": 0.3983739837398374,
+   "accuracy_auto": 0.7162162162162162,
+   "cost_per_piece": 0.8008130081300813,
+   "n": 246
+  },
+  {
+   "overrides": {
+    "uncertainty.geometry_band": 0.2,
+    "uncertainty.det_conf_band": [
+     0.25,
+     0.6
+    ],
+    "uncertainty.stage2_margin_min": 0.25,
+    "uncertainty.anomaly_band": [
+     1.0,
+     1.5
+    ]
+   },
+   "escape_rate": 0.09821428571428571,
+   "false_reject_rate": 0.0,
+   "review_rate": 0.4878048780487805,
+   "accuracy_auto": 0.7857142857142857,
+   "cost_per_piece": 0.7845528455284553,
+   "n": 246
+  },
+  {
+   "overrides": {
+    "uncertainty.geometry_band": 0.3,
+    "uncertainty.det_conf_band": [
+     0.25,
+     0.4
+    ],
+    "uncertainty.stage2_margin_min": 0.1,
+    "uncertainty.anomaly_band": [
+     0.0,
+     0.0
+    ]
+   },
+   "escape_rate": 0.09821428571428571,
+   "false_reject_rate": 0.0,
+   "review_rate": 0.32926829268292684,
+   "accuracy_auto": 0.7333333333333333,
+   "cost_per_piece": 0.774390243902439,
+   "n": 246
+  },
+  {
+   "overrides": {
+    "uncertainty.geometry_band": 0.3,
+    "uncertainty.det_conf_band": [
+     0.25,
+     0.4
+    ],
+    "uncertainty.stage2_margin_min": 0.1,
+    "uncertainty.anomaly_band": [
+     1.0,
+     1.5
+    ]
+   },
+   "escape_rate": 0.09821428571428571,
+   "false_reject_rate": 0.0,
+   "review_rate": 0.42276422764227645,
+   "accuracy_auto": 0.8028169014084507,
+   "cost_per_piece": 0.7560975609756098,
+   "n": 246
+  },
+  {
+   "overrides": {
+    "uncertainty.geometry_band": 0.3,
+    "uncertainty.det_conf_band": [
+     0.25,
+     0.4
+    ],
+    "uncertainty.stage2_margin_min": 0.25,
+    "uncertainty.anomaly_band": [
+     0.0,
+     0.0
+    ]
+   },
+   "escape_rate": 0.08928571428571429,
+   "false_reject_rate": 0.0,
+   "review_rate": 0.4186991869918699,
+   "accuracy_auto": 0.7132867132867133,
+   "cost_per_piece": 0.7703252032520326,
+   "n": 246
+  },
+  {
+   "overrides": {
+    "uncertainty.geometry_band": 0.3,
+    "uncertainty.det_conf_band": [
+     0.25,
+     0.4
+    ],
+    "uncertainty.stage2_margin_min": 0.25,
+    "uncertainty.anomaly_band": [
+     1.0,
+     1.5
+    ]
+   },
+   "escape_rate": 0.08928571428571429,
+   "false_reject_rate": 0.0,
+   "review_rate": 0.5121951219512195,
+   "accuracy_auto": 0.7916666666666666,
+   "cost_per_piece": 0.7520325203252033,
+   "n": 246
+  },
+  {
+   "overrides": {
+    "uncertainty.geometry_band": 0.3,
+    "uncertainty.det_conf_band": [
+     0.25,
+     0.6
+    ],
+    "uncertainty.stage2_margin_min": 0.1,
+    "uncertainty.anomaly_band": [
+     0.0,
+     0.0
+    ]
+   },
+   "escape_rate": 0.09821428571428571,
+   "false_reject_rate": 0.0,
+   "review_rate": 0.3333333333333333,
+   "accuracy_auto": 0.7317073170731707,
+   "cost_per_piece": 0.7764227642276422,
+   "n": 246
+  },
+  {
+   "overrides": {
+    "uncertainty.geometry_band": 0.3,
+    "uncertainty.det_conf_band": [
+     0.25,
+     0.6
+    ],
+    "uncertainty.stage2_margin_min": 0.1,
+    "uncertainty.anomaly_band": [
+     1.0,
+     1.5
+    ]
+   },
+   "escape_rate": 0.09821428571428571,
+   "false_reject_rate": 0.0,
+   "review_rate": 0.4268292682926829,
+   "accuracy_auto": 0.8014184397163121,
+   "cost_per_piece": 0.758130081300813,
+   "n": 246
+  },
+  {
+   "overrides": {
+    "uncertainty.geometry_band": 0.3,
+    "uncertainty.det_conf_band": [
+     0.25,
+     0.6
+    ],
+    "uncertainty.stage2_margin_min": 0.25,
+    "uncertainty.anomaly_band": [
+     0.0,
+     0.0
+    ]
+   },
+   "escape_rate": 0.08928571428571429,
+   "false_reject_rate": 0.0,
+   "review_rate": 0.42276422764227645,
+   "accuracy_auto": 0.7112676056338029,
+   "cost_per_piece": 0.7723577235772358,
+   "n": 246
+  },
+  {
+   "overrides": {
+    "uncertainty.geometry_band": 0.3,
+    "uncertainty.det_conf_band": [
+     0.25,
+     0.6
+    ],
+    "uncertainty.stage2_margin_min": 0.25,
+    "uncertainty.anomaly_band": [
+     1.0,
+     1.5
+    ]
+   },
+   "escape_rate": 0.08928571428571429,
+   "false_reject_rate": 0.0,
+   "review_rate": 0.516260162601626,
+   "accuracy_auto": 0.7899159663865546,
+   "cost_per_piece": 0.7540650406504065,
+   "n": 246
+  }
+ ]
+}

@@ -281,3 +281,120 @@ needs only good images — essential for defects nobody labelled.
    A: Count the detector's confident stone boxes. If there are fewer than the design's count, or a prong/scratch box is
    present, say REWORK; otherwise PASS. It knows how many stones there should be, but not *where*, so it cannot see a
    misaligned or swapped stone or tell a centre stone from an accent.
+
+---
+
+## Phase 7 — Inspection engine
+
+**What.** The full pipeline (quality → ArUco → segmentation → detector → registration → slot verification + stage-2 →
+anomaly map → aggregation → severity → decision) with a cached front half so the back half can be re-run under another
+policy (`Inspector.reinspect`); `calibrate` (grid search on val); `batch` runs over a split; tests for every edge case
+(all stones missing, no detections, corrupt/blank image, wrong design, symmetric design, extreme glare, piece out of
+frame, two pieces) and determinism.
+
+**Likely examiner questions.**
+1. *Q: What does `calibrate` optimise, and why on validation data?*
+   A: It keeps the escape rate (defective → PASS) at or below 1% and, among the settings that achieve this, chooses the
+   one with the lowest review rate. It uses val because test must stay untouched until the final evaluation; using
+   test would tune the system to the very data that measures it (`results/calibration_val.json`).
+2. *Q: Why is "unverified" different from "missing"?*
+   A: Unverified means we did not see a stone but have no positive evidence of an empty seat (no empty_setting box, no
+   dark culet, no stage-2 "empty"). It is an uncertain missing stone: it becomes REVIEW only if treating it as missing
+   would change the decision.
+3. *Q: How do you know the results are deterministic?*
+   A: RANSAC uses a fixed seed, the CPU detector is deterministic, and `tests/test_engine.py::test_results_are_deterministic`
+   inspects the same image twice and compares the full result JSON (apart from ids, timestamps and latency).
+4. *Q: What happens if someone selects the wrong design?*
+   A: The silhouette does not match and many detections fit no slot, so registration is flagged unreliable or the count
+   mismatch trigger fires → REVIEW (tested with a halo photo inspected as a tennis bracelet).
+5. *Q: Why do two pieces in the frame go to REVIEW instead of being inspected separately?*
+   A: The segmentation finds two large components (`multiple_pieces` flag). Inspecting the wrong one would be worse than
+   asking a human; the capture protocol asks for one piece per photo.
+
+---
+
+## Phase 8 — Evaluation
+
+**What.** `evaluate --all` regenerates E1–E9 + ablations, `reports/results.md`, `reports/error_analysis.md`, figures,
+`paper/tables/*.tex`, `paper/numbers.tex`, the model cards and the README results block, from batch runs stored in
+`results/runs/`.
+
+**Likely examiner questions.**
+1. *Q: What is a bootstrap confidence interval and why resample pieces?*
+   A: We redraw the test set many times with replacement and recompute the metric; the middle 95% of those values is the
+   interval. Captures of one piece are correlated, so we redraw whole pieces — resampling single images would pretend
+   we have more independent evidence than we do and give intervals that are too narrow.
+2. *Q: Define escape rate and review rate.*
+   A: Escape rate = share of truly defective pieces that were decided PASS. Review rate = share of all pieces sent to
+   REVIEW. A good system keeps escapes low with a modest review rate (H4).
+3. *Q: Your synthetic ground-truth decision comes from the same policy. Isn't that circular?*
+   A: The policy is applied to the *injected* defects (what is really there) on one side and to the *detected* defects on
+   the other. The comparison measures how detection errors propagate into decisions, not whether the policy itself is
+   right; real ground truth will come from the team's decisions (Phase R).
+4. *Q: What is AUPRO and why use it next to pixel AUROC?*
+   A: The per-region overlap curve averages, over every ground-truth anomaly region, how much of that region is
+   detected, as a function of the false-positive rate (integrated up to FPR 0.3). Pixel AUROC is dominated by large
+   regions; AUPRO gives a small dent the same weight as a large stain.
+5. *Q: How did you test "design-aware beats design-agnostic"?*
+   A: E2 runs the full system and a detector-only baseline on the same test images and compares missing-stone recall and
+   precision per image with bootstrap CIs; the outcome (H1) is written to `results/hypotheses.json` whichever way it goes.
+6. *Q: Where do the error-analysis causes come from?*
+   A: Explicit rules over stored measurements (registration error against the true transform, quality flags,
+   per-slot ground truth) — not hand-written explanations (`eval/report.py::_causes`).
+
+---
+
+## Phase 9 — GUI, database, analytics, simulator, reports
+
+**What.** A Streamlit app with 10 pages, an SQLite store (designs, batches, pieces, inspections, slot results, defects,
+reviews, review requests), per-piece and per-batch PDFs, a production-line simulator with a p-chart and per-slot drift
+alerts, `demo seed`/`demo reset`, and AppTest smoke tests for every page.
+
+**Likely examiner questions.**
+1. *Q: Is the demo data fake?*
+   A: The pieces are synthetic renders inspected by the real pipeline; the timestamps, batch names and the simulated
+   reviewer are made up for the demonstration and every such row is tagged `simulated-demo`, shown in a banner and
+   removable with `demo reset`.
+2. *Q: How does the simulator know which slot is drifting?*
+   A: For every slot it compares the number of defects in the last pieces with that slot's baseline rate using a
+   one-sided binomial test; the slot with the smallest p-value below 0.01 (and at least 3 recent defects) is named.
+3. *Q: What is a p-chart?*
+   A: A control chart of the defective fraction per subgroup of n pieces with limits p̄ ± 3·√(p̄(1−p̄)/n), where p̄ comes
+   from a baseline period. A point above the upper limit signals that the process has changed.
+4. *Q: How does reinspection work?*
+   A: A new photo of the same piece is inspected with `parent_inspection_id` set; `store.db.compare` lists slot-level
+   problems that were resolved, remain or are new.
+5. *Q: Why must "Send to review" not change the decision?*
+   A: The database must show what the system decided and, separately, what a human decided; overwriting would destroy
+   the evidence needed for the override statistics.
+
+---
+
+## Phase 10 — Hardening, docs, paper, demo
+
+**What.** A fresh-clone test (`tools/fresh_clone_test.py` → `reports/fresh_clone_test.md`), the honesty audit
+(`python -m jewelinspect audit` → `results/audit.json`), the README with an auto-generated results block, the
+architecture/policy/model-card/demo/traceability docs, and an IEEEtran paper whose numbers are macros generated from
+`results/` and whose ten references were each verified by web search (`paper/REFERENCES_CHECK.md`).
+
+**Likely examiner questions.**
+1. *Q: How do you prove that no number in the paper was typed by hand?*
+   A: The running text uses LaTeX macros from `paper/numbers.tex` and the tables are `\input` from `paper/tables/`;
+   both are regenerated from `results/*.json` by `evaluate --all`. `audit` then scans README, paper, results.md and the
+   model cards for result-like numbers (decimals, percentages) and fails if one cannot be found in `results/`
+   (parameters may trace to `configs/`).
+2. *Q: Did you verify your references?*
+   A: Yes — each of the ten was found on the publisher's page or two bibliographic indexes, with its DOI or arXiv id,
+   logged in `paper/REFERENCES_CHECK.md`. Industry claims without a verified source are marked [CITE?] in the draft.
+3. *Q: Can someone else reproduce your results?*
+   A: Fixed seeds, YAML configs, pinned versions (`requirements.txt`, tested together), dataset manifests with SHA-256,
+   and one command per stage; `evaluate --all` regenerates every table and figure. The fresh-clone test installs into a
+   new venv and runs the demo and the tests.
+4. *Q: What is the single biggest limitation?*
+   A: Everything is measured on synthetic images from our own renderer. The real-data pipeline is ready (protocol, tray,
+   capture app, annotation config, importers, pre-labelling), but until the team photographs real pieces, the numbers
+   say how the method behaves under controlled conditions, not how it performs in a workshop.
+5. *Q: What would you do with one more month?*
+   A: Capture and annotate the real dataset (Phase R), fine-tune the detector on it, run E8 (sim-to-real and the few-shot
+   curve), retrain the detector on a GPU (`--full`) to learn the rare prong/scratch classes, and have a jeweller review the
+   policy weights.

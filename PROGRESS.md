@@ -10,7 +10,7 @@ Last updated: 2026-11-19 (Phases 0–6 done)
 - [x] Phase 4 — Cleansing, preprocessing, registration, features [W6–7] (2026-11-18)
 - [x] Phase 5 — EDA [W6–7] (2026-11-19)
 - [x] Phase 6 — Models [W8–10] (2026-11-19)
-- [ ] Phase 7 — Inspection engine [W11–12]
+- [x] Phase 7 — Inspection engine [W11–12] (2026-11-19)
 - [ ] Phase 8 — Evaluation [W11–12 build; W15–16 final]
 - [ ] Phase 9 — Full GUI, database, analytics, simulator, reports [W13–14]
 - [ ] Phase 10 — Hardening, docs, paper, demo [W15–16]
@@ -85,6 +85,16 @@ Last updated: 2026-11-19 (Phases 0–6 done)
 - Bugs found and fixed: colour check used full ΔE (half of good stones flagged) → chromaticity ΔE, tolerance from train
   (D42); stone boxes on empty seats → conflict rule (D43); stage-2 "empty" leaked as a slot status (D57).
 - Checks run: train commands above; notebook 03 executed (19 s); tests 104 passed in 104 s; ruff clean.
+
+### Phase 7 (2026-11-19)
+- Full pipeline with stage-2 + PatchCore; cached front half + `Inspector.reinspect`; `calibrate` (24-point grid on val);
+  `batch` over splits/variants; design-agnostic baseline; edge-case, matching, calibration, determinism and batch tests.
+- Findings fixed on val/train only: per-colour chroma tolerances (D69), out-of-frame after registration (D70), anomaly-map
+  warp bug (D71), anomaly thresholds re-fitted with estimated registration (D72).
+- Checks run: `calibrate --split val` → 246 images, 24 grid points, 638 s:
+  **escape target 1.0% NOT met on val; chose the lowest escape rate** — chosen {'uncertainty.geometry_band': 0.3, 'uncertainty.det_conf_band': [0.25, 0.4], 'uncertainty.stage2_margin_min': 0.25, 'uncertainty.anomaly_band': [0.0, 0.0]}; val escape 8.9%, review 41.9%,
+  false reject 0.0%, accuracy on auto-decided 71.3%
+  (`results/calibration_val.json`); `batch --split val` ran (246 images, median 2.1 s/image); tests 104 passed; ruff clean.
 
 ## Next
 1. Phase 7: `calibrate` on val, batch runs, engine tests (written), commit.
