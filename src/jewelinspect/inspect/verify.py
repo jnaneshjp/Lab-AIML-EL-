@@ -89,6 +89,36 @@ def looks_empty(gray: np.ndarray, cx: float, cy: float, r: float) -> bool:
     return seat_emptiness(gray.astype(np.float32) / 255.0, cx, cy, r)[0]
 
 
+def slot_feature_rows(img, lab, gray, glare, spec: DesignSpec, proj: np.ndarray, dproj: np.ndarray,
+                      stones: list[Detection], match: dict, ref_for, asp_ref: dict, size_bias: float,
+                      spec_labs: dict) -> list[dict]:
+    """Feature dict per slot: geometry of the matched box + appearance where the stone is (or should be)
+    + layout. Unmatched slots are described at their projected position."""
+    from jewelinspect.features.stone import appearance_features, geometry_features, layout_features
+
+    rows = []
+    obs_xy = np.zeros((len(spec.slots), 2))
+    matched = np.zeros(len(spec.slots), bool)
+    for j, s in enumerate(spec.slots):
+        det = stones[match[j][0]] if j in match else None
+        if det is not None:
+            ref_xy, ref_size = ref_for(j, det)
+            bias = size_bias if det.cls == "stone" else 1.0
+            cx, cy, r = det.centre[0], det.centre[1], 0.5 * det.diameter
+            obs_xy[j] = det.centre
+            matched[j] = True
+        else:
+            ref_xy, ref_size, bias = (float(proj[j, 0]), float(proj[j, 1])), float(dproj[j]), 1.0
+            cx, cy, r = float(proj[j, 0]), float(proj[j, 1]), 0.5 * float(dproj[j])
+        f = geometry_features(det, ref_xy, ref_size, float(dproj[j]), bias, asp_ref[j], s.tol_offset)
+        f.update(appearance_features(img, lab, gray, glare, cx, cy, r, spec_labs[s.slot_id]))
+        f.update({"exp_x": float(proj[j, 0]), "exp_y": float(proj[j, 1]), "exp_diameter": float(dproj[j])})
+        rows.append(f)
+    for f, lay in zip(rows, layout_features(obs_xy, matched, proj, dproj)):
+        f.update(lay)
+    return rows
+
+
 def verify_slots(img: np.ndarray, spec: DesignSpec, H: np.ndarray, dets: list[Detection], policy: Policy,
                  glare: np.ndarray, stage2=None, preprocess_cfg: dict | None = None,
                  norm_img: np.ndarray | None = None) -> tuple[list[SlotVerdict], list[Detection], list[SlotContext]]:
@@ -106,12 +136,13 @@ def verify_slots(img: np.ndarray, spec: DesignSpec, H: np.ndarray, dets: list[De
     det_d = np.array([d.diameter for d in stones], np.float64)
     # Reference geometry per slot, measured the same way each detector measures:
     # boxes (YOLO) → box of the projected spec outline; circle fits (classical) → circle-fit equivalent.
-    box_ref, cf_ref = {}, {}
+    box_ref, cf_ref, asp_ref = {}, {}, {}
     for j, s in enumerate(spec.slots):
         poly = apply_h(H, stone_outline(s.shape, s.x, s.y, s.diameter, s.aspect, s.angle))
         x0, y0 = poly.min(axis=0)
         x1, y1 = poly.max(axis=0)
         box_ref[j] = (((x0 + x1) / 2, (y0 + y1) / 2), max(x1 - x0, y1 - y0))
+        asp_ref[j] = float(min(x1 - x0, y1 - y0) / max(x1 - x0, y1 - y0, 1e-6))
         cf_ref[j] = (tuple(proj[j]), dproj[j] * circle_fit_factor(s.shape, s.aspect))
 
     def ref_for(j: int, det: Detection) -> tuple[tuple[float, float], float]:
@@ -128,6 +159,10 @@ def verify_slots(img: np.ndarray, spec: DesignSpec, H: np.ndarray, dets: list[De
     spec_labs = {s.slot_id: hex_to_lab(s.colour) for s in spec.slots}
     distinct_colours = len({s.colour for s in spec.slots}) > 1
     lo, hi = unc.det_conf_band
+    # Per-slot features (S2), computed by the same code as stone_features.csv, so stage-2 sees exactly
+    # what it was trained on.
+    feats = slot_feature_rows(img, lab, gray, glare, spec, proj, dproj, stones, match, ref_for, asp_ref,
+                              size_bias, spec_labs)
     verdicts: list[SlotVerdict] = []
     contexts: list[SlotContext] = []
     for j, s in enumerate(spec.slots):
@@ -142,7 +177,7 @@ def verify_slots(img: np.ndarray, spec: DesignSpec, H: np.ndarray, dets: list[De
         obs = None
         offset_norm = diam_ratio = de = None
         lab_mean = None
-        s2 = stage2.predict_slot(img, (px, py), dexp, s) if stage2 is not None else None
+        s2 = stage2.predict_slot(img, (px, py), dexp, s, features=feats[j]) if stage2 is not None else None
         if s2:
             conf["classifier"] = float(max(s2.values()))
         if j in match:
@@ -245,6 +280,8 @@ def verify_slots(img: np.ndarray, spec: DesignSpec, H: np.ndarray, dets: list[De
                                     expected_diameter=dexp, observed=obs, offset_norm=offset_norm,
                                     diam_ratio=diam_ratio, delta_e=de, confidences=conf,
                                     stage2_probs=s2 or {}, uncertain=uncertain,
+                                    features={k: round(float(v), 4) for k, v in feats[j].items()
+                                              if isinstance(v, (int, float)) and math.isfinite(v)},
                                     uncertain_alt_status=alt if uncertain else None, reasons=reasons))
         contexts.append(SlotContext(s.slot_id, (px, py), dexp, match.get(j, (None, 0))[0], gfrac, dark,
                                     tuple(float(v) for v in lab_mean) if lab_mean is not None else None))

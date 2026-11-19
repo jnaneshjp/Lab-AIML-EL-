@@ -153,3 +153,58 @@ and model-assisted pre-labelling, inter-annotator agreement, and a datasheet tem
    A: They are cheap enough to damage deliberately, have the same setting structure (prongs, seats, halos),
    and avoid any ethical or ownership issue with fine jewellery. The limitation (optics differ from diamonds)
    is stated in the datasheet.
+
+---
+
+## Phase 4 — Cleansing, preprocessing, registration, per-stone features
+
+**What.** `data clean` runs eight checks (corrupt files, exact/near duplicates, quality flags, labels, spec
+consistency, metadata, leakage, class balance) and writes `reports/cleaning_report.md` with before/after counts
+and a fault-injection self-test. Preprocessing = gray-world → CLAHE on L → glare mask → ArUco → segmentation →
+registration → letterbox / SAHI slices / slot crops (`reports/figures/preprocessing_pipeline.png`). Registration
+keeps the best of Strategy A (AKAZE + multi-start ECC on silhouettes), Strategy B (RANSAC + ICP on stones) and
+A→B (A refined by ICP), judged by *silhouette IoU + 0.25 × slot support*. `data features` writes one row per slot
+per image with ~40 columns (`stone_features.csv`) using the same function the inspector calls.
+
+**Why.**
+- *Flag, do not drop.* Blurry or glary images are exactly what the inspector must handle at run time, so the
+  cleaning step keeps them and records the flag; only unusable rows (corrupt, broken labels, leakage) are dropped.
+- *Prove the checks work.* A check that never fires on clean synthetic data proves nothing, so `data clean`
+  copies a few images, injects 8 known faults, and verifies that every one is caught (`results/cleaning_standard.json`).
+- *Judge registration by the whole outline.* Detections can be wrong or missing; the metal outline is always
+  there. The silhouette also breaks rotational symmetry (a halo's shank points one way).
+- *Same feature code at train and test time.* Stage-2 sees exactly what it was trained on.
+
+**Alternatives rejected.** Dropping near-duplicates (would delete legitimate captures of the same piece);
+a single registration strategy (each fails differently — `results/registration_eval_standard_val.json`);
+features from the *true* homography (would hide registration errors that exist at inspection time).
+
+**A bug we found and fixed (good viva story).** The first registration evaluation showed very high failure
+rates. The cause was not the algorithm: the generator rounded every float in the meta file to 4 decimals,
+including the homography's perspective terms (~1e-4), which moved the "ground truth" by up to 16 px. We now
+store H at full precision, the evaluator uses the renderer's exact slot projections, and both datasets were
+regenerated (same seed → identical images). Then the remaining real failures were analysed: Strategy A's
+feature matches between look-alike stones produced ±160° rotations, fixed with a rotation-plausibility check
+and multi-start ECC.
+
+**Likely examiner questions.**
+1. *Q: What exactly is a "near duplicate" and why not delete them?*
+   A: Two images whose 64-bit perceptual hashes differ in ≤ 4 bits. Most pairs are captures of the same piece
+   (expected); pairs across split groups were checked by the leakage audit, and pairs of *different designs*
+   show the hash is fooled by small pieces on plain backgrounds — so it only flags (`reports/cleaning_report.md`).
+2. *Q: Why gray-world before CLAHE?*
+   A: Gray-world removes the colour cast of the light (so ΔE colour checks are fair); CLAHE then boosts local
+   contrast on the lightness channel only, so it never changes hue. Fig. `eda_07_colour_cast` shows the effect.
+3. *Q: How is registration evaluated?*
+   A: On synthetic images we know where every slot truly is. Error = distance between slot centres projected with
+   the estimated and the true transform, ÷ stone diameter; failure = mean error > 0.25 × diameter; reported by
+   lighting, view bin and design for A, B and auto (`results/registration_eval_standard_val.csv`).
+4. *Q: What does "silhouette IoU" mean?*
+   A: Warp the design's outline mask into the photo with the candidate transform and compute
+   intersection ÷ union with the segmented piece. 1 = perfect overlap. It is independent of the detector.
+5. *Q: Why exclude rows with bad registration from stage-2 training?*
+   A: If the slot is projected onto the wrong place, the crop does not show the stone the label describes —
+   that is label noise. We exclude them only from *training* and report how many (`results/train_stage2_*.json`).
+6. *Q: Name three per-stone features and why they matter.*
+   A: `offset_norm` (centre offset ÷ diameter: misalignment), `dark_fraction` (dark seat: empty setting),
+   `lbp_entropy` (facet texture vs smooth seat or glare). All 22 model inputs are listed in `features/stone.py`.

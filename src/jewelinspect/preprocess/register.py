@@ -38,14 +38,22 @@ class RegResult:
     n_matched: int
     ambiguous: bool = False
     candidates: list[dict] = field(default_factory=list)
+    alternatives: list[np.ndarray] = field(default_factory=list)  # other symmetric hypotheses (B)
 
-    def ok(self, max_residual: float, min_inlier: float) -> bool:
-        return self.H is not None and self.residual_norm <= max_residual and self.inlier_ratio >= min_inlier
+    silhouette_iou: float | None = None  # overlap of the warped design outline with the piece mask
 
-    def to_schema(self, max_residual: float, min_inlier: float) -> Registration:
+    def ok(self, max_residual: float, min_inlier: float, min_iou: float = 0.0) -> bool:
+        if self.H is None or self.residual_norm > max_residual:
+            return False
+        if self.silhouette_iou is not None and self.silhouette_iou < min_iou:
+            return False
+        return self.inlier_ratio >= min_inlier
+
+    def to_schema(self, max_residual: float, min_inlier: float, min_iou: float = 0.0) -> Registration:
         return Registration(method=self.method, residual_norm=float(self.residual_norm),
-                            inlier_ratio=float(self.inlier_ratio), ok=self.ok(max_residual, min_inlier),
+                            inlier_ratio=float(self.inlier_ratio), ok=self.ok(max_residual, min_inlier, min_iou),
                             ambiguous=self.ambiguous, n_matched=self.n_matched,
+                            silhouette_iou=self.silhouette_iou,
                             H=None if self.H is None else np.asarray(self.H, float).tolist())
 
 
@@ -112,6 +120,52 @@ def match_slots(H: np.ndarray, slots_xy: np.ndarray, slots_d: np.ndarray, det_xy
     r, c = linear_sum_assignment(big)
     keep = big[r, c] < 1e6
     return r[keep], c[keep], cost[r[keep], c[keep]]
+
+
+def rotation_deg(H: np.ndarray) -> float:
+    """In-plane rotation (degrees) of the linear part of H."""
+    return float(math.degrees(math.atan2(H[1, 0], H[0, 0])))
+
+
+def angle_diff(a: float, b: float) -> float:
+    """Smallest absolute difference between two angles in degrees."""
+    return abs((a - b + 180.0) % 360.0 - 180.0)
+
+
+def silhouette_iou(H: np.ndarray, design_mask: np.ndarray, piece: np.ndarray, size: int = 256) -> float:
+    """IoU between the design silhouette warped into the photo and the segmented piece mask.
+
+    Why: it judges a registration hypothesis by the *whole metal outline* (shank, bail, head), which
+    does not depend on how well the stones were detected and breaks most symmetric ties (a halo ring
+    rotated by 30° has the same stones but its shank points elsewhere). ``design_mask`` is in
+    design-frame pixels (any size; it is resized to the canonical frame internally)."""
+    if piece is None or not piece.any():
+        return 0.0
+    sp = size / float(max(piece.shape[:2]))
+    pw, ph = max(1, int(round(piece.shape[1] * sp))), max(1, int(round(piece.shape[0] * sp)))
+    ps = cv2.resize(piece, (pw, ph), interpolation=cv2.INTER_NEAREST) > 0
+    ds = size / float(design_mask.shape[1])
+    dm = cv2.resize((design_mask > 0).astype(np.uint8), (size, int(round(design_mask.shape[0] * ds))),
+                    interpolation=cv2.INTER_NEAREST)
+    W = np.diag([sp, sp, 1.0]) @ np.asarray(H, np.float64) @ np.diag([1 / ds, 1 / ds, 1.0])
+    wm = cv2.warpPerspective(dm, W, (pw, ph), flags=cv2.INTER_NEAREST) > 0
+    u = int((wm | ps).sum())
+    return float((wm & ps).sum() / u) if u else 0.0
+
+
+def slot_support(H: np.ndarray, spec: DesignSpec, dets: list[Detection], gate: float = 0.45,
+                 inlier: float = 0.25) -> tuple[float, float]:
+    """(fraction of slots with a detection within ``inlier`` × diameter, median inlier cost)."""
+    use = [d for d in dets if d.cls in ("stone", "empty_setting")]
+    if not use:
+        return 0.0, 1.0
+    slots_xy = np.array([(s.x, s.y) for s in spec.slots], np.float64)
+    slots_d = np.array([s.diameter for s in spec.slots], np.float64)
+    det_xy = np.array([d.centre for d in use], np.float64)
+    det_d = np.array([d.diameter for d in use], np.float64)
+    _, _, cost = match_slots(H, slots_xy, slots_d, det_xy, gate, det_d)
+    inl = cost <= inlier
+    return float(inl.sum()) / len(slots_xy), float(np.median(cost[inl])) if inl.any() else 1.0
 
 
 def _spread_ok(pts: np.ndarray, min_n: int = 8) -> bool:
@@ -251,4 +305,5 @@ def register_geometry(spec: DesignSpec, dets: list[Detection], image_size: tuple
         inside = [c_ for c_ in near if abs(c_["rotation"]) <= rotation_prior_deg]
         ambiguous = len(inside) != 1
     return RegResult(chosen["H"], "B-geometry", chosen["residual"], chosen["n"] / n, chosen["n"], ambiguous,
-                     [{k_: v for k_, v in c_.items() if k_ != "H"} for c_ in cands])
+                     [{k_: v for k_, v in c_.items() if k_ != "H"} for c_ in cands],
+                     [c_["H"] for c_ in cands if c_ is not chosen])

@@ -45,6 +45,7 @@ uncertainty:
   geometry_band: 0.20             # offsets/sizes within +-20% of a tolerance are borderline
   reg_max_residual: 0.20          # registration residual (fraction of diameter) above this -> REVIEW
   reg_min_inlier_ratio: 0.50
+  reg_min_silhouette_iou: 0.60    # warped design outline vs piece mask; below this the outline does not match
   glare_in_slot_max: 0.35         # glare fraction inside a slot above this -> slot uncertain
   glare_in_slot_measure_max: 0.15 # above this, size/colour findings in that slot are only "uncertain"
   anomaly_band: [0.0, 0.0]        # placeholder; set by `calibrate` from validation scores

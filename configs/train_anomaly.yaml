@@ -1,0 +1,17 @@
+# One-class anomaly model (S3): minimal in-repo PatchCore [4] + registered 1-SSIM baseline.
+# Trained on DEFECT-FREE training images only (no labelled or unlabelled defect, no hard negative).
+seed: 20261017
+input_size: 256            # the photo is rectified into the design frame at this size (px)
+layers: [layer2, layer3]
+aggregate_kernel: 3        # 3x3 local neighbourhood averaging of patch features
+coreset_fraction: 0.05     # greedy coreset (spec: 1-10%)
+projection_dim: 128        # random projection used only to speed up the greedy coreset search
+smooth_sigma: 4.0          # Gaussian smoothing of the upsampled anomaly map
+glare_weight: 0.7          # anomaly scores under glare are multiplied by (1 - glare_weight)
+min_region_frac: 0.0008    # minimum anomaly region area (fraction of the design frame)
+banks: [per_design, shared]
+
+modes:
+  quick:    {dataset: quick,    backbone: resnet18, max_images_per_design: 6,  coreset_fraction: 0.10}
+  standard: {dataset: standard, backbone: resnet18, max_images_per_design: 40}
+  full:     {dataset: standard, backbone: wide_resnet50_2, max_images_per_design: 120, input_size: 320}

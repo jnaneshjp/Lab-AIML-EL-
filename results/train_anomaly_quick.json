@@ -1,0 +1,105 @@
+{
+ "mode": "quick",
+ "dataset": "quick",
+ "data_source": "synthetic",
+ "backbone": "resnet18",
+ "input_size": 256,
+ "coreset_fraction": 0.1,
+ "per_design": {
+  "CLUS-01": {
+   "n_train_good": 4,
+   "n_val_good": 4,
+   "n_patches": 4096,
+   "bank_size": 410,
+   "thr_image": 1.840922749042511,
+   "thr_pixel": 1.7899378538131714,
+   "thr_source": "train good images (in-sample; no val good images available)",
+   "seconds": 1.7
+  },
+  "ETER-01": {
+   "n_train_good": 4,
+   "n_val_good": 4,
+   "n_patches": 4096,
+   "bank_size": 410,
+   "thr_image": 1.316758292913437,
+   "thr_pixel": 1.3063300848007202,
+   "thr_source": "train good images (in-sample; no val good images available)",
+   "seconds": 0.9
+  },
+  "HALO-01": {
+   "n_train_good": 4,
+   "n_val_good": 1,
+   "n_patches": 4096,
+   "bank_size": 410,
+   "thr_image": 2.3278989791870117,
+   "thr_pixel": 2.32437801361084,
+   "thr_source": "val good images",
+   "seconds": 0.7
+  },
+  "MANGO-01": {
+   "n_train_good": 3,
+   "n_val_good": 3,
+   "n_patches": 3072,
+   "bank_size": 307,
+   "thr_image": 1.4727112650871277,
+   "thr_pixel": 1.4393916130065918,
+   "thr_source": "train good images (in-sample; no val good images available)",
+   "seconds": 0.7
+  },
+  "NAVR-01": {
+   "n_train_good": 6,
+   "n_val_good": 4,
+   "n_patches": 6144,
+   "bank_size": 614,
+   "thr_image": 2.8263779997825624,
+   "thr_pixel": 2.745635986328125,
+   "thr_source": "val good images",
+   "seconds": 1.6
+  },
+  "SOL-01": {
+   "n_train_good": 6,
+   "n_val_good": 1,
+   "n_patches": 6144,
+   "bank_size": 614,
+   "thr_image": 2.215777635574341,
+   "thr_pixel": 2.2129697799682617,
+   "thr_source": "val good images",
+   "seconds": 1.4
+  },
+  "TENN-01": {
+   "n_train_good": 6,
+   "n_val_good": 2,
+   "n_patches": 6144,
+   "bank_size": 614,
+   "thr_image": 2.1317196607589723,
+   "thr_pixel": 2.1271169185638428,
+   "thr_source": "val good images",
+   "seconds": 1.4
+  },
+  "TRIO-01": {
+   "n_train_good": 6,
+   "n_val_good": 4,
+   "n_patches": 6144,
+   "bank_size": 614,
+   "thr_image": 2.835861313343048,
+   "thr_pixel": 2.759944200515747,
+   "thr_source": "val good images",
+   "seconds": 1.6
+  }
+ },
+ "shared": {
+  "bank_size": 1228,
+  "from_union": 3993,
+  "thr_image": 2.8069774389266966,
+  "thr_pixel": 2.739928960800171
+ },
+ "ssim": {
+  "size": 256,
+  "sigma": 4.0,
+  "glare_weight": 0.7,
+  "thr_image": 1.4730450987815855,
+  "thr_pixel": 1.3799412250518799,
+  "min_region": 0.0008
+ },
+ "train_seconds": 12.2
+}

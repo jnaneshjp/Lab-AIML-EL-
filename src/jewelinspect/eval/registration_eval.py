@@ -33,13 +33,35 @@ def _inspector(design_id: str, designs_root: str):
     return Inspector.for_design(design_id, designs_root=Path(designs_root), detector=ClassicalDetector())
 
 
-def _errors(H_est: np.ndarray | None, H_true: np.ndarray, xy: np.ndarray, d: np.ndarray) -> tuple[float, float]:
+def true_slot_geometry(meta: dict, xy: np.ndarray, d: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """True projected slot centres and diameters (image px).
+
+    We use the per-slot ``expected_xy`` / ``expected_diameter_px`` written by the renderer, which were
+    computed with the exact homography. (Datasets generated before the Phase-4 fix stored
+    ``H_design_to_image`` rounded to 4 decimals, which corrupts its perspective terms.)"""
+    if meta.get("slots") and all("expected_xy" in s for s in meta["slots"]):
+        p = np.array([s["expected_xy"] for s in meta["slots"]], float)
+        dd = np.array([s["expected_diameter_px"] for s in meta["slots"]], float)
+        return p, dd
+    H_true = np.array(meta["H_design_to_image"], float)
+    return apply_h(H_true, xy), d * local_scale(H_true, xy)
+
+
+def _errors(H_est: np.ndarray | None, p_true: np.ndarray, d_true: np.ndarray, xy: np.ndarray) -> tuple[float, float, float]:
+    """(mean error px, mean error ÷ diameter, mean error ÷ diameter ignoring slot identity).
+
+    The last one matches estimated to true positions with the Hungarian algorithm: if it is small while
+    the identity-aware error is large, the layout was found but the slot *labels* are rotated (a
+    symmetric-design ambiguity), not a geometric failure."""
     if H_est is None:
-        return float("nan"), float("nan")
-    p_est, p_true = apply_h(H_est, xy), apply_h(H_true, xy)
+        return float("nan"), float("nan"), float("nan")
+    from scipy.optimize import linear_sum_assignment
+
+    p_est = apply_h(H_est, xy)
     err = np.linalg.norm(p_est - p_true, axis=1)
-    diam = d * local_scale(H_true, xy)
-    return float(err.mean()), float((err / diam).mean())
+    C = np.linalg.norm(p_est[:, None] - p_true[None], axis=2) / d_true[None]
+    r, c = linear_sum_assignment(C)
+    return float(err.mean()), float((err / d_true).mean()), float(C[r, c].mean())
 
 
 def evaluate_image(args: tuple[str, str, str, str]) -> dict:
@@ -56,7 +78,7 @@ def evaluate_image(args: tuple[str, str, str, str]) -> dict:
     img = cv2.imread(img_path)
     xy = np.array([(s.x, s.y) for s in spec.slots], float)
     d = np.array([s.diameter for s in spec.slots], float)
-    H_true = np.array(meta["H_design_to_image"], float)
+    p_true, d_true = true_slot_geometry(meta, xy, d)
     t0 = time.perf_counter()
     found = detect_markers(img)
     rot = 0.0
@@ -80,9 +102,11 @@ def evaluate_image(args: tuple[str, str, str, str]) -> dict:
     auto = insp._register(img, dets)
     for name, r in (("B", rb), ("A", ra), ("auto", auto)):
         H = None if r is None else r.H
-        px, frac = _errors(H, H_true, xy, d)
+        px, frac, set_frac = _errors(H, p_true, d_true, xy)
         out[f"{name}_err_px"] = px
         out[f"{name}_err_frac"] = frac
+        out[f"{name}_set_err_frac"] = set_frac
+        out[f"{name}_label_permuted"] = bool(np.isfinite(frac) and frac > FAIL_FRAC and set_frac <= FAIL_FRAC)
         out[f"{name}_fail"] = bool(H is None or not np.isfinite(frac) or frac > FAIL_FRAC)
         out[f"{name}_method"] = None if r is None else r.method
         out[f"{name}_ambiguous"] = None if r is None else bool(r.ambiguous)
@@ -115,5 +139,7 @@ def summarise(df: pd.DataFrame, by: str) -> pd.DataFrame:
             rows.append({by: key, "strategy": s, "n_images": len(g),
                          "mean_err_px": float(g.loc[ok, f"{s}_err_px"].mean()) if ok.any() else float("nan"),
                          "median_err_pct_diam": float(100 * g.loc[ok, f"{s}_err_frac"].median()) if ok.any() else float("nan"),
-                         "failure_rate": float(g[f"{s}_fail"].mean())})
+                         "failure_rate": float(g[f"{s}_fail"].mean()),
+                         "label_permuted_rate": float(g[f"{s}_label_permuted"].mean())
+                         if f"{s}_label_permuted" in g else float("nan")})
     return pd.DataFrame(rows)

@@ -1,13 +1,13 @@
 # PROGRESS — JewelInspect
 
-Last updated: 2026-10-17 (Phases 0–3 done; Phase 4 IN PROGRESS — see 'Phase 4 status')
+Last updated: 2026-11-19 (Phases 0–4 done; Phase 5 in progress)
 
 ## Phases
 - [x] Phase 0 — Foundations [W1] (2026-10-17)
 - [x] Phase 1 — Design specs + JewelSynth [W1–2] (2026-10-17)
 - [x] Phase 2 — Walking skeleton [W2] (2026-10-17)
 - [x] Phase 3 — Real-data tooling [by W3] (2026-10-17)
-- [ ] Phase 4 — Cleansing, preprocessing, registration, features [W6–7]
+- [x] Phase 4 — Cleansing, preprocessing, registration, features [W6–7] (2026-11-18)
 - [ ] Phase 5 — EDA [W6–7]
 - [ ] Phase 6 — Models [W8–10]
 - [ ] Phase 7 — Inspection engine [W11–12]
@@ -58,25 +58,22 @@ Last updated: 2026-10-17 (Phases 0–3 done; Phase 4 IN PROGRESS — see 'Phase 
   synthetic render, capture naming/metadata, app smoke, LS config, 3 importer round-trips, spec pre-label on a
   fixture, agreement); full suite 67 passed; ruff clean.
 
-### Phase 4 status (IN PROGRESS, not accepted yet)
-Done (committed as WIP):
-- Strategy A registration (`preprocess/register_appearance.py`): AKAZE + ratio test + RANSAC, refined by ECC on
-  piece silhouettes; single-stone designs (SOL-01) use A because B cannot see misalignment of the only stone.
-- Pipeline ArUco stage: tray markers masked out of segmentation (fixes a false `multiple_pieces` flag),
-  tray rotation used as the orientation prior; colour tie-break for symmetric multi-colour designs (NAVR-01).
-- Classical finder improvements (16-sector ring test, nominal-size radius band); recall 0.72 on 48 quick-train
-  images (scratch evaluation, not yet a results/ file).
-- `eval/registration_eval.py` + `python -m jewelinspect data registration` + `viz/figures.py`.
-Open problem found: a 6-image smoke run on quick/val (`results/registration_eval_quick_val.*`) shows HIGH failure
-rates (B 5/6, A 4/6; mostly CLUS-01 and ETER-01). Must be investigated (error metric vs. symmetric slot-id
-permutation for CLUS-01's 6-fold layout; weak classical detections) BEFORE running and reporting the full eval.
+### Phase 4 (2026-11-18)
+- `data clean` (8 checks, documented drop rules, before/after counts, fault-injection self-test) →
+  `reports/cleaning_report.md`, `data/processed/<ds>/clean_manifest.csv`, `results/cleaning_<ds>.json`.
+- Preprocessing: gray-world, CLAHE, glare mask, ArUco, segmentation, letterbox, SAHI slice grid, slot crops,
+  train-only augmentation (`preprocess/tiles.py`, `preprocess/augment.py`); figure `reports/figures/preprocessing_pipeline.png`.
+- Registration: bug fix (meta homography was rounded; datasets regenerated, D36); Strategy A multi-start ECC;
+  `auto` judge = silhouette IoU + slot support (D35). `data registration` → `results/registration_eval_standard_val.*`.
+- Per-stone features (`features/stone.py`, `features/build.py`), same code inside `verify_slots`; slot crops saved.
+- Notebook builder + `notebooks run`; notebook 01 runs top-to-bottom.
+- Checks run: `data clean` standard 2176 → 2176 kept, quick 306 → 306, self-test 8/8 faults caught, 0 false drops;
+  registration standard val (246 images, classical detector): failure A 11.4%, B 41.1%, auto 7.3%;
+  `data features` quick (classical) → 6,363 rows; notebook 01 executed in 39 s; `tests/test_phase4.py` 7 passed.
 
 ## Next
-1. Debug registration failures above (check whether CLUS-01 errors are symmetric permutations; compare per-slot).
-2. Run `data registration --dataset data/synth/standard --split val --workers 3` and write the figure.
-3. Per-stone features → `data/processed/<ds>/stone_features.csv` (`data features`).
-4. `data clean` with the 8 checks → `reports/cleaning_report.md` (+ fault-injection self-test).
-5. Preprocessing pipeline figure; notebook 01 + `notebooks run`; tests; docs; commit "phase 4".
+1. Phase 5: EDA on the standard dataset (features rebuilt with the YOLO detector) → notebook 02, ≥ 20 figures.
+2. Phase 6: finish detector training (running), stage-2, PatchCore, design-agnostic baseline, model cards, notebooks 03/05.
 
 ## Known issues
 - OpenCV 5.0 is incompatible with the spec (no AKAZE); pinned 4.14.0.94 (DECISIONS D6).

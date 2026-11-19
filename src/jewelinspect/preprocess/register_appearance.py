@@ -19,7 +19,7 @@ import cv2
 import numpy as np
 
 from jewelinspect.preprocess.color import clahe_l, gray_world
-from jewelinspect.preprocess.register import RegResult, match_slots
+from jewelinspect.preprocess.register import RegResult, angle_diff, match_slots, rotation_deg, silhouette_iou
 from jewelinspect.schemas import DesignSpec, Detection
 
 
@@ -52,6 +52,9 @@ class AppearanceRegistrar:
         tmpl = cv2.resize(gm, (self.ecc_size, int(round(golden.shape[0] * self.ecc_scale))), interpolation=cv2.INTER_AREA)
         self.ecc_template = cv2.GaussianBlur(tmpl.astype(np.float32) / 255.0, (0, 0), 2.0)
         self.golden_area = float((gm > 0).sum())
+        self.design_mask = (gm > 0).astype(np.uint8)
+        ys, xs = np.nonzero(gm)
+        self.design_centroid = (float(xs.mean()), float(ys.mean())) if len(xs) else (512.0, 512.0)
         # golden image px → design px (the golden render is the design frame shifted by 0.25 px)
         self.G2D = np.array([[1, 0, 0.25], [0, 1, 0.25], [0, 0, 1]], dtype=np.float64) @ np.diag(
             [1 / self.g_scale, 1 / self.g_scale, 1.0])
@@ -100,7 +103,7 @@ class AppearanceRegistrar:
         R = s * np.array([[np.cos(t), -np.sin(t)], [np.sin(t), np.cos(t)]])
         H = np.eye(3)
         H[:2, :2] = R
-        H[:2, 2] = np.array([cx, cy]) - R @ np.array([512.0, 512.0])
+        H[:2, 2] = np.array([cx, cy]) - R @ np.array(self.design_centroid)
         return H
 
     def _ecc(self, H_init: np.ndarray, piece: np.ndarray) -> tuple[np.ndarray | None, float]:
@@ -122,32 +125,54 @@ class AppearanceRegistrar:
         return H / H[2, 2], float(cc)
 
     def register(self, img: np.ndarray, piece: np.ndarray | None, dets: list[Detection],
-                 rotation_prior_deg: float = 0.0) -> RegResult:
+                 rotation_prior_deg: float = 0.0, max_rot_dev: float = 45.0) -> RegResult:
+        """Several starts → ECC → keep the hypothesis whose warped silhouette best overlaps the piece.
+
+        Starts: the feature estimate (only if its rotation is plausible — look-alike stones can produce
+        a confident but rotated match), plus silhouette-moment starts at the rotation prior and ±20°.
+        ECC from a wrong start can converge to a wrong local optimum, so each result is judged by the
+        silhouette IoU, and results rotated more than ``max_rot_dev`` from the prior are discarded
+        (the capture protocol keeps pieces roughly upright, DECISIONS D13)."""
         method = f"A-{self.method}+ecc"
         H_feat, info = self._features(img, piece)
+        if H_feat is not None and angle_diff(rotation_deg(H_feat), rotation_prior_deg) > max_rot_dev:
+            info["feature_rejected_rotation"] = rotation_deg(H_feat)
+            H_feat = None
         if piece is None or not piece.any():
             if H_feat is None:
                 return RegResult(None, method, float("inf"), 0.0, 0)
             res = self.score(H_feat, dets, f"A-{self.method}")
             res.candidates = [info]
             return res
-        H0 = H_feat if H_feat is not None else self._moments_init(piece, rotation_prior_deg)
-        if H0 is None:
-            return RegResult(None, method, float("inf"), 0.0, 0)
-        H, cc = self._ecc(H0, piece)
-        info["ecc_correlation"] = cc
-        if H is None or cc < 0.6:
+        starts = [("features", H_feat)] if H_feat is not None else []
+        for dr in (0.0, -20.0, 20.0):
+            H0 = self._moments_init(piece, rotation_prior_deg + dr)
+            if H0 is not None:
+                starts.append((f"moments{dr:+.0f}", H0))
+        best: tuple[float, np.ndarray | None, float, str] = (-1.0, None, 0.0, "")
+        for name, H0 in starts:
+            H, cc = self._ecc(H0, piece)
+            if H is None or cc < 0.6 or angle_diff(rotation_deg(H), rotation_prior_deg) > max_rot_dev:
+                continue
+            iou = silhouette_iou(H, self.design_mask, piece)
+            if iou > best[0]:
+                best = (iou, H, cc, name)
+        if best[1] is None:
             if H_feat is None:
                 return RegResult(None, method, float("inf"), 0.0, 0)
-            H, method = H_feat, f"A-{self.method}"
+            H, cc, iou, start = H_feat, 0.0, silhouette_iou(H_feat, self.design_mask, piece), "features"
+            method = f"A-{self.method}"
+        else:
+            iou, H, cc, start = best
+        info.update({"ecc_correlation": cc, "silhouette_iou": iou, "start": start})
         res = self.score(H, dets, method)
         res.candidates = [info]
         if len(self.spec.slots) == 1:
             # Single-stone design: the slot residual is meaningless (the stone itself may be the defect).
             # Trust is based on how well the silhouettes overlap instead.
-            res.residual_norm = float(max(0.0, 1.0 - cc)) if cc else float("inf")
-            res.inlier_ratio = 1.0 if cc >= 0.85 else 0.0
-            res.n_matched = 1 if cc >= 0.85 else 0
+            res.residual_norm = float(max(0.0, 1.0 - iou))
+            res.inlier_ratio = 1.0 if iou >= 0.8 else 0.0
+            res.n_matched = 1 if iou >= 0.8 else 0
         return res
 
     def score(self, H: np.ndarray, dets: list[Detection], method: str) -> RegResult:

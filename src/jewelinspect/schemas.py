@@ -194,6 +194,7 @@ class SlotVerdict(_Model):
     delta_e: float | None = None
     confidences: dict[str, float] = Field(default_factory=dict)  # detector / classifier / geometry
     stage2_probs: dict[str, float] = Field(default_factory=dict)
+    features: dict[str, float] = Field(default_factory=dict)  # per-stone features (S2), same code as training
     uncertain: bool = False
     uncertain_alt_status: SlotStatus | None = None  # the status we would assign if the doubt resolves
     reasons: list[str] = Field(default_factory=list)
@@ -228,6 +229,7 @@ class Registration(_Model):
     ok: bool = False
     ambiguous: bool = False
     n_matched: int = 0
+    silhouette_iou: float | None = None  # warped design outline vs segmented piece (1 = perfect)
     H: list[list[float]] | None = None  # 3×3 design-frame → image homography
 
     @field_validator("residual_norm")
@@ -353,6 +355,7 @@ class UncertaintyPolicy(_Model):
     geometry_band: float = Field(ge=0.0, le=1.0)  # ± fraction of a tolerance treated as borderline
     reg_max_residual: float = Field(gt=0)
     reg_min_inlier_ratio: float = Field(ge=0.0, le=1.0)
+    reg_min_silhouette_iou: float = Field(default=0.6, ge=0.0, le=1.0)  # outline overlap below this -> REVIEW
     glare_in_slot_max: float = Field(ge=0.0, le=1.0)
     glare_in_slot_measure_max: float = Field(default=0.15, ge=0.0, le=1.0)  # size/colour unreliable above this
     anomaly_band: tuple[float, float]

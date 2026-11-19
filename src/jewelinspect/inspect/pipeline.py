@@ -39,7 +39,7 @@ from jewelinspect.policy import load_policy
 from jewelinspect.preprocess.color import normalise
 from jewelinspect.preprocess.glare import glare_mask
 from jewelinspect.preprocess.quality import quality_flags, quality_metrics
-from jewelinspect.preprocess.register import RegResult, register_geometry
+from jewelinspect.preprocess.register import RegResult, apply_h, local_scale, register_geometry
 from jewelinspect.preprocess.segment import piece_mask
 from jewelinspect.schemas import DesignSpec, Detection, InspectionResult, Policy
 
@@ -213,7 +213,8 @@ class Inspector:
         # 5 registration
         reg = self._register(img, dets)
         art.reg = reg
-        reg_schema = reg.to_schema(pol.uncertainty.reg_max_residual, pol.uncertainty.reg_min_inlier_ratio)
+        reg_schema = reg.to_schema(pol.uncertainty.reg_max_residual, pol.uncertainty.reg_min_inlier_ratio,
+                                   pol.uncertainty.reg_min_silhouette_iou)
         t = tick("register", t)
         if reg.H is None:
             triggers = ["registration failed: the design could not be located in the image"]
@@ -268,28 +269,99 @@ class Inspector:
         return res, art
 
     def _register(self, img: np.ndarray, dets: list[Detection]) -> RegResult:
+        """Collect registration hypotheses and keep the one the evidence supports best.
+
+        Hypotheses: Strategy B (geometry) and its symmetric alternatives, Strategy A (appearance), and
+        "A+B" (A as the coarse start, refined by trimmed ICP on the detected stones). Each is judged by
+        ``silhouette IoU + 0.25 x slot support``: the metal outline does not depend on detection quality,
+        and the slot support rewards hypotheses that put detected stones on spec slots. Hypotheses rotated
+        more than 45 degrees from the expected orientation are dropped. The rule was chosen on the *quick*
+        train/val images (DECISIONS D35), never on test data."""
+        from jewelinspect.preprocess.register import (
+            _refine,
+            angle_diff,
+            rotation_deg,
+            silhouette_iou,
+            slot_support,
+        )
+
         h, w = img.shape[:2]
         if self.registration == "none":
             # ablation: assume the image is the design frame scaled to the image size
             s = w / float(self.spec.canonical_size)
             return RegResult(np.diag([s, s, 1.0]), "none", 0.0, 1.0, self.spec.expected_count)
-        results = []
+        results: list[RegResult] = []
+        rb = ra = None
         if self.registration in ("auto", "B"):
-            results.append(register_geometry(self.spec, dets, (w, h), appearance_score=self._colour_score(img),
-                                             rotation_center_deg=self._rotation_prior))
+            rb = register_geometry(self.spec, dets, (w, h), appearance_score=self._colour_score(img),
+                                   rotation_center_deg=self._rotation_prior)
+            if rb.H is not None:
+                results.append(rb)
         if self.registration in ("auto", "A") and self.registrar_a is not None:
-            results.append(self.registrar_a.register(img, self._piece, dets, self._rotation_prior))
-        results = [r for r in results if r.H is not None]
+            ra = self.registrar_a.register(img, self._piece, dets, self._rotation_prior)
+            if ra.H is not None:
+                results.append(ra)
         if not results:
             return RegResult(None, self.registration, float("inf"), 0.0, 0)
         if self.spec.expected_count == 1:
             # single-stone design: B aligns on the stone itself and can never see it misaligned,
             # so a well-supported appearance registration (A) wins.
-            a = [r for r in results if r.method.startswith("A") and r.inlier_ratio >= 1.0]
-            if a:
-                return a[0]
-        # keep the strategy with the lower robust residual (ties → more inliers)
-        return min(results, key=lambda r: (r.residual_norm - 0.5 * r.inlier_ratio, -r.n_matched))
+            if ra is not None and ra.H is not None and ra.inlier_ratio >= 1.0:
+                return ra
+            return results[0]
+        if self.registration != "auto":
+            r = results[0]
+            if self._piece is not None:
+                r.silhouette_iou = silhouette_iou(r.H, self._design_mask(), self._piece)
+            return r
+        # --- auto: judge every hypothesis the same way ---
+        hyps: list[tuple[str, np.ndarray]] = []
+        if rb is not None and rb.H is not None:
+            hyps.append(("B-geometry", rb.H))
+            hyps += [("B-geometry(sym)", Ha) for Ha in rb.alternatives]
+        if ra is not None and ra.H is not None:
+            hyps.append((ra.method, ra.H))
+            stones = [d for d in dets if d.cls in ("stone", "empty_setting")]
+            if len(stones) >= 2:
+                xy = np.array([(s_.x, s_.y) for s_ in self.spec.slots], np.float64)
+                dd = np.array([s_.diameter for s_ in self.spec.slots], np.float64)
+                Hr, *_ = _refine(ra.H.copy(), xy, dd, np.array([d.centre for d in stones], np.float64), 0.45,
+                                 det_d=np.array([d.diameter for d in stones], np.float64))
+                hyps.append(("A+B-icp", Hr))
+        dmask = self._design_mask()
+        scored = []
+        for name, H in hyps:
+            if not np.isfinite(H).all():
+                continue
+            iou = silhouette_iou(H, dmask, self._piece) if self._piece is not None else 0.0
+            sup, res = slot_support(H, self.spec, dets)
+            scored.append({"name": name, "H": H, "iou": iou, "support": sup, "residual": res,
+                           "score": iou + 0.25 * sup,
+                           "rot_dev": angle_diff(rotation_deg(H), self._rotation_prior)})
+        plausible = [c for c in scored if c["rot_dev"] <= 45.0] or scored
+        if not plausible:
+            return RegResult(None, "auto", float("inf"), 0.0, 0)
+        plausible.sort(key=lambda c: -c["score"])
+        best = plausible[0]
+        # ambiguous: a hypothesis that puts the slots somewhere else scores almost as well
+        xy = np.array([(s_.x, s_.y) for s_ in self.spec.slots], np.float64)
+        dd = np.array([s_.diameter for s_ in self.spec.slots], np.float64) * local_scale(best["H"], xy)
+        pb = apply_h(best["H"], xy)
+        ambiguous = any(c["score"] >= best["score"] - 0.02 and
+                        float(np.mean(np.linalg.norm(apply_h(c["H"], xy) - pb, axis=1) / dd)) > 0.25
+                        for c in plausible[1:])
+        n = len(self.spec.slots)
+        out = RegResult(best["H"], best["name"], best["residual"], best["support"], int(round(best["support"] * n)),
+                        ambiguous, [{k: v for k, v in c.items() if k != "H"} for c in scored])
+        out.silhouette_iou = best["iou"]
+        return out
+
+    def _design_mask(self) -> np.ndarray:
+        if self.zmask is not None:
+            return (self.zmask > 0).astype(np.uint8)
+        if self.registrar_a is not None:
+            return self.registrar_a.design_mask
+        return np.ones((self.spec.canonical_size, self.spec.canonical_size), np.uint8)
 
     def _colour_score(self, img: np.ndarray):
         """Tie-breaker for symmetric layouts whose stones differ in colour (e.g. Navratna):

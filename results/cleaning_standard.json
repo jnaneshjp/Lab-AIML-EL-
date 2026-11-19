@@ -1,0 +1,285 @@
+{
+ "data_source": "synthetic",
+ "dataset": "standard",
+ "n_before": 2176,
+ "n_after": 2176,
+ "steps": [
+  {
+   "check": "1. Corrupt / unreadable files",
+   "rule": "drop",
+   "before": 2176,
+   "flagged": 0,
+   "dropped": 0,
+   "after": 2176,
+   "details": "0 images could not be decoded, 0 meta files could not be parsed"
+  },
+  {
+   "check": "2. Exact and near duplicates",
+   "rule": "drop exact; flag near (pHash Hamming <= 4)",
+   "before": 2176,
+   "flagged": 3529,
+   "dropped": 0,
+   "after": 2176,
+   "details": "0 exact duplicates; 3529 near-duplicate pairs (1343 same piece, 771 different pieces in the same split group, 1415 across split groups, of which 917 pair different designs = hash false alarms)"
+  },
+  {
+   "check": "3. Quality flags (blur, exposure, glare)",
+   "rule": "flag; drop only 'blank' outside test_corrupt",
+   "before": 2176,
+   "flagged": 523,
+   "dropped": 0,
+   "after": 2176,
+   "details": "blurry: 63, glare: 352, overexposed: 77, underexposed: 37, very_blurry: 53"
+  },
+  {
+   "check": "4. Label checks",
+   "rule": "drop images with a missing/invalid label file",
+   "before": 2176,
+   "flagged": 0,
+   "dropped": 0,
+   "after": 2176,
+   "details": "no label problems; orphan label files: 0"
+  },
+  {
+   "check": "5. Spec consistency",
+   "rule": "drop",
+   "before": 2176,
+   "flagged": 0,
+   "dropped": 0,
+   "after": 2176,
+   "details": "defect-free images must show exactly the spec's stone count; every slot must have a status"
+  },
+  {
+   "check": "6. Metadata completeness",
+   "rule": "drop",
+   "before": 2176,
+   "flagged": 0,
+   "dropped": 0,
+   "after": 2176,
+   "details": "required meta fields: image_id, split, design_id, piece_id, lighting, view_bin, slots, defects, gt_decision, data_source"
+  },
+  {
+   "check": "7. Leakage audit",
+   "rule": "drop leaking rows from the evaluation side",
+   "before": 2176,
+   "flagged": 0,
+   "dropped": 0,
+   "after": 2176,
+   "details": "no_piece_in_two_split_groups: 0; held_out_designs_not_in_train_val: 0; held_out_lighting_not_in_train_val: 0; unknown_split: 0"
+  },
+  {
+   "check": "8. Class balance",
+   "rule": "report only (class weights in training)",
+   "before": 2176,
+   "flagged": 0,
+   "dropped": 0,
+   "after": 2176,
+   "details": "slot statuses overall: {'ok': 22000, 'prong_defect': 159, 'missing': 500, 'misaligned': 157, 'tilted': 135, 'wrong_stone': 149}; rarest: tilted"
+  }
+ ],
+ "near_duplicates": {
+  "pairs_total": 3529,
+  "pairs_same_piece": 1343,
+  "pairs_cross_piece_same_group": 771,
+  "pairs_cross_split_group": 1415,
+  "pairs_cross_split_group_different_design": 917,
+  "examples_cross_split_group": [
+   "CLUS-01_P010_C01 ~ PAVE-01_P001_A01",
+   "CLUS-01_P010_C01 ~ CLUS-01_P035_C05",
+   "CLUS-01_P010_C03 ~ PAVE-01_P004_A01",
+   "CLUS-01_P010_C03 ~ PAVE-01_P004_C04",
+   "CLUS-01_P010_C03 ~ PAVE-01_P007_C02",
+   "CLUS-01_P010_C03 ~ PAVE-01_P011_C04",
+   "CLUS-01_P010_C03 ~ PAVE-01_P012_C01",
+   "CLUS-01_P010_C03 ~ PAVE-01_P012_C04",
+   "CLUS-01_P010_C03 ~ PAVE-01_P013_C03",
+   "CLUS-01_P010_C03 ~ PAVE-01_P013_C05"
+  ]
+ },
+ "balance": {
+  "images_per_split": {
+   "test": 257,
+   "test_corrupt": 270,
+   "test_unseen_design": 186,
+   "test_unseen_lighting": 77,
+   "train": 1140,
+   "val": 246
+  },
+  "boxes_per_class_per_split": {
+   "test": {
+    "n_stone": 2376,
+    "n_empty_setting": 44,
+    "n_prong_defect": 20,
+    "n_scratch": 31
+   },
+   "test_corrupt": {
+    "n_stone": 2763,
+    "n_empty_setting": 90,
+    "n_prong_defect": 27,
+    "n_scratch": 9
+   },
+   "test_unseen_design": {
+    "n_stone": 4184,
+    "n_empty_setting": 46,
+    "n_prong_defect": 26,
+    "n_scratch": 19
+   },
+   "test_unseen_lighting": {
+    "n_stone": 691,
+    "n_empty_setting": 16,
+    "n_prong_defect": 6,
+    "n_scratch": 11
+   },
+   "train": {
+    "n_stone": 10321,
+    "n_empty_setting": 255,
+    "n_prong_defect": 99,
+    "n_scratch": 163
+   },
+   "val": {
+    "n_stone": 2265,
+    "n_empty_setting": 49,
+    "n_prong_defect": 43,
+    "n_scratch": 25
+   }
+  },
+  "decision_per_split": {
+   "test": {
+    "PASS": 166,
+    "REJECT": 0,
+    "REWORK": 91
+   },
+   "test_corrupt": {
+    "PASS": 135,
+    "REJECT": 0,
+    "REWORK": 135
+   },
+   "test_unseen_design": {
+    "PASS": 113,
+    "REJECT": 0,
+    "REWORK": 73
+   },
+   "test_unseen_lighting": {
+    "PASS": 45,
+    "REJECT": 0,
+    "REWORK": 32
+   },
+   "train": {
+    "PASS": 679,
+    "REJECT": 4,
+    "REWORK": 457
+   },
+   "val": {
+    "PASS": 134,
+    "REJECT": 8,
+    "REWORK": 104
+   }
+  },
+  "slot_status_per_split": {
+   "test": {
+    "ok": 2315,
+    "prong_defect": 16,
+    "missing": 44,
+    "misaligned": 26,
+    "tilted": 11,
+    "wrong_stone": 8
+   },
+   "test_corrupt": {
+    "ok": 2691,
+    "wrong_stone": 27,
+    "prong_defect": 18,
+    "missing": 90,
+    "tilted": 18,
+    "misaligned": 9
+   },
+   "test_unseen_design": {
+    "ok": 4122,
+    "missing": 46,
+    "misaligned": 14,
+    "tilted": 20,
+    "prong_defect": 16,
+    "wrong_stone": 12
+   },
+   "test_unseen_lighting": {
+    "ok": 672,
+    "prong_defect": 4,
+    "missing": 16,
+    "misaligned": 8,
+    "tilted": 3,
+    "wrong_stone": 4
+   },
+   "train": {
+    "ok": 10018,
+    "missing": 255,
+    "misaligned": 69,
+    "prong_defect": 78,
+    "tilted": 65,
+    "wrong_stone": 91
+   },
+   "val": {
+    "ok": 2182,
+    "missing": 49,
+    "misaligned": 31,
+    "wrong_stone": 7,
+    "tilted": 18,
+    "prong_defect": 27
+   }
+  },
+  "defect_type_per_split": {
+   "test": {
+    "prong_defect": 20,
+    "missing_stone": 44,
+    "scratch": 31,
+    "misaligned_stone": 26,
+    "tilted_stone": 11,
+    "wrong_stone": 8,
+    "surface_anomaly": 26
+   },
+   "test_corrupt": {
+    "wrong_stone": 27,
+    "surface_anomaly": 45,
+    "prong_defect": 27,
+    "missing_stone": 90,
+    "tilted_stone": 18,
+    "scratch": 9,
+    "misaligned_stone": 9
+   },
+   "test_unseen_design": {
+    "missing_stone": 46,
+    "misaligned_stone": 14,
+    "tilted_stone": 20,
+    "scratch": 19,
+    "surface_anomaly": 9,
+    "prong_defect": 26,
+    "wrong_stone": 12
+   },
+   "test_unseen_lighting": {
+    "prong_defect": 6,
+    "missing_stone": 16,
+    "scratch": 11,
+    "misaligned_stone": 8,
+    "tilted_stone": 3,
+    "wrong_stone": 4,
+    "surface_anomaly": 9
+   },
+   "train": {
+    "missing_stone": 255,
+    "scratch": 172,
+    "misaligned_stone": 69,
+    "prong_defect": 99,
+    "tilted_stone": 65,
+    "surface_anomaly": 152,
+    "wrong_stone": 91
+   },
+   "val": {
+    "missing_stone": 49,
+    "scratch": 25,
+    "prong_defect": 43,
+    "misaligned_stone": 31,
+    "wrong_stone": 7,
+    "surface_anomaly": 24,
+    "tilted_stone": 18
+   }
+  }
+ }
+}

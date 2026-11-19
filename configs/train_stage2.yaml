@@ -1,0 +1,13 @@
+# Stage-2 stone-condition classifier (spec §6): classical models on stone features, a CNN on slot
+# crops, and their fusion. Features/crops come from `data features` (same code as inspection).
+seed: 20261017
+max_reg_err: 0.25          # training rows whose true slot error exceeds this x diameter are excluded
+cv_splits: 5               # GroupKFold by piece
+classical_models: [logreg, random_forest, hist_gb, svm_rbf]
+cnn: true
+cnn_cfg: {epochs: 6, batch: 64, lr: 0.001, samples_per_epoch: 6000, threads: 8, pretrained: true}
+
+modes:
+  quick:    {dataset: quick,    cv_splits: 3, cnn_cfg: {epochs: 1, samples_per_epoch: 512}}
+  standard: {dataset: standard}
+  full:     {dataset: standard, cnn_cfg: {epochs: 20, samples_per_epoch: 20000}}

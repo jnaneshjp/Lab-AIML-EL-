@@ -1,0 +1,22 @@
+{
+ "data_source": "synthetic",
+ "dataset": "quick",
+ "n_images": 306,
+ "n_rows": 6363,
+ "n_slot_rows": 3303,
+ "n_unassigned_rows": 3060,
+ "detector": [
+  "classical"
+ ],
+ "seconds": 28936.6,
+ "registration_ok_rate": 0.7483660130718954,
+ "gt_status_counts": {
+  "ok": 3185,
+  "missing": 83,
+  "misaligned": 12,
+  "tilted": 11,
+  "prong_defect": 7,
+  "wrong_stone": 5
+ },
+ "slot_accuracy_vs_gt": 0.3390856796851347
+}

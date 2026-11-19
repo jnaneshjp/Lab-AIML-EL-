@@ -1,0 +1,16 @@
+# YOLO detector training (spec §6). Same data, seed and epochs for YOLO26n and YOLO11n (E1).
+# --standard: measured ~1.0 s per image per epoch at 640 px on the i7-1360P CPU (~20 min per epoch on 1,140
+# images), so 4 epochs per model (DECISIONS D37); real times in results/train_detector_*.json.
+seed: 20261017
+models: [yolo26n, yolo11n]
+primary: yolo26n
+patience: 50
+close_mosaic: 2
+mosaic: 1.0
+cos_lr: false
+cache: false
+
+modes:
+  quick:    {dataset: quick,    epochs: 2,  imgsz: 320, batch: 8,  fraction: 0.5}
+  standard: {dataset: standard, epochs: 4,  imgsz: 640, batch: 8,  fraction: 1.0, close_mosaic: 1}
+  full:     {dataset: standard, epochs: 100, imgsz: 1024, batch: 16, fraction: 1.0, cos_lr: true}

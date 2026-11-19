@@ -312,7 +312,11 @@ def render_job(job: Job, cfg: dict, out_dir: Path, policy_raw: dict) -> dict:
         "gt_decision": decision, "gt_decision_reasons": reasons, "gt_quality_score": q,
         "gt_note": "Ground-truth decision = the inspection policy applied to the injected ground-truth defects.",
     }
-    meta_bytes = json.dumps(_r(meta), indent=1, sort_keys=True).encode("utf-8")
+    meta_r = _r(meta)
+    # The homography is stored at full precision: its perspective terms are ~1e-4, so rounding them to
+    # 4 decimals moved projected points by up to ~16 px (found while debugging registration in Phase 4).
+    meta_r["H_design_to_image"] = [[float(v) for v in row] for row in res.H.tolist()]
+    meta_bytes = json.dumps(meta_r, indent=1, sort_keys=True).encode("utf-8")
     h_meta = _write(out_dir / rel_meta, meta_bytes)
     n_lab = {c: sum(line.split()[0] == str(i) for line in yolo) for i, c in enumerate(DET_CLASSES)}
     return {

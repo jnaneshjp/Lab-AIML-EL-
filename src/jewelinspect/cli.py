@@ -36,6 +36,13 @@ FULL = typer.Option(False, "--full", help="Large run for a GPU / Colab.")
 
 
 def _init(log_name: str | None = None) -> None:
+    import sys
+
+    for stream in (sys.stdout, sys.stderr):  # Windows consoles default to cp1252, which cannot print Δ or ×
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
     cfg = load_config("default")
     log_file = get_paths().logs / f"{log_name}.log" if log_name else None
     setup_logging(cfg.get("log_level", "INFO"), log_file)
@@ -199,37 +206,112 @@ def data_registration(dataset: Path = typer.Option(..., help="Dataset folder (sy
 
 
 @data_app.command("clean")
-def data_clean(dataset: Path = typer.Option(..., help="Dataset folder.")) -> None:
+def data_clean(dataset: list[Path] = typer.Option(..., help="Dataset folder(s); repeat the option for several."),
+               workers: int = typer.Option(3, help="Worker processes."),
+               selftest: bool = typer.Option(True, help="Also run the fault-injection self-test.")) -> None:
     """Run the 8 cleansing checks and write reports/cleaning_report.md with before/after counts."""
-    _pending(4)
+    _init("data_clean")
+    from jewelinspect.data.clean import clean_dataset, fault_injection_selftest, write_cleaning_report
+
+    results = []
+    for ds in dataset:
+        res = clean_dataset(ds, workers=workers)
+        if selftest and not results:
+            res.selftest = fault_injection_selftest(ds, get_paths().processed / "_selftest")
+            typer.echo(f"fault-injection self-test: {res.selftest['n_caught']}/{res.selftest['n_injected']} caught, "
+                       f"false drops {len(res.selftest['false_drops'])}")
+        results.append(res)
+        typer.echo(f"{Path(ds).name}: {res.n_before} images -> {res.n_after} kept")
+        for st in res.steps:
+            typer.echo(f"  {st['check']:42s} before {st['before']:5d} flagged {st['flagged']:5d} "
+                       f"dropped {st['dropped']:4d} after {st['after']:5d}")
+    path = write_cleaning_report(results, get_paths().reports / "cleaning_report.md")
+    typer.echo(f"wrote {path}")
 
 
 @data_app.command("features")
-def data_features(dataset: Path = typer.Option(..., help="Dataset folder.")) -> None:
-    """Build stone_features.csv (one row per expected slot per image)."""
-    _pending(4)
+def data_features(dataset: Path = typer.Option(..., help="Dataset folder."),
+                  split: str | None = typer.Option(None, help="Comma-separated splits (default: all)."),
+                  detector: str = typer.Option("auto", help="auto | yolo | classical"),
+                  workers: int = typer.Option(3, help="Worker processes."),
+                  limit: int | None = typer.Option(None, help="Only the first N images.")) -> None:
+    """Build stone_features.csv (one row per expected slot per image, plus unassigned detections)."""
+    _init("data_features")
+    import json
+
+    from jewelinspect.features.build import build_features
+
+    splits = [s.strip() for s in split.split(",")] if split else None
+    out = build_features(dataset, splits=splits, detector=detector, workers=workers, limit=limit)
+    typer.echo(f"wrote {out}")
+    summ = get_paths().results / f"features_{Path(dataset).name}.json"
+    typer.echo(json.dumps(json.loads(summ.read_text(encoding="utf-8")), indent=1))
 
 
 # ---------------------------------------------------------------------------------------------
 @train_app.command("detector")
-def train_detector(quick: bool = QUICK, standard: bool = STANDARD, full: bool = FULL) -> None:
+def train_detector(quick: bool = QUICK, standard: bool = STANDARD, full: bool = FULL,
+                   model: str = typer.Option("all", help="yolo26n | yolo11n | all (the models in configs/train_detector.yaml)."),
+                   demo: bool = typer.Option(True, help="Copy the primary model's weights to models/demo/.")) -> None:
     """Train YOLO26n (and YOLO11n for comparison) on the synthetic training split."""
-    resolve_mode(quick, standard, full)
-    _pending(6)
+    mode = resolve_mode(quick, standard, full)
+    _init(f"train_detector_{mode}")
+    from jewelinspect.models.detector import register_detector, train_yolo
+
+    cfg = load_config("train_detector", mode)
+    models = cfg["models"] if model == "all" else [model]
+    for m in models:
+        s = train_yolo(m, mode)
+        vm = s["final_val_metrics"]
+        typer.echo(f"{m} {mode}: {s['epochs']} epochs, imgsz {s['imgsz']}, {s['train_seconds']:.0f} s | val "
+                   f"mAP50 {vm.get('metrics/mAP50(B)', float('nan')):.3f} mAP50-95 {vm.get('metrics/mAP50-95(B)', float('nan')):.3f}"
+                   f" | weights {s['weights']}")
+        if m == cfg["primary"]:
+            register_detector(s, demo=demo)
+            typer.echo(f"registered {m} as the default detector{' (+ demo copy)' if demo else ''}")
 
 
 @train_app.command("stone-clf")
 def train_stone_clf(quick: bool = QUICK, standard: bool = STANDARD, full: bool = FULL) -> None:
     """Train the stage-2 stone-condition classifiers (classical + CNN + fusion)."""
-    resolve_mode(quick, standard, full)
-    _pending(6)
+    mode = resolve_mode(quick, standard, full)
+    _init(f"train_stage2_{mode}")
+    from jewelinspect.models.stage2 import train_stage2
+
+    s = train_stage2(mode)
+    typer.echo(f"data source: {s['data_source']} | dataset {s['dataset']} | train rows {s['n_train_rows']} "
+               f"(excluded for bad registration: {s['n_train_excluded_bad_registration']}) | val rows {s['n_val_rows']}")
+    typer.echo(f"{'model':16s} {'CV macro-F1':>14s} {'val macro-F1':>13s} {'fit s':>8s} {'ms/slot':>8s}")
+    for k, v in s["classical"].items():
+        typer.echo(f"{k:16s} {v['cv_macro_f1_mean']:8.3f}±{v['cv_macro_f1_std']:.3f} {v['val']['macro_f1']:13.3f} "
+                   f"{v['fit_seconds']:8.1f} {v['predict_ms_per_slot']:8.4f}")
+    if "val" in s.get("cnn", {}):
+        c = s["cnn"]
+        typer.echo(f"{'cnn_mobilenetv3s':16s} {'-':>14s} {c['val']['macro_f1']:13.3f} {c['fit_seconds']:8.1f} "
+                   f"{c['predict_ms_per_slot']:8.4f}  (best epoch {c['best_epoch']}, T={c['temperature']:.2f})")
+    if "fusion" in s:
+        typer.echo(f"{'fusion':16s} {'-':>14s} {s['fusion']['val']['macro_f1']:13.3f}  "
+                   f"(weight on {s['best_classical']}: {s['fusion']['weight_classical']:.1f})")
+    typer.echo("top permutation importances: " + ", ".join(
+        f"{r['feature']} {r['importance_mean']:.3f}" for r in s["permutation_importance"][:6]))
 
 
 @train_app.command("anomaly")
 def train_anomaly(quick: bool = QUICK, standard: bool = STANDARD, full: bool = FULL) -> None:
-    """Fit PatchCore memory banks on defect-free training images."""
-    resolve_mode(quick, standard, full)
-    _pending(6)
+    """Fit PatchCore memory banks on defect-free training images (+ calibrate the SSIM baseline)."""
+    mode = resolve_mode(quick, standard, full)
+    _init(f"train_anomaly_{mode}")
+    from jewelinspect.models.patchcore import fit_patchcore
+
+    s = fit_patchcore(mode)
+    typer.echo(f"data source: {s['data_source']} | backbone {s['backbone']} | input {s['input_size']} px | "
+               f"{s['train_seconds']:.0f} s")
+    for d, v in s["per_design"].items():
+        typer.echo(f"  {d:9s} good train {v['n_train_good']:3d} | bank {v['bank_size']:6d} of {v['n_patches']:7d} patches"
+                   f" | thr image {v['thr_image']:.3f} pixel {v['thr_pixel']:.3f}")
+    if "shared" in s:
+        typer.echo(f"  shared    bank {s['shared']['bank_size']} (coreset of {s['shared']['from_union']} per-design patches)")
+    typer.echo(f"  SSIM baseline thresholds: image {s['ssim']['thr_image']:.3f} pixel {s['ssim']['thr_pixel']:.3f}")
 
 
 # ---------------------------------------------------------------------------------------------
@@ -325,8 +407,12 @@ def data_prelabel(design: str = typer.Option(..., help="Design id of the photogr
 
 @nb_app.command("run")
 def notebooks_run(only: str | None = typer.Option(None, help="Run only notebooks whose name contains this.")) -> None:
-    """Execute notebooks 01–04 top-to-bottom in place."""
-    _pending(4)
+    """Rebuild notebooks 01–05 and execute 01–04 top-to-bottom in place (05 runs on Colab)."""
+    _init("notebooks_run")
+    from jewelinspect.notebooks import run
+
+    for r in run([only] if only else None):
+        typer.echo(f"{r['notebook']:40s} {r['status']:28s} {r['seconds']:8.1f} s")
 
 
 def main() -> None:  # pragma: no cover - thin wrapper
