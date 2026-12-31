@@ -65,7 +65,7 @@ export function SlotViewer({ inspection }: { inspection: Inspection }) {
         <div role="group" aria-label="What to show" className="flex rounded-lg border border-control p-0.5">
           {[false, true].map((c) => (
             <button key={String(c)} type="button" aria-pressed={compare === c} disabled={c && !canCompare} onClick={() => setCompare(c)}
-              className="h-9 rounded-md px-3 text-sm font-medium disabled:opacity-50 aria-pressed:bg-gold aria-pressed:text-on-gold">
+              className="h-9 rounded-md px-3 text-sm font-medium disabled:opacity-50 aria-pressed:bg-accent aria-pressed:text-on-accent">
               {c ? "Compare with design" : "Slots"}
             </button>
           ))}
@@ -75,7 +75,7 @@ export function SlotViewer({ inspection }: { inspection: Inspection }) {
           return url && (
             <button key={key} type="button" aria-pressed={layers[key as Layer]}
               onClick={() => setLayers((l) => ({ ...l, [key]: !l[key as Layer] }))}
-              className="h-10 rounded-lg border border-control px-3 text-sm aria-pressed:border-gold aria-pressed:bg-gold/20 aria-pressed:text-gold">
+              className="h-10 rounded-lg border border-control px-3 text-sm aria-pressed:border-accent aria-pressed:bg-accent/20 aria-pressed:text-accent">
               {name}
             </button>
           );

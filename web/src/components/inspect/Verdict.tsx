@@ -39,7 +39,7 @@ export function VerdictHeader({ inspection, onAgain }: { inspection: Inspection;
     mutationFn: ({ path, body }: { path: string; body?: object }) => post<Inspection>(`/api/inspections/${r.inspection_id}/${path}`, body),
     onSuccess: (updated) => {
       client.setQueryData(["inspection", r.inspection_id], updated);
-      client.invalidateQueries({ queryKey: ["analytics"] }); // Home counts saved inspections
+      client.invalidateQueries({ queryKey: ["analytics"] }); // the dashboard counts saved inspections
       client.invalidateQueries({ queryKey: ["inspections"] });
     },
   });
@@ -137,7 +137,7 @@ export function DecideTwice({ inspection: { result: r } }: { inspection: Inspect
           </div>
         ))}
       </div>
-      <p className="mt-3 flex gap-2"><CircleHelp aria-hidden className="mt-0.5 size-5 shrink-0 text-gold" /> {text}</p>
+      <p className="mt-3 flex gap-2"><CircleHelp aria-hidden className="mt-0.5 size-5 shrink-0 text-accent" /> {text}</p>
     </Panel>
   );
 }
@@ -150,7 +150,7 @@ export function Actions({ inspection: { result: r } }: { inspection: Inspection 
         {r.actions.map((a) => (
           <li key={a}>
             <label className="flex cursor-pointer items-start gap-3 rounded-lg p-2 hover:bg-muted has-checked:text-muted-foreground has-checked:line-through">
-              <input type="checkbox" className="mt-1 size-4 shrink-0 accent-(--gold)" />
+              <input type="checkbox" className="mt-1 size-4 shrink-0 accent-(--accent)" />
               {/* the reason after the colon is already in "Why this decision" */}
               {a.startsWith("Send to a human inspector") ? "Send to a human inspector." : a}
             </label>

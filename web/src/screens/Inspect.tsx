@@ -14,7 +14,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CONCEPTS } from "@/concepts";
 import { get, useSamples } from "@/lib/api";
 import { runInspection, type Inspection, type Job, type Stage } from "@/lib/inspect";
-import { useSettings } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 
 const RESULT = CONCEPTS.length; // the step after the last stage
@@ -28,7 +27,6 @@ export function Inspect() {
   const id = params.get("id");
   const client = useQueryClient();
   const samples = useSamples().data;
-  const { setDesignId } = useSettings();
   const [job, setJob] = useState<Job | null>(null); // set while a run is going, or after it failed
   const [stages, setStages] = useState<Stage[]>([]);
   const [error, setError] = useState<Error | null>(null);
@@ -60,13 +58,12 @@ export function Inspect() {
       await shown;
       if (run_no.current !== mine) return;
       client.setQueryData(["inspection", result.result.inspection_id], result);
-      setDesignId(result.result.design_id);
       setParams({ id: result.result.inspection_id! });
       setJob(null);
     } catch (e) {
       if (run_no.current === mine) setError(e as Error);
     }
-  }, [client, setParams, setDesignId]);
+  }, [client, setParams]);
   useEffect(() => () => { run_no.current++; }, []);
 
   const again = useCallback(() => { run_no.current++; setJob(null); setError(null); setParams({}); }, [setParams]);
@@ -150,7 +147,7 @@ function Running({ stages, job }: { stages: Stage[]; job: Job }) {
       {picture ? <div className="mx-auto aspect-4/3 w-full overflow-hidden rounded-lg"><img src={picture} alt={c ? `What the stage "${c.step}" produced` : "Photo"} className={cn("size-full object-cover", zoomed && "scale-[2.2]")} /></div>
         : <Skeleton className="aspect-4/3" />}
       <div aria-live="polite" className="space-y-3">
-        <p className="text-gold">{c ? `Step ${stages.length} of ${CONCEPTS.length}` : "Starting"}</p>
+        <p className="text-accent">{c ? `Step ${stages.length} of ${CONCEPTS.length}` : "Starting"}</p>
         <h2 className="text-4xl leading-tight">{c?.idea ?? "Sending the photo to the pipeline"}</h2>
         <p className="text-xl text-muted-foreground">{c?.line ?? "The first picture appears in a moment."}</p>
         {slow && !stages.length && <p>The models are still loading. This happens once, after the app starts.</p>}

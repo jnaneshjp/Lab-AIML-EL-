@@ -13,7 +13,7 @@ export function Planned({ title, about, phase }: Props) {
       <EmptyState icon={<Hammer aria-hidden />} title={phase ? `This screen is built in phase ${phase}` : "Page not found"}>
         <p>{about}</p>
         <Button asChild>
-          <Link to="/"><ArrowLeft aria-hidden /> Back to Home</Link>
+          <Link to="/"><ArrowLeft aria-hidden /> Back to the opening page</Link>
         </Button>
       </EmptyState>
     </div>

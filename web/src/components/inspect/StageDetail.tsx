@@ -42,7 +42,7 @@ export function StageDetail({ index, inspection, onOpen }: { index: number; insp
 
       <div className="space-y-5 projector:space-y-3">
         <header className="space-y-2">
-          <p className="text-sm font-medium text-gold">Rubric: {c.rubric}</p>
+          <p className="text-sm font-medium text-accent">Rubric: {c.rubric}</p>
           <h2 className="text-4xl leading-tight">{c.idea}</h2>
           <p className="text-xl">{c.line}</p>
         </header>
@@ -50,7 +50,7 @@ export function StageDetail({ index, inspection, onOpen }: { index: number; insp
           <section><h3>How it works</h3><p className="mt-1 text-muted-foreground">{c.how}</p></section>
           <section><h3>Why we chose it</h3><p className="mt-1 text-muted-foreground">{c.why}</p></section>
         </div>
-        <section className="rounded-lg border-l-3 border-gold bg-gold/10 px-4 py-3">
+        <section className="rounded-lg border-l-3 border-accent bg-accent/10 px-4 py-3">
           <h3 className="mb-1 flex flex-wrap items-center justify-between gap-2">
             On this piece <SourceBadge sources={[inspection.result.data_source]} />
           </h3>
@@ -86,7 +86,7 @@ function EvidenceBars({ evidence }: { evidence: Evidence }) {
             <dd className="contents">
               {r.share == null ? <span /> : (
                 <span className="h-2.5 overflow-hidden rounded-r-sm bg-muted">
-                  <span className={cn("block h-full rounded-r-sm", r.used ? "bg-gold" : "bg-control")} style={{ width: `${r.share * 100}%` }} />
+                  <span className={cn("block h-full rounded-r-sm", r.used ? "bg-accent" : "bg-control")} style={{ width: `${r.share * 100}%` }} />
                 </span>
               )}
               <span className="text-right font-mono tabular-nums">{r.text}</span>

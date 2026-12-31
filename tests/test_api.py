@@ -356,6 +356,14 @@ def test_web_app_is_served_for_every_screen(client):
         assert client.get(outside).text == home.text
 
 
+def test_films_of_the_opening_page_are_served_in_parts(client):
+    """Browsers ask for a piece of a video at a time; without that the film cannot loop or be scrolled."""
+    for film in ("loop", "story"):
+        part = client.get(f"/film/{film}.webm", headers={"Range": "bytes=0-99"})
+        assert part.status_code == 206 and len(part.content) == 100
+        assert part.headers["content-type"] == "video/webm"
+
+
 def test_web_app_loads_nothing_from_the_internet():
     dist = get_paths().root / "web" / "dist"
     assert not re.search(r'(src|href)="(https?:)?//', (dist / "index.html").read_text(encoding="utf-8"))

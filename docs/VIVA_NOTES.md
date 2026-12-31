@@ -466,3 +466,18 @@ the explanation of each stage; `lib/explain.ts` turns findings into sentences.
 5. *Q: How can you compare the piece with the design although it was photographed at an angle?*
    A: Registration gives a homography. We use it to warp the photo into the frame of the design, so both show the same seat at
    the same place.
+
+## UI upgrade — the opening page
+
+**What.** `screens/Opening.tsx` and `components/opening/`: the film, the story that plays by scrolling, the seven AI ideas
+with the pictures of a live run, and what the system cannot do yet.
+
+**Likely examiner questions.**
+1. *Q: Is the film a result of your system?*
+   A: No. It is a 3D illustration we rendered with Blender from the measurements of our halo ring design. The inspection
+   pictures further down are real output of our pipeline on a synthetic photo.
+2. *Q: How does the film follow the scrolling?*
+   A: The scroll position is a number from 0 to 1. We set the video to that part of its length. Every frame is stored as a
+   complete picture, so the browser can jump to any of them quickly.
+3. *Q: Did you train on these films?*
+   A: No. The training images come from our own generator in `synth/`.

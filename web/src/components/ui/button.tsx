@@ -4,12 +4,12 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
 const styles = cva(
-  "inline-flex items-center justify-center gap-2 rounded-lg font-medium whitespace-nowrap transition duration-200 disabled:opacity-50 [&_svg]:size-5 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap transition duration-200 disabled:opacity-50 [&_svg]:size-5 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        primary: "bg-linear-to-b from-gold-top to-gold text-on-gold shadow-card hover:brightness-110", // at most one per screen
-        outline: "border border-control bg-card hover:bg-muted",
+        primary: "bg-foreground text-background hover:opacity-85", // at most one per screen
+        outline: "border border-control bg-background hover:bg-muted",
         quiet: "hover:bg-muted",
       },
       size: { md: "h-11 px-4", lg: "h-13 px-6 text-lg", icon: "size-11" },

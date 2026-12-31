@@ -1,9 +1,8 @@
 import { useEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router";
-import { Logo, SidebarNav } from "./Sidebar";
-import { TopBar } from "./TopBar";
+import { TopNav } from "./TopNav";
 
-/** The frame around every screen: sidebar, top bar and the screen itself. */
+/** The frame around every screen: the bar with the screens, and the screen itself. */
 export function AppShell() {
   const { pathname } = useLocation();
   const main = useRef<HTMLElement>(null);
@@ -18,22 +17,14 @@ export function AppShell() {
   }, [pathname]);
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] projector:lg:grid-cols-[13rem_minmax(0,1fr)]">
-      <a href="#main" className="sr-only z-50 rounded-lg bg-gold px-4 py-3 text-on-gold focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
+    <div className="min-h-dvh">
+      <a href="#main" className="sr-only z-50 rounded-full bg-accent px-4 py-3 text-on-accent focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
         Skip to content
       </a>
-      <aside className="dark sticky top-0 h-dvh overflow-y-auto border-r bg-background px-3 py-4 max-lg:hidden projector:py-2">
-        <div className="mb-6 px-2 projector:mb-2">
-          <Logo />
-        </div>
-        <SidebarNav />
-      </aside>
-      <div className="min-w-0">
-        <TopBar />
-        <main id="main" ref={main} tabIndex={-1} className="mx-auto max-w-7xl p-4 outline-none lg:p-8 projector:lg:p-5">
-          <Outlet />
-        </main>
-      </div>
+      <TopNav />
+      <main id="main" ref={main} tabIndex={-1} className="mx-auto max-w-[90rem] p-4 outline-none lg:p-8 projector:lg:p-5">
+        <Outlet />
+      </main>
     </div>
   );
 }

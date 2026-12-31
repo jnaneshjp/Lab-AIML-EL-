@@ -7,13 +7,14 @@ Streamlit app until then.
 **The story in one sentence:** a ring has a stone missing. The system finds it, says which seat it is, explains why, and
 admits when it is not sure.
 
-Before you start: `python -m jewelinspect serve`, wait half a minute while the models load, open Inspect, switch on
-Projector. Say once that all pictures are computer-made (synthetic). Read numbers from the screen, never from memory.
+Before you start: `python -m jewelinspect serve`, wait half a minute while the models load, open the first page. Projector
+mode is the screen icon in the bar of the working screens. Say once that all pictures are computer-made (synthetic) and that
+the film is a 3D illustration. Read numbers from the screen, never from memory.
 
 | # | Time | Screen and action | What to say | AIML idea | Rubric |
 |---|---|---|---|---|---|
-| 1 | 0:30 | **Home.** Point at the halo ring, then at the seven steps. | "A ring like this has 13 stones. Checking each one by eye is slow and people get tired. Our system compares every stone with the design, in seven steps." | Problem statement; a pipeline of several models instead of one | Introduction |
-| 2 | 1:30 | **Inspect**, press `1` (defect-free). It passes. Press `←` to walk back through the steps, or click them. | One sentence per step (table below). | Preprocessing, transfer learning, registration, one-class learning, classifier fusion | 1, 2 and 3 |
+| 1 | 0:40 | **Opening page.** Scroll slowly: the stones fly in, one seat stays empty, the ring of light finds it. Go on to the seven AI ideas. | "A ring like this has 13 stones. Checking each one by eye is slow and people get tired. Our system compares every stone with the design, in seven steps." | Problem statement; a pipeline of several models instead of one | Introduction |
+| 2 | 1:20 | **Inspect a ring**, press `1` (defect-free). It passes. Press `←` to walk back through the steps, or click them. | One sentence per step (table below). | Preprocessing, transfer learning, registration, one-class learning, classifier fusion | 1, 2 and 3 |
 | 3 | 0:40 | Press `2` (missing centre stone). Open **Compare with design** and drag the slider. | "Twelve of thirteen stones. It names the empty seat, C01. A missing centre stone is critical, so the piece goes to rework." | Object detection with a class for empty seats; severity rules | 4a |
 | 4 | 0:50 | Press `3` (missing accent stone). Point at H05, then at **Decide twice**. | "The detector sees a stone. The classifier says the seat is empty. If the doubt is real the answer is rework, if not it is pass. The answers differ, so the machine asks a person." | Two models disagreeing; decision-relevant uncertainty; human in the loop | 3 and 4a |
 | 5 | 0:30 | **Send to review**, open **Review queue**, press `O`, choose rework, write a note. *(screen: U4)* | "The person decides, and we keep both answers. The override rate shows how often the machine needs help." | Human in the loop, feedback data | 4b |

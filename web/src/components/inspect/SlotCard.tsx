@@ -48,7 +48,7 @@ export function SlotCard({ slot, design, aligned }: Props) {
           {probabilities.map(([name, p]) => (
             <div key={name} className="grid grid-cols-[6rem_1fr_2.5rem] items-center gap-2">
               <span>{label(name)}</span>
-              <span className="h-2 rounded-sm bg-muted"><span className="block h-full rounded-sm bg-gold" style={{ width: `${p * 100}%` }} /></span>
+              <span className="h-2 rounded-sm bg-muted"><span className="block h-full rounded-sm bg-accent" style={{ width: `${p * 100}%` }} /></span>
               <span className="text-right font-mono">{p.toFixed(2)}</span>
             </div>
           ))}

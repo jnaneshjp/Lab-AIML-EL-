@@ -488,6 +488,7 @@ WEB = get_paths().root / "web" / "dist"
 # Windows can have a wrong type for .js in its registry, and browsers refuse to run a script sent as plain text
 mimetypes.add_type("text/javascript", ".js")
 mimetypes.add_type("font/woff2", ".woff2")
+mimetypes.add_type("video/webm", ".webm")
 
 
 @app.get("/{path:path}", include_in_schema=False)

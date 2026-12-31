@@ -6,7 +6,7 @@ import { Card } from "./ui/card";
 /** Nothing to show yet: say why, and what to do about it. */
 export function EmptyState({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
   return (
-    <Card className="flex flex-col items-center gap-3 px-6 py-14 text-center [&>svg]:size-10 [&>svg]:text-gold">
+    <Card className="flex flex-col items-center gap-3 px-6 py-14 text-center [&>svg]:size-10 [&>svg]:text-accent">
       {icon}
       <h2 className="text-3xl">{title}</h2>
       <div className="max-w-prose space-y-4 text-muted-foreground">{children}</div>

@@ -24,7 +24,7 @@ export function StartPanel({ onRun }: { onRun: (job: Job) => void }) {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {samples.data?.map((s, i) => (
               <button key={s.id} type="button" onClick={() => onRun({ sampleId: s.id })}
-                className="group flex flex-col overflow-hidden rounded-lg border bg-card text-left transition-colors duration-200 hover:border-gold">
+                className="group flex flex-col overflow-hidden rounded-lg border bg-card text-left transition-colors duration-200 hover:border-accent">
                 <span className="block aspect-4/3 w-full overflow-hidden">
                   {/* enlarged, because the stones are a small part of the photo */}
                   <img src={s.image_url} alt="" className="size-full scale-[2.6] object-cover transition-transform duration-300 group-hover:scale-[2.9]" />
@@ -62,8 +62,8 @@ function OwnPhoto({ onPhoto }: { onPhoto: (file: File) => void }) {
         <div className="space-y-3">
           <button type="button" onClick={() => input.current?.click()} onDrop={drop} onDragLeave={() => setOver(false)}
             onDragOver={(e) => { e.preventDefault(); setOver(true); }}
-            className={cn("flex w-full flex-col items-center gap-2 rounded-lg border-2 border-dashed border-control px-4 py-8 text-center transition-colors hover:bg-muted", over && "border-gold bg-gold/10")}>
-            <ImageUp aria-hidden className="size-8 text-gold" />
+            className={cn("flex w-full flex-col items-center gap-2 rounded-lg border-2 border-dashed border-control px-4 py-8 text-center transition-colors hover:bg-muted", over && "border-accent bg-accent/10")}>
+            <ImageUp aria-hidden className="size-8 text-accent" />
             <span className="font-medium">Drop a photo here</span>
             <span className="text-sm text-muted-foreground">or click to choose a file</span>
           </button>
@@ -152,7 +152,7 @@ function ConfirmDesign({ file, url, onRun, onCancel }: { file: File; url: string
               {order.map((id) => {
                 const d = designs?.find((x) => x.design_id === id);
                 return (
-                  <label key={id} className="cursor-pointer overflow-hidden rounded-lg border has-checked:border-gold has-checked:ring-2 has-checked:ring-gold has-focus-visible:outline-3 has-focus-visible:outline-gold">
+                  <label key={id} className="cursor-pointer overflow-hidden rounded-lg border has-checked:border-accent has-checked:ring-2 has-checked:ring-accent has-focus-visible:outline-3 has-focus-visible:outline-accent">
                     <input type="radio" name="design" value={id} checked={chosen === id} onChange={() => setChosen(id)} className="sr-only" />
                     {d && <img src={d.golden_url} alt="" className="aspect-4/3 w-full object-cover" />}
                     <span className="block p-2 text-sm font-medium">{id}</span>
