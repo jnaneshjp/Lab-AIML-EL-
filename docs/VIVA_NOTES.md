@@ -424,3 +424,23 @@ inspector and keeps the last 20 runs in memory), `pictures.py` (overlay, heatmap
 6. *Q: Where do the numbers on the Research screen come from?*
    A: `/api/results` sends the files in `results/` unchanged, with file name and data source. An experiment without a file
    is listed as "not yet measured".
+
+---
+
+## UI upgrade U2 — the web app's shell
+
+**What.** `web/src/`: `main.tsx` (list of addresses and screens), `nav.ts` (sidebar), `index.css` (every colour and font),
+`components/` (sidebar, top bar, badges, cards, charts, empty and error states), `screens/` (one file per screen),
+`lib/api.ts` (all requests to the server).
+
+**Likely examiner questions.**
+1. *Q: How does the page know the shape of the data?*
+   A: FastAPI writes a schema, `openapi-typescript` turns it into types, and TypeScript refuses to build if a screen uses a
+   field that does not exist. A test fails when the committed schema is older than the API.
+2. *Q: How do the dark theme and projector mode work?*
+   A: Components use names such as `bg-card`, never a colour code. A class on the page changes what the names mean. All sizes
+   are relative to the root font size, so projector mode sets it to 125% and everything grows.
+3. *Q: What happens if the server stops or has no data?*
+   A: Each screen has four states: loading (grey blocks), empty (what to do next), error (a sentence and "Try again") and data.
+4. *Q: Can a colour-blind person use it?*
+   A: Yes. Each decision also has its own icon and word, and next to the bar the exact numbers are written out.

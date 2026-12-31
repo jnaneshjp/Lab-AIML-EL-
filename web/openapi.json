@@ -1,0 +1,4082 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "JewelInspect API",
+  "version": "0.1.0"
+ },
+ "paths": {
+  "/api/health": {
+   "get": {
+    "summary": "Health",
+    "operationId": "health_api_health_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Health"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/designs": {
+   "get": {
+    "summary": "Designs",
+    "operationId": "designs_api_designs_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/DesignSummary"
+         },
+         "type": "array",
+         "title": "Response Designs Api Designs Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/designs/{design_id}": {
+   "get": {
+    "summary": "Design",
+    "operationId": "design_api_designs__design_id__get",
+    "parameters": [
+     {
+      "name": "design_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Design Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DesignDetail"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/designs/{design_id}/golden.jpg": {
+   "get": {
+    "summary": "Golden",
+    "operationId": "golden_api_designs__design_id__golden_jpg_get",
+    "parameters": [
+     {
+      "name": "design_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Design Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/designs/suggest": {
+   "post": {
+    "summary": "Suggest",
+    "description": "Designs ranked by silhouette, closest first. The operator still confirms.",
+    "operationId": "suggest_api_designs_suggest_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_suggest_api_designs_suggest_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/DesignMatch"
+         },
+         "type": "array",
+         "title": "Response Suggest Api Designs Suggest Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/samples": {
+   "get": {
+    "summary": "Samples",
+    "operationId": "samples_api_samples_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/SampleCase"
+         },
+         "type": "array",
+         "title": "Response Samples Api Samples Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/samples/{sample_id}.png": {
+   "get": {
+    "summary": "Sample Image",
+    "operationId": "sample_image_api_samples__sample_id__png_get",
+    "parameters": [
+     {
+      "name": "sample_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Sample Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/inspect": {
+   "post": {
+    "summary": "Inspect",
+    "description": "Run one inspection. It is not stored until it is saved.",
+    "operationId": "inspect_api_inspect_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_inspect_api_inspect_post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Inspection"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/inspect/stream": {
+   "post": {
+    "summary": "Inspect Stream",
+    "description": "The same inspection, but each stage is reported when it finishes: ``stage`` events, then one ``result``.",
+    "operationId": "inspect_stream_api_inspect_stream_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_inspect_stream_api_inspect_stream_post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StageEvent"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/images/{inspection_id}/{name}": {
+   "get": {
+    "summary": "Image",
+    "operationId": "image_api_images__inspection_id___name__get",
+    "parameters": [
+     {
+      "name": "inspection_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Inspection Id"
+      }
+     },
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Name"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/inspections": {
+   "get": {
+    "summary": "Inspections",
+    "operationId": "inspections_api_inspections_get",
+    "parameters": [
+     {
+      "name": "design",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Design"
+      }
+     },
+     {
+      "name": "decision",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "PASS",
+          "REVIEW",
+          "REWORK",
+          "REJECT"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Decision"
+      }
+     },
+     {
+      "name": "source",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "synthetic",
+          "real",
+          "simulated-demo"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Source"
+      }
+     },
+     {
+      "name": "batch",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Batch"
+      }
+     },
+     {
+      "name": "piece",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Piece"
+      }
+     },
+     {
+      "name": "since",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Since"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 500,
+       "minimum": 1,
+       "default": 50,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/InspectionPage"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/inspections/{inspection_id}": {
+   "get": {
+    "summary": "Inspection",
+    "operationId": "inspection_api_inspections__inspection_id__get",
+    "parameters": [
+     {
+      "name": "inspection_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Inspection Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Inspection"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/inspections/{inspection_id}/save": {
+   "post": {
+    "summary": "Save",
+    "operationId": "save_api_inspections__inspection_id__save_post",
+    "parameters": [
+     {
+      "name": "inspection_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Inspection Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Inspection"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/inspections/{inspection_id}/send-to-review": {
+   "post": {
+    "summary": "Send To Review",
+    "description": "Saves the inspection if needed and puts it in the queue. The system's own decision is not changed.",
+    "operationId": "send_to_review_api_inspections__inspection_id__send_to_review_post",
+    "parameters": [
+     {
+      "name": "inspection_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Inspection Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SendToReviewIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Inspection"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/inspections/{inspection_id}/reinspect": {
+   "post": {
+    "summary": "Reinspect",
+    "description": "Inspect the reworked piece and compare. Both inspections are saved, linked by the parent id.",
+    "operationId": "reinspect_api_inspections__inspection_id__reinspect_post",
+    "parameters": [
+     {
+      "name": "inspection_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Inspection Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_reinspect_api_inspections__inspection_id__reinspect_post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Reinspection"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/review": {
+   "get": {
+    "summary": "Review Queue",
+    "operationId": "review_queue_api_review_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReviewQueue"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/review/{inspection_id}": {
+   "post": {
+    "summary": "Review",
+    "description": "Store the reviewer's final decision. Works for queue items and for overriding any saved inspection.",
+    "operationId": "review_api_review__inspection_id__post",
+    "parameters": [
+     {
+      "name": "inspection_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Inspection Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReviewIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReviewRecord"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/batch": {
+   "post": {
+    "summary": "Batch",
+    "description": "Inspect and save every photo: one ``piece`` event each, then ``done``. Unreadable files go to REVIEW.",
+    "operationId": "batch_api_batch_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_batch_api_batch_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BatchEvent"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/batches": {
+   "get": {
+    "summary": "Batches",
+    "operationId": "batches_api_batches_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/BatchRow"
+         },
+         "type": "array",
+         "title": "Response Batches Api Batches Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/batches/{batch_id}.csv": {
+   "get": {
+    "summary": "Batch Csv",
+    "operationId": "batch_csv_api_batches__batch_id__csv_get",
+    "parameters": [
+     {
+      "name": "batch_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Batch Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "text/plain": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/analytics": {
+   "get": {
+    "summary": "Analytics Route",
+    "operationId": "analytics_route_api_analytics_get",
+    "parameters": [
+     {
+      "name": "source",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "synthetic",
+          "real",
+          "simulated-demo"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Source"
+      }
+     },
+     {
+      "name": "design",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Design"
+      }
+     },
+     {
+      "name": "batch",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Batch"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Analytics"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/results": {
+   "get": {
+    "summary": "Results",
+    "operationId": "results_api_results_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Results"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/eda": {
+   "get": {
+    "summary": "Eda",
+    "operationId": "eda_api_eda_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Eda"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/eda/figures/{name}": {
+   "get": {
+    "summary": "Eda Figure",
+    "operationId": "eda_figure_api_eda_figures__name__get",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Name"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/sim/stream": {
+   "get": {
+    "summary": "Simulate",
+    "description": "Every piece is really rendered and really inspected: one ``piece`` event each, then ``done``.",
+    "operationId": "simulate_api_sim_stream_get",
+    "parameters": [
+     {
+      "name": "design",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "HALO-01",
+       "title": "Design"
+      }
+     },
+     {
+      "name": "pieces",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 200,
+       "minimum": 5,
+       "default": 40,
+       "title": "Pieces"
+      }
+     },
+     {
+      "name": "drift_slot",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "H01",
+       "title": "Drift Slot"
+      }
+     },
+     {
+      "name": "drift_after",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100,
+       "minimum": 5,
+       "default": 15,
+       "title": "Drift After"
+      }
+     },
+     {
+      "name": "drift_rate",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "number",
+       "maximum": 1,
+       "minimum": 0,
+       "default": 0.8,
+       "title": "Drift Rate"
+      }
+     },
+     {
+      "name": "kind",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "pattern": "^(missing|misaligned)$",
+       "default": "missing",
+       "title": "Kind"
+      }
+     },
+     {
+      "name": "defect_prob",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "number",
+       "maximum": 1,
+       "minimum": 0,
+       "default": 0.15,
+       "title": "Defect Prob"
+      }
+     },
+     {
+      "name": "subgroup",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 10,
+       "minimum": 2,
+       "default": 5,
+       "title": "Subgroup"
+      }
+     },
+     {
+      "name": "seed",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "default": 7,
+       "title": "Seed"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SimEvent"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/reports/batch/{batch_id}.pdf": {
+   "get": {
+    "summary": "Batch Pdf",
+    "operationId": "batch_pdf_api_reports_batch__batch_id__pdf_get",
+    "parameters": [
+     {
+      "name": "batch_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Batch Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/reports/{inspection_id}.pdf": {
+   "get": {
+    "summary": "Piece Pdf",
+    "operationId": "piece_pdf_api_reports__inspection_id__pdf_get",
+    "parameters": [
+     {
+      "name": "inspection_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Inspection Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "Analytics": {
+    "properties": {
+     "data_sources": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Data Sources"
+     },
+     "kpis": {
+      "$ref": "#/components/schemas/Kpis"
+     },
+     "decision_mix": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Decision Mix"
+     },
+     "pareto": {
+      "items": {
+       "$ref": "#/components/schemas/ParetoBar"
+      },
+      "type": "array",
+      "title": "Pareto"
+     },
+     "by_design": {
+      "items": {
+       "$ref": "#/components/schemas/DesignDefects"
+      },
+      "type": "array",
+      "title": "By Design"
+     },
+     "slot_rates": {
+      "items": {
+       "$ref": "#/components/schemas/SlotRate"
+      },
+      "type": "array",
+      "title": "Slot Rates"
+     },
+     "trend": {
+      "items": {
+       "$ref": "#/components/schemas/TrendDay"
+      },
+      "type": "array",
+      "title": "Trend"
+     },
+     "reviews": {
+      "$ref": "#/components/schemas/ReviewStats"
+     }
+    },
+    "type": "object",
+    "required": [
+     "data_sources",
+     "kpis",
+     "decision_mix",
+     "pareto",
+     "by_design",
+     "slot_rates",
+     "trend",
+     "reviews"
+    ],
+    "title": "Analytics"
+   },
+   "BatchEvent": {
+    "properties": {
+     "index": {
+      "type": "integer",
+      "title": "Index"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "file": {
+      "type": "string",
+      "title": "File"
+     },
+     "row": {
+      "$ref": "#/components/schemas/InspectionRow"
+     },
+     "thumbnail": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Thumbnail"
+     },
+     "problem": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Problem"
+     }
+    },
+    "type": "object",
+    "required": [
+     "index",
+     "total",
+     "file",
+     "row",
+     "thumbnail"
+    ],
+    "title": "BatchEvent"
+   },
+   "BatchRow": {
+    "properties": {
+     "batch_id": {
+      "type": "string",
+      "title": "Batch Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "design_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Design Id"
+     },
+     "created_at": {
+      "type": "string",
+      "title": "Created At"
+     },
+     "data_source": {
+      "type": "string",
+      "enum": [
+       "synthetic",
+       "real",
+       "simulated-demo"
+      ],
+      "title": "Data Source"
+     },
+     "inspections": {
+      "type": "integer",
+      "title": "Inspections"
+     }
+    },
+    "type": "object",
+    "required": [
+     "batch_id",
+     "name",
+     "design_id",
+     "created_at",
+     "data_source",
+     "inspections"
+    ],
+    "title": "BatchRow"
+   },
+   "Body_batch_api_batch_post": {
+    "properties": {
+     "files": {
+      "items": {
+       "type": "string",
+       "format": "binary",
+       "contentMediaType": "application/octet-stream"
+      },
+      "type": "array",
+      "title": "Files"
+     },
+     "design_id": {
+      "type": "string",
+      "title": "Design Id"
+     },
+     "batch_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Batch Id"
+     },
+     "data_source": {
+      "type": "string",
+      "enum": [
+       "synthetic",
+       "real",
+       "simulated-demo"
+      ],
+      "title": "Data Source",
+      "description": "Where the photo comes from; ignored for sample cases",
+      "default": "real"
+     }
+    },
+    "type": "object",
+    "required": [
+     "files",
+     "design_id"
+    ],
+    "title": "Body_batch_api_batch_post"
+   },
+   "Body_inspect_api_inspect_post": {
+    "properties": {
+     "file": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "binary",
+        "contentMediaType": "application/octet-stream"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "File",
+      "description": "Photo of the piece"
+     },
+     "sample_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sample Id",
+      "description": "Id from /api/samples, instead of a photo"
+     },
+     "design_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Design Id",
+      "description": "Needed for a photo; a sample case knows its design"
+     },
+     "data_source": {
+      "type": "string",
+      "enum": [
+       "synthetic",
+       "real",
+       "simulated-demo"
+      ],
+      "title": "Data Source",
+      "description": "Where the photo comes from; ignored for sample cases",
+      "default": "real"
+     }
+    },
+    "type": "object",
+    "title": "Body_inspect_api_inspect_post"
+   },
+   "Body_inspect_stream_api_inspect_stream_post": {
+    "properties": {
+     "file": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "binary",
+        "contentMediaType": "application/octet-stream"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "File",
+      "description": "Photo of the piece"
+     },
+     "sample_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sample Id",
+      "description": "Id from /api/samples, instead of a photo"
+     },
+     "design_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Design Id",
+      "description": "Needed for a photo; a sample case knows its design"
+     },
+     "data_source": {
+      "type": "string",
+      "enum": [
+       "synthetic",
+       "real",
+       "simulated-demo"
+      ],
+      "title": "Data Source",
+      "description": "Where the photo comes from; ignored for sample cases",
+      "default": "real"
+     }
+    },
+    "type": "object",
+    "title": "Body_inspect_stream_api_inspect_stream_post"
+   },
+   "Body_reinspect_api_inspections__inspection_id__reinspect_post": {
+    "properties": {
+     "file": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "binary",
+        "contentMediaType": "application/octet-stream"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "File",
+      "description": "Photo of the piece"
+     },
+     "sample_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sample Id",
+      "description": "Id from /api/samples, instead of a photo"
+     }
+    },
+    "type": "object",
+    "title": "Body_reinspect_api_inspections__inspection_id__reinspect_post"
+   },
+   "Body_suggest_api_designs_suggest_post": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "format": "binary",
+      "contentMediaType": "application/octet-stream",
+      "title": "File"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file"
+    ],
+    "title": "Body_suggest_api_designs_suggest_post"
+   },
+   "ChartLimits": {
+    "properties": {
+     "centre": {
+      "type": "number",
+      "title": "Centre"
+     },
+     "lower": {
+      "type": "number",
+      "title": "Lower"
+     },
+     "upper": {
+      "type": "number",
+      "title": "Upper"
+     }
+    },
+    "type": "object",
+    "required": [
+     "centre",
+     "lower",
+     "upper"
+    ],
+    "title": "ChartLimits"
+   },
+   "ChartPoint": {
+    "properties": {
+     "subgroup": {
+      "type": "integer",
+      "title": "Subgroup"
+     },
+     "end_piece": {
+      "type": "integer",
+      "title": "End Piece"
+     },
+     "p": {
+      "type": "number",
+      "title": "P"
+     },
+     "out_of_control": {
+      "type": "boolean",
+      "title": "Out Of Control"
+     }
+    },
+    "type": "object",
+    "required": [
+     "subgroup",
+     "end_piece",
+     "p",
+     "out_of_control"
+    ],
+    "title": "ChartPoint"
+   },
+   "Comparison": {
+    "properties": {
+     "resolved": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Resolved"
+     },
+     "remaining": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Remaining"
+     },
+     "new": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "New"
+     },
+     "before": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "Before"
+     },
+     "after": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "After"
+     }
+    },
+    "type": "object",
+    "required": [
+     "resolved",
+     "remaining",
+     "new",
+     "before",
+     "after"
+    ],
+    "title": "Comparison"
+   },
+   "Defect": {
+    "properties": {
+     "defect_id": {
+      "type": "string",
+      "title": "Defect Id"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "missing_stone",
+       "misaligned_stone",
+       "wrong_stone",
+       "tilted_stone",
+       "prong_defect",
+       "scratch",
+       "surface_anomaly"
+      ],
+      "title": "Type"
+     },
+     "slot_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Slot Id"
+     },
+     "zone_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Zone Id"
+     },
+     "role": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "centre",
+         "side",
+         "accent"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Role"
+     },
+     "bbox": {
+      "anyOf": [
+       {
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array",
+        "maxItems": 4,
+        "minItems": 4
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Bbox"
+     },
+     "mask_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mask Path"
+     },
+     "extent": {
+      "type": "number",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Extent",
+      "default": 1.0
+     },
+     "severity": {
+      "type": "number",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Severity",
+      "default": 0.0
+     },
+     "level": {
+      "type": "string",
+      "enum": [
+       "minor",
+       "major",
+       "critical"
+      ],
+      "title": "Level",
+      "default": "minor"
+     },
+     "confidence": {
+      "type": "number",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Confidence",
+      "default": 1.0
+     },
+     "source_module": {
+      "type": "string",
+      "title": "Source Module",
+      "default": "slot_verification"
+     },
+     "reworkable": {
+      "type": "boolean",
+      "title": "Reworkable",
+      "default": true
+     },
+     "uncertain": {
+      "type": "boolean",
+      "title": "Uncertain",
+      "default": false
+     },
+     "evidence": {
+      "type": "string",
+      "title": "Evidence",
+      "default": ""
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "defect_id",
+     "type"
+    ],
+    "title": "Defect",
+    "description": "One finding with its severity (Gap 5)."
+   },
+   "DesignDefects": {
+    "properties": {
+     "design_id": {
+      "type": "string",
+      "title": "Design Id"
+     },
+     "type": {
+      "type": "string",
+      "title": "Type"
+     },
+     "n": {
+      "type": "integer",
+      "title": "N"
+     }
+    },
+    "type": "object",
+    "required": [
+     "design_id",
+     "type",
+     "n"
+    ],
+    "title": "DesignDefects"
+   },
+   "DesignDetail": {
+    "properties": {
+     "spec": {
+      "$ref": "#/components/schemas/DesignSpec"
+     },
+     "golden_url": {
+      "type": "string",
+      "title": "Golden Url"
+     }
+    },
+    "type": "object",
+    "required": [
+     "spec",
+     "golden_url"
+    ],
+    "title": "DesignDetail"
+   },
+   "DesignMatch": {
+    "properties": {
+     "design_id": {
+      "type": "string",
+      "title": "Design Id"
+     },
+     "distance": {
+      "type": "number",
+      "title": "Distance"
+     }
+    },
+    "type": "object",
+    "required": [
+     "design_id",
+     "distance"
+    ],
+    "title": "DesignMatch"
+   },
+   "DesignSpec": {
+    "properties": {
+     "design_id": {
+      "type": "string",
+      "title": "Design Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "family": {
+      "type": "string",
+      "title": "Family"
+     },
+     "category": {
+      "type": "string",
+      "title": "Category",
+      "default": "ring"
+     },
+     "version": {
+      "type": "integer",
+      "minimum": 1.0,
+      "title": "Version",
+      "default": 1
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "synthetic-cad",
+       "golden-image",
+       "cad-import"
+      ],
+      "title": "Source",
+      "default": "synthetic-cad"
+     },
+     "canonical_size": {
+      "type": "integer",
+      "exclusiveMinimum": 0.0,
+      "title": "Canonical Size",
+      "default": 1024
+     },
+     "mm_per_px": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mm Per Px"
+     },
+     "symmetry_order": {
+      "type": "integer",
+      "minimum": 1.0,
+      "title": "Symmetry Order",
+      "default": 1
+     },
+     "metal": {
+      "type": "string",
+      "title": "Metal",
+      "default": "yellow_gold"
+     },
+     "golden_images": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Golden Images"
+     },
+     "zone_mask": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Zone Mask"
+     },
+     "slots": {
+      "items": {
+       "$ref": "#/components/schemas/Slot"
+      },
+      "type": "array",
+      "title": "Slots"
+     },
+     "zones": {
+      "items": {
+       "$ref": "#/components/schemas/Zone"
+      },
+      "type": "array",
+      "title": "Zones"
+     },
+     "held_out": {
+      "type": "boolean",
+      "title": "Held Out",
+      "default": false
+     },
+     "notes": {
+      "type": "string",
+      "title": "Notes",
+      "default": ""
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "design_id",
+     "name",
+     "family",
+     "slots",
+     "zones"
+    ],
+    "title": "DesignSpec",
+    "description": "The stored design specification: the inspection reference (Gap 3)."
+   },
+   "DesignSummary": {
+    "properties": {
+     "design_id": {
+      "type": "string",
+      "title": "Design Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "category": {
+      "type": "string",
+      "title": "Category"
+     },
+     "stones": {
+      "type": "integer",
+      "title": "Stones"
+     },
+     "held_out": {
+      "type": "boolean",
+      "title": "Held Out"
+     },
+     "source": {
+      "type": "string",
+      "title": "Source"
+     },
+     "golden_url": {
+      "type": "string",
+      "title": "Golden Url"
+     }
+    },
+    "type": "object",
+    "required": [
+     "design_id",
+     "name",
+     "category",
+     "stones",
+     "held_out",
+     "source",
+     "golden_url"
+    ],
+    "title": "DesignSummary"
+   },
+   "Detection": {
+    "properties": {
+     "cls": {
+      "type": "string",
+      "enum": [
+       "stone",
+       "empty_setting",
+       "prong_defect",
+       "scratch"
+      ],
+      "title": "Cls"
+     },
+     "bbox": {
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array",
+      "maxItems": 4,
+      "minItems": 4,
+      "title": "Bbox"
+     },
+     "conf": {
+      "type": "number",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Conf"
+     },
+     "source": {
+      "type": "string",
+      "title": "Source",
+      "default": "detector"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "cls",
+     "bbox",
+     "conf"
+    ],
+    "title": "Detection",
+    "description": "A raw box from a detector (YOLO, classical finder or SAHI) before slot assignment."
+   },
+   "Eda": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "title": "File"
+     },
+     "data_source": {
+      "type": "string",
+      "title": "Data Source"
+     },
+     "dataset": {
+      "type": "string",
+      "title": "Dataset"
+     },
+     "n_images": {
+      "type": "integer",
+      "title": "N Images"
+     },
+     "figures": {
+      "items": {
+       "$ref": "#/components/schemas/EdaFigure"
+      },
+      "type": "array",
+      "title": "Figures"
+     },
+     "tests": {
+      "items": {
+       "$ref": "#/components/schemas/EdaTest"
+      },
+      "type": "array",
+      "title": "Tests"
+     },
+     "decisions": {
+      "items": {
+       "$ref": "#/components/schemas/EdaDecision"
+      },
+      "type": "array",
+      "title": "Decisions"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file",
+     "data_source",
+     "dataset",
+     "n_images",
+     "figures",
+     "tests",
+     "decisions"
+    ],
+    "title": "Eda"
+   },
+   "EdaDecision": {
+    "properties": {
+     "insight": {
+      "type": "string",
+      "title": "Insight"
+     },
+     "decision": {
+      "type": "string",
+      "title": "Decision"
+     }
+    },
+    "type": "object",
+    "required": [
+     "insight",
+     "decision"
+    ],
+    "title": "EdaDecision"
+   },
+   "EdaFigure": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "section": {
+      "type": "string",
+      "title": "Section"
+     },
+     "insight": {
+      "type": "string",
+      "title": "Insight"
+     },
+     "image_url": {
+      "type": "string",
+      "title": "Image Url"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "section",
+     "insight",
+     "image_url"
+    ],
+    "title": "EdaFigure"
+   },
+   "EdaTest": {
+    "properties": {
+     "test": {
+      "type": "string",
+      "title": "Test"
+     },
+     "question": {
+      "type": "string",
+      "title": "Question"
+     },
+     "statistic": {
+      "type": "number",
+      "title": "Statistic"
+     },
+     "p_value": {
+      "type": "number",
+      "title": "P Value"
+     },
+     "conclusion": {
+      "type": "string",
+      "title": "Conclusion"
+     }
+    },
+    "type": "object",
+    "required": [
+     "test",
+     "question",
+     "statistic",
+     "p_value",
+     "conclusion"
+    ],
+    "title": "EdaTest"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "Health": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "ok",
+       "degraded"
+      ],
+      "title": "Status"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version"
+     },
+     "models": {
+      "$ref": "#/components/schemas/ModelStatus"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Warnings"
+     },
+     "designs": {
+      "type": "integer",
+      "title": "Designs"
+     },
+     "sample_cases": {
+      "type": "integer",
+      "title": "Sample Cases"
+     },
+     "data_sources": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Data Sources"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status",
+     "version",
+     "models",
+     "warnings",
+     "designs",
+     "sample_cases",
+     "data_sources"
+    ],
+    "title": "Health"
+   },
+   "Images": {
+    "properties": {
+     "photo": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Photo"
+     },
+     "overlay": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Overlay"
+     },
+     "heatmap": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Heatmap"
+     },
+     "anomaly_layer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Anomaly Layer"
+     },
+     "glare_layer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Glare Layer"
+     },
+     "aligned": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Aligned"
+     }
+    },
+    "type": "object",
+    "title": "Images",
+    "description": "URLs of the pictures that exist for this inspection. None = not available."
+   },
+   "Inspection": {
+    "properties": {
+     "result": {
+      "$ref": "#/components/schemas/InspectionResult"
+     },
+     "images": {
+      "$ref": "#/components/schemas/Images"
+     },
+     "stages": {
+      "items": {
+       "$ref": "#/components/schemas/Stage"
+      },
+      "type": "array",
+      "title": "Stages"
+     },
+     "saved": {
+      "type": "boolean",
+      "title": "Saved"
+     }
+    },
+    "type": "object",
+    "required": [
+     "result",
+     "images",
+     "saved"
+    ],
+    "title": "Inspection"
+   },
+   "InspectionPage": {
+    "properties": {
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/InspectionRow"
+      },
+      "type": "array",
+      "title": "Items"
+     }
+    },
+    "type": "object",
+    "required": [
+     "total",
+     "items"
+    ],
+    "title": "InspectionPage"
+   },
+   "InspectionResult": {
+    "properties": {
+     "inspection_id": {
+      "type": "string",
+      "title": "Inspection Id"
+     },
+     "timestamp": {
+      "type": "string",
+      "title": "Timestamp"
+     },
+     "design_id": {
+      "type": "string",
+      "title": "Design Id"
+     },
+     "design_version": {
+      "type": "integer",
+      "title": "Design Version"
+     },
+     "piece_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Piece Id"
+     },
+     "batch_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Batch Id"
+     },
+     "parent_inspection_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parent Inspection Id"
+     },
+     "data_source": {
+      "type": "string",
+      "enum": [
+       "synthetic",
+       "real",
+       "simulated-demo"
+      ],
+      "title": "Data Source"
+     },
+     "image_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Image Path"
+     },
+     "image_size": {
+      "anyOf": [
+       {
+        "prefixItems": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "integer"
+         }
+        ],
+        "type": "array",
+        "maxItems": 2,
+        "minItems": 2
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Image Size"
+     },
+     "overlay_paths": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "Overlay Paths"
+     },
+     "registration": {
+      "$ref": "#/components/schemas/Registration"
+     },
+     "quality_flags": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Quality Flags"
+     },
+     "quality_metrics": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "type": "object",
+      "title": "Quality Metrics"
+     },
+     "expected_count": {
+      "type": "integer",
+      "title": "Expected Count"
+     },
+     "found_count": {
+      "type": "integer",
+      "title": "Found Count"
+     },
+     "slots": {
+      "items": {
+       "$ref": "#/components/schemas/SlotVerdict"
+      },
+      "type": "array",
+      "title": "Slots"
+     },
+     "defects": {
+      "items": {
+       "$ref": "#/components/schemas/Defect"
+      },
+      "type": "array",
+      "title": "Defects"
+     },
+     "extra_detections": {
+      "items": {
+       "$ref": "#/components/schemas/Detection"
+      },
+      "type": "array",
+      "title": "Extra Detections"
+     },
+     "quality_score": {
+      "type": "number",
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Quality Score",
+      "default": 100.0
+     },
+     "decision": {
+      "type": "string",
+      "enum": [
+       "PASS",
+       "REVIEW",
+       "REWORK",
+       "REJECT"
+      ],
+      "title": "Decision"
+     },
+     "decision_reasons": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Decision Reasons"
+     },
+     "uncertainty": {
+      "$ref": "#/components/schemas/Uncertainty"
+     },
+     "actions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Actions"
+     },
+     "anomaly_score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Anomaly Score"
+     },
+     "latency_ms": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "type": "object",
+      "title": "Latency Ms"
+     },
+     "model_versions": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "Model Versions"
+     },
+     "config_hash": {
+      "type": "string",
+      "title": "Config Hash",
+      "default": ""
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "design_id",
+     "design_version",
+     "data_source",
+     "expected_count",
+     "found_count",
+     "decision"
+    ],
+    "title": "InspectionResult",
+    "description": "Everything one inspection produced; saved as JSON, in SQLite, and shown in GUI/PDF."
+   },
+   "InspectionRow": {
+    "properties": {
+     "inspection_id": {
+      "type": "string",
+      "title": "Inspection Id"
+     },
+     "timestamp": {
+      "type": "string",
+      "title": "Timestamp"
+     },
+     "design_id": {
+      "type": "string",
+      "title": "Design Id"
+     },
+     "design_version": {
+      "type": "integer",
+      "title": "Design Version"
+     },
+     "piece_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Piece Id"
+     },
+     "batch_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Batch Id"
+     },
+     "parent_inspection_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parent Inspection Id"
+     },
+     "data_source": {
+      "type": "string",
+      "enum": [
+       "synthetic",
+       "real",
+       "simulated-demo"
+      ],
+      "title": "Data Source"
+     },
+     "decision": {
+      "type": "string",
+      "enum": [
+       "PASS",
+       "REVIEW",
+       "REWORK",
+       "REJECT"
+      ],
+      "title": "Decision"
+     },
+     "quality_score": {
+      "type": "number",
+      "title": "Quality Score"
+     },
+     "expected_count": {
+      "type": "integer",
+      "title": "Expected Count"
+     },
+     "found_count": {
+      "type": "integer",
+      "title": "Found Count"
+     }
+    },
+    "type": "object",
+    "required": [
+     "inspection_id",
+     "timestamp",
+     "design_id",
+     "design_version",
+     "piece_id",
+     "batch_id",
+     "parent_inspection_id",
+     "data_source",
+     "decision",
+     "quality_score",
+     "expected_count",
+     "found_count"
+    ],
+    "title": "InspectionRow"
+   },
+   "Kpis": {
+    "properties": {
+     "inspections": {
+      "type": "integer",
+      "title": "Inspections"
+     },
+     "first_pass_yield": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "First Pass Yield"
+     },
+     "review_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Review Rate"
+     },
+     "top_defect": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Top Defect"
+     }
+    },
+    "type": "object",
+    "required": [
+     "inspections",
+     "first_pass_yield",
+     "review_rate",
+     "top_defect"
+    ],
+    "title": "Kpis"
+   },
+   "MissingResult": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "title": "File"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status",
+      "default": "not yet measured"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file",
+     "title"
+    ],
+    "title": "MissingResult"
+   },
+   "ModelStatus": {
+    "properties": {
+     "detector": {
+      "type": "boolean",
+      "title": "Detector"
+     },
+     "stage2": {
+      "type": "boolean",
+      "title": "Stage2"
+     },
+     "anomaly": {
+      "type": "boolean",
+      "title": "Anomaly"
+     },
+     "anomaly_backbone": {
+      "type": "boolean",
+      "title": "Anomaly Backbone"
+     }
+    },
+    "type": "object",
+    "required": [
+     "detector",
+     "stage2",
+     "anomaly",
+     "anomaly_backbone"
+    ],
+    "title": "ModelStatus"
+   },
+   "ParetoBar": {
+    "properties": {
+     "type": {
+      "type": "string",
+      "title": "Type"
+     },
+     "n": {
+      "type": "integer",
+      "title": "N"
+     },
+     "cumulative_share": {
+      "type": "number",
+      "title": "Cumulative Share"
+     }
+    },
+    "type": "object",
+    "required": [
+     "type",
+     "n",
+     "cumulative_share"
+    ],
+    "title": "ParetoBar"
+   },
+   "Registration": {
+    "properties": {
+     "method": {
+      "type": "string",
+      "title": "Method",
+      "default": "none"
+     },
+     "residual_norm": {
+      "type": "number",
+      "title": "Residual Norm"
+     },
+     "inlier_ratio": {
+      "type": "number",
+      "title": "Inlier Ratio",
+      "default": 0.0
+     },
+     "ok": {
+      "type": "boolean",
+      "title": "Ok",
+      "default": false
+     },
+     "ambiguous": {
+      "type": "boolean",
+      "title": "Ambiguous",
+      "default": false
+     },
+     "n_matched": {
+      "type": "integer",
+      "title": "N Matched",
+      "default": 0
+     },
+     "silhouette_iou": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Silhouette Iou"
+     },
+     "H": {
+      "anyOf": [
+       {
+        "items": {
+         "items": {
+          "type": "number"
+         },
+         "type": "array"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "H"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "Registration",
+    "description": "How the image was aligned to the design frame, and how much we trust it."
+   },
+   "Reinspection": {
+    "properties": {
+     "before": {
+      "$ref": "#/components/schemas/InspectionResult"
+     },
+     "after": {
+      "$ref": "#/components/schemas/Inspection"
+     },
+     "comparison": {
+      "$ref": "#/components/schemas/Comparison"
+     }
+    },
+    "type": "object",
+    "required": [
+     "before",
+     "after",
+     "comparison"
+    ],
+    "title": "Reinspection"
+   },
+   "ResultFile": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "title": "File"
+     },
+     "data_source": {
+      "type": "string",
+      "title": "Data Source"
+     },
+     "data": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Data"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file",
+     "data_source",
+     "data"
+    ],
+    "title": "ResultFile"
+   },
+   "Results": {
+    "properties": {
+     "files": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/ResultFile"
+      },
+      "type": "object",
+      "title": "Files"
+     },
+     "missing": {
+      "items": {
+       "$ref": "#/components/schemas/MissingResult"
+      },
+      "type": "array",
+      "title": "Missing"
+     }
+    },
+    "type": "object",
+    "required": [
+     "files",
+     "missing"
+    ],
+    "title": "Results"
+   },
+   "ReviewIn": {
+    "properties": {
+     "reviewer": {
+      "type": "string",
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Reviewer"
+     },
+     "final_decision": {
+      "type": "string",
+      "enum": [
+       "PASS",
+       "REWORK",
+       "REJECT"
+      ],
+      "title": "Final Decision"
+     },
+     "note": {
+      "type": "string",
+      "maxLength": 2000,
+      "title": "Note",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "required": [
+     "reviewer",
+     "final_decision"
+    ],
+    "title": "ReviewIn"
+   },
+   "ReviewItem": {
+    "properties": {
+     "inspection_id": {
+      "type": "string",
+      "title": "Inspection Id"
+     },
+     "timestamp": {
+      "type": "string",
+      "title": "Timestamp"
+     },
+     "design_id": {
+      "type": "string",
+      "title": "Design Id"
+     },
+     "piece_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Piece Id"
+     },
+     "batch_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Batch Id"
+     },
+     "data_source": {
+      "type": "string",
+      "enum": [
+       "synthetic",
+       "real",
+       "simulated-demo"
+      ],
+      "title": "Data Source"
+     },
+     "decision": {
+      "type": "string",
+      "enum": [
+       "PASS",
+       "REVIEW",
+       "REWORK",
+       "REJECT"
+      ],
+      "title": "Decision"
+     },
+     "quality_score": {
+      "type": "number",
+      "title": "Quality Score"
+     },
+     "why": {
+      "type": "string",
+      "title": "Why"
+     }
+    },
+    "type": "object",
+    "required": [
+     "inspection_id",
+     "timestamp",
+     "design_id",
+     "piece_id",
+     "batch_id",
+     "data_source",
+     "decision",
+     "quality_score",
+     "why"
+    ],
+    "title": "ReviewItem"
+   },
+   "ReviewQueue": {
+    "properties": {
+     "pending": {
+      "items": {
+       "$ref": "#/components/schemas/ReviewItem"
+      },
+      "type": "array",
+      "title": "Pending"
+     },
+     "stats": {
+      "$ref": "#/components/schemas/ReviewStats"
+     }
+    },
+    "type": "object",
+    "required": [
+     "pending",
+     "stats"
+    ],
+    "title": "ReviewQueue"
+   },
+   "ReviewRecord": {
+    "properties": {
+     "review_id": {
+      "type": "string",
+      "title": "Review Id"
+     },
+     "inspection_id": {
+      "type": "string",
+      "title": "Inspection Id"
+     },
+     "reviewer": {
+      "type": "string",
+      "title": "Reviewer"
+     },
+     "original_decision": {
+      "type": "string",
+      "enum": [
+       "PASS",
+       "REVIEW",
+       "REWORK",
+       "REJECT"
+      ],
+      "title": "Original Decision"
+     },
+     "final_decision": {
+      "type": "string",
+      "enum": [
+       "PASS",
+       "REWORK",
+       "REJECT"
+      ],
+      "title": "Final Decision"
+     },
+     "note": {
+      "type": "string",
+      "title": "Note",
+      "default": ""
+     },
+     "timestamp": {
+      "type": "string",
+      "title": "Timestamp"
+     },
+     "data_source": {
+      "type": "string",
+      "enum": [
+       "synthetic",
+       "real",
+       "simulated-demo"
+      ],
+      "title": "Data Source",
+      "default": "real"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "inspection_id",
+     "reviewer",
+     "original_decision",
+     "final_decision"
+    ],
+    "title": "ReviewRecord",
+    "description": "A human reviewer's final call on an inspection (human-in-the-loop, O5/S4)."
+   },
+   "ReviewStats": {
+    "properties": {
+     "n_reviews": {
+      "type": "integer",
+      "title": "N Reviews",
+      "default": 0
+     },
+     "n_from_review_queue": {
+      "type": "integer",
+      "title": "N From Review Queue",
+      "default": 0
+     },
+     "n_overrides_of_auto_decisions": {
+      "type": "integer",
+      "title": "N Overrides Of Auto Decisions",
+      "default": 0
+     },
+     "override_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Override Rate"
+     },
+     "final_mix_of_reviewed": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Final Mix Of Reviewed"
+     },
+     "data_sources": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Data Sources"
+     }
+    },
+    "type": "object",
+    "title": "ReviewStats"
+   },
+   "SampleCase": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "design_id": {
+      "type": "string",
+      "title": "Design Id"
+     },
+     "image_url": {
+      "type": "string",
+      "title": "Image Url"
+     },
+     "data_source": {
+      "type": "string",
+      "enum": [
+       "synthetic",
+       "real",
+       "simulated-demo"
+      ],
+      "title": "Data Source"
+     },
+     "built_in_defects": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Built In Defects"
+     },
+     "policy_decision": {
+      "type": "string",
+      "enum": [
+       "PASS",
+       "REVIEW",
+       "REWORK",
+       "REJECT"
+      ],
+      "title": "Policy Decision"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "title",
+     "design_id",
+     "image_url",
+     "data_source",
+     "built_in_defects",
+     "policy_decision"
+    ],
+    "title": "SampleCase"
+   },
+   "SendToReviewIn": {
+    "properties": {
+     "reason": {
+      "type": "string",
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Reason",
+      "default": "sent by the operator"
+     }
+    },
+    "type": "object",
+    "title": "SendToReviewIn"
+   },
+   "SimEvent": {
+    "properties": {
+     "label": {
+      "type": "string",
+      "const": "SIMULATION",
+      "title": "Label",
+      "default": "SIMULATION"
+     },
+     "data_source": {
+      "type": "string",
+      "enum": [
+       "synthetic",
+       "real",
+       "simulated-demo"
+      ],
+      "title": "Data Source",
+      "default": "simulated-demo"
+     },
+     "piece": {
+      "type": "integer",
+      "title": "Piece"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "decision": {
+      "type": "string",
+      "enum": [
+       "PASS",
+       "REVIEW",
+       "REWORK",
+       "REJECT"
+      ],
+      "title": "Decision"
+     },
+     "built_in_decision": {
+      "type": "string",
+      "enum": [
+       "PASS",
+       "REVIEW",
+       "REWORK",
+       "REJECT"
+      ],
+      "title": "Built In Decision"
+     },
+     "drift_injected": {
+      "type": "boolean",
+      "title": "Drift Injected"
+     },
+     "quality_score": {
+      "type": "number",
+      "title": "Quality Score"
+     },
+     "thumbnail": {
+      "type": "string",
+      "title": "Thumbnail"
+     },
+     "points": {
+      "items": {
+       "$ref": "#/components/schemas/ChartPoint"
+      },
+      "type": "array",
+      "title": "Points"
+     },
+     "limits": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ChartLimits"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "alerts": {
+      "items": {
+       "$ref": "#/components/schemas/SlotAlert"
+      },
+      "type": "array",
+      "title": "Alerts"
+     }
+    },
+    "type": "object",
+    "required": [
+     "piece",
+     "total",
+     "decision",
+     "built_in_decision",
+     "drift_injected",
+     "quality_score",
+     "thumbnail",
+     "points",
+     "limits",
+     "alerts"
+    ],
+    "title": "SimEvent"
+   },
+   "Slot": {
+    "properties": {
+     "slot_id": {
+      "type": "string",
+      "title": "Slot Id"
+     },
+     "role": {
+      "type": "string",
+      "enum": [
+       "centre",
+       "side",
+       "accent"
+      ],
+      "title": "Role"
+     },
+     "shape": {
+      "type": "string",
+      "enum": [
+       "round",
+       "oval",
+       "marquise",
+       "pear",
+       "princess",
+       "cabochon"
+      ],
+      "title": "Shape",
+      "default": "round"
+     },
+     "x": {
+      "type": "number",
+      "title": "X"
+     },
+     "y": {
+      "type": "number",
+      "title": "Y"
+     },
+     "diameter": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "Diameter"
+     },
+     "aspect": {
+      "type": "number",
+      "maximum": 1.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Aspect",
+      "default": 1.0
+     },
+     "angle": {
+      "type": "number",
+      "title": "Angle",
+      "default": 0.0
+     },
+     "colour": {
+      "type": "string",
+      "title": "Colour",
+      "default": "#F2F4F8"
+     },
+     "colour_name": {
+      "type": "string",
+      "title": "Colour Name",
+      "default": "white"
+     },
+     "prong_count": {
+      "type": "integer",
+      "maximum": 8.0,
+      "minimum": 0.0,
+      "title": "Prong Count",
+      "default": 4
+     },
+     "tol_offset": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "Tol Offset"
+     },
+     "tol_size": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "Tol Size"
+     },
+     "zone_id": {
+      "type": "string",
+      "title": "Zone Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "slot_id",
+     "role",
+     "x",
+     "y",
+     "diameter",
+     "tol_offset",
+     "tol_size",
+     "zone_id"
+    ],
+    "title": "Slot",
+    "description": "One place in the design where a stone must sit."
+   },
+   "SlotAlert": {
+    "properties": {
+     "slot_id": {
+      "type": "string",
+      "title": "Slot Id"
+     },
+     "recent_defects": {
+      "type": "integer",
+      "title": "Recent Defects"
+     },
+     "window": {
+      "type": "integer",
+      "title": "Window"
+     },
+     "baseline_rate": {
+      "type": "number",
+      "title": "Baseline Rate"
+     },
+     "p_value": {
+      "type": "number",
+      "title": "P Value"
+     }
+    },
+    "type": "object",
+    "required": [
+     "slot_id",
+     "recent_defects",
+     "window",
+     "baseline_rate",
+     "p_value"
+    ],
+    "title": "SlotAlert"
+   },
+   "SlotRate": {
+    "properties": {
+     "design_id": {
+      "type": "string",
+      "title": "Design Id"
+     },
+     "slot_id": {
+      "type": "string",
+      "title": "Slot Id"
+     },
+     "role": {
+      "type": "string",
+      "title": "Role"
+     },
+     "not_ok_rate": {
+      "type": "number",
+      "title": "Not Ok Rate"
+     },
+     "n": {
+      "type": "integer",
+      "title": "N"
+     }
+    },
+    "type": "object",
+    "required": [
+     "design_id",
+     "slot_id",
+     "role",
+     "not_ok_rate",
+     "n"
+    ],
+    "title": "SlotRate"
+   },
+   "SlotVerdict": {
+    "properties": {
+     "slot_id": {
+      "type": "string",
+      "title": "Slot Id"
+     },
+     "role": {
+      "type": "string",
+      "enum": [
+       "centre",
+       "side",
+       "accent"
+      ],
+      "title": "Role"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "ok",
+       "missing",
+       "misaligned",
+       "tilted",
+       "wrong_stone",
+       "prong_defect",
+       "unverified"
+      ],
+      "title": "Status"
+     },
+     "expected_xy": {
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array",
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "Expected Xy"
+     },
+     "expected_diameter": {
+      "type": "number",
+      "title": "Expected Diameter"
+     },
+     "observed": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/StoneObservation"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "offset_norm": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Offset Norm"
+     },
+     "diam_ratio": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Diam Ratio"
+     },
+     "delta_e": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Delta E"
+     },
+     "confidences": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "type": "object",
+      "title": "Confidences"
+     },
+     "stage2_probs": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "type": "object",
+      "title": "Stage2 Probs"
+     },
+     "features": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "type": "object",
+      "title": "Features"
+     },
+     "uncertain": {
+      "type": "boolean",
+      "title": "Uncertain",
+      "default": false
+     },
+     "uncertain_alt_status": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "ok",
+         "missing",
+         "misaligned",
+         "tilted",
+         "wrong_stone",
+         "prong_defect",
+         "unverified"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Uncertain Alt Status"
+     },
+     "reasons": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Reasons"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "slot_id",
+     "role",
+     "status",
+     "expected_xy",
+     "expected_diameter"
+    ],
+    "title": "SlotVerdict",
+    "description": "The system's conclusion about one spec slot."
+   },
+   "Stage": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "enum": [
+       "quality",
+       "preprocess",
+       "detect",
+       "register",
+       "anomaly",
+       "verify",
+       "decide"
+      ],
+      "title": "Name"
+     },
+     "ms": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ms"
+     },
+     "image_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Image Url"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "ms"
+    ],
+    "title": "Stage"
+   },
+   "StageEvent": {
+    "properties": {
+     "stage": {
+      "$ref": "#/components/schemas/Stage"
+     }
+    },
+    "type": "object",
+    "required": [
+     "stage"
+    ],
+    "title": "StageEvent"
+   },
+   "StoneObservation": {
+    "properties": {
+     "slot_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Slot Id"
+     },
+     "cls": {
+      "type": "string",
+      "enum": [
+       "stone",
+       "empty_setting"
+      ],
+      "title": "Cls",
+      "default": "stone"
+     },
+     "bbox": {
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array",
+      "maxItems": 4,
+      "minItems": 4,
+      "title": "Bbox"
+     },
+     "centre": {
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array",
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "Centre"
+     },
+     "diameter": {
+      "type": "number",
+      "title": "Diameter"
+     },
+     "confidence": {
+      "type": "number",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Confidence"
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "detector",
+       "classical",
+       "projected",
+       "gt"
+      ],
+      "title": "Source",
+      "default": "detector"
+     },
+     "features": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "type": "object",
+      "title": "Features"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "bbox",
+     "centre",
+     "diameter",
+     "confidence"
+    ],
+    "title": "StoneObservation",
+    "description": "A stone or empty seat observed in the image, optionally assigned to a slot."
+   },
+   "TrendDay": {
+    "properties": {
+     "day": {
+      "type": "string",
+      "title": "Day"
+     },
+     "n": {
+      "type": "integer",
+      "title": "N"
+     },
+     "pass_rate": {
+      "type": "number",
+      "title": "Pass Rate"
+     },
+     "decisions": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Decisions"
+     }
+    },
+    "type": "object",
+    "required": [
+     "day",
+     "n",
+     "pass_rate",
+     "decisions"
+    ],
+    "title": "TrendDay"
+   },
+   "Uncertainty": {
+    "properties": {
+     "triggers": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Triggers"
+     },
+     "notes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Notes"
+     },
+     "decision_if_defect": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "PASS",
+         "REVIEW",
+         "REWORK",
+         "REJECT"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decision If Defect"
+     },
+     "decision_if_not_defect": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "PASS",
+         "REVIEW",
+         "REWORK",
+         "REJECT"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decision If Not Defect"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "Uncertainty"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   },
+   "Zone": {
+    "properties": {
+     "zone_id": {
+      "type": "string",
+      "title": "Zone Id"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "centre_setting",
+       "setting",
+       "metal_front",
+       "metal_edge"
+      ],
+      "title": "Kind"
+     },
+     "label_value": {
+      "type": "integer",
+      "maximum": 255.0,
+      "minimum": 1.0,
+      "title": "Label Value"
+     },
+     "polygon": {
+      "anyOf": [
+       {
+        "items": {
+         "prefixItems": [
+          {
+           "type": "number"
+          },
+          {
+           "type": "number"
+          }
+         ],
+         "type": "array",
+         "maxItems": 2,
+         "minItems": 2
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Polygon"
+     },
+     "mask_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mask Path"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "zone_id",
+     "kind",
+     "label_value"
+    ],
+    "title": "Zone",
+    "description": "A region of the piece with its own severity weight (setting vs visible metal etc.)."
+   }
+  }
+ }
+}

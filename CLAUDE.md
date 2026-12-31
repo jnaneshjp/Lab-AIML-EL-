@@ -70,6 +70,8 @@ Start of a session: read PROGRESS.md, `git log --oneline -20`, run `python -m py
 | GUI demo data | `python -m jewelinspect demo seed` · `demo reset` · `demo export` (copy models to models/demo/) |
 | Fresh-clone test | `python tools/fresh_clone_test.py --python "py -3.12" --workdir <temp>` |
 | Web app + API | `python -m jewelinspect serve` (`--no-browser`, `--port`) |
+| Build the web app | in `web/`: `npm ci`, then `npm run build` (commit `web/dist`) · `npm run lint` · `npm run dev` |
+| After an API change | `python tools/export_openapi.py`, then in `web/`: `npm run types` and `npm run build` |
 | Sample gallery | `python -m jewelinspect demo cases` (renders `data/demo_cases/` again) |
 | GUI (Streamlit, fallback) | `streamlit run app/Home.py` |
 | Capture tool | `streamlit run tools/capture_app.py` |
@@ -83,6 +85,7 @@ Start of a session: read PROGRESS.md, `git log --oneline -20`, run `python -m py
 src/jewelinspect/  cli · schemas · config · designs · synth · data · preprocess · features
                    models · inspect · eval · store · reports · viz · api (FastAPI)
 app/               Streamlit multipage GUI (Home.py + pages/)
+web/               React app: src/ (screens, components, index.css = all colours) · dist/ (built, committed)
 configs/           default.yaml · synth.yaml · train_*.yaml · policy.yaml
 notebooks/         01_cleaning_preprocessing · 02_eda · 03_model_building · 04_evaluation · 05_colab_training
 tools/             capture app · Label Studio config · live inspect

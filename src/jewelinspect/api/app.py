@@ -8,6 +8,7 @@ Long jobs answer with Server-Sent Events (text/event-stream), one JSON message p
 from __future__ import annotations
 
 import logging
+import mimetypes
 import queue
 import re
 import tempfile
@@ -21,7 +22,6 @@ from typing import Annotated
 import numpy as np
 from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response, StreamingResponse
-from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from jewelinspect import __version__
@@ -473,17 +473,28 @@ def piece_pdf(inspection_id: str) -> Response:
     return pdf_response(lambda out: piece_report(result, out, reviewer=reviewer, **photos), f"{result.inspection_id}.pdf")
 
 
-# --- the built web app (added in U2) --------------------------------------------------------------------------
+# --- the built web app --------------------------------------------------------------------------
 @app.get("/api/{path:path}", include_in_schema=False)
 def unknown_api(path: str) -> None:
     raise HTTPException(404, "There is no such address in the API.")
 
 
 WEB = get_paths().root / "web" / "dist"
-if WEB.exists():
-    app.mount("/", StaticFiles(directory=WEB, html=True), name="web")
-else:
-    @app.get("/", include_in_schema=False)
-    def no_web_app() -> PlainTextResponse:
-        return PlainTextResponse("The JewelInspect API is running. The web app has not been built yet.\n"
-                                 "Try /api/health or /api/samples, or use the Streamlit app: streamlit run app/Home.py")
+# Windows can have a wrong type for .js in its registry, and browsers refuse to run a script sent as plain text
+mimetypes.add_type("text/javascript", ".js")
+mimetypes.add_type("font/woff2", ".woff2")
+
+
+@app.get("/{path:path}", include_in_schema=False)
+def web_app(path: str) -> Response:
+    """The built single-page app. Its screens (/inspect, /review …) are not files, so they all get index.html."""
+    index = WEB / "index.html"
+    if not index.exists():
+        return PlainTextResponse("The JewelInspect API is running, but the web app is missing (web/dist).\n"
+                                 "Build it with `npm run build` in web/, or use: streamlit run app/Home.py")
+    file = (WEB / path).resolve()
+    if file.is_file() and file.is_relative_to(WEB.resolve()):  # never serve anything outside web/dist
+        return FileResponse(file)
+    if path.startswith("assets/"):
+        raise HTTPException(404, "There is no such file.")
+    return FileResponse(index, headers={"Cache-Control": "no-cache"})

@@ -297,3 +297,30 @@ def test_anomaly_backbone_loads_without_network(monkeypatch):
 
     monkeypatch.setattr(torch.hub, "load_state_dict_from_url", no_download)
     assert Backbone("resnet18")([np.zeros((64, 64, 3), np.uint8)]).shape[1] == 384
+
+
+# --- the built web app ---------------------------------------------------------------------------------------------
+def test_frontend_types_are_up_to_date():
+    """If this fails: python tools/export_openapi.py, then `npm run types` and `npm run build` in web/."""
+    from jewelinspect.api.app import app
+
+    committed = json.loads((get_paths().root / "web" / "openapi.json").read_text(encoding="utf-8"))
+    assert committed == json.loads(json.dumps(app.openapi()))
+
+
+def test_web_app_is_served_for_every_screen(client):
+    home = client.get("/")
+    assert home.status_code == 200 and '<div id="root">' in home.text
+    assert client.get("/review").text == home.text  # a reload on any screen must work
+    script = re.search(r'src="(/assets/[^"]+\.js)"', home.text).group(1)
+    assert client.get(script).headers["content-type"].startswith("text/javascript")
+    assert client.get("/assets/missing.js").status_code == 404
+    for outside in ("/%2e%2e/%2e%2e/README.md", "/..%2f..%2fREADME.md"):
+        assert client.get(outside).text == home.text
+
+
+def test_web_app_loads_nothing_from_the_internet():
+    dist = get_paths().root / "web" / "dist"
+    assert not re.search(r'(src|href)="(https?:)?//', (dist / "index.html").read_text(encoding="utf-8"))
+    for css in dist.glob("assets/*.css"):
+        assert not re.search(r"url\([\"']?(https?:)?//|@import", css.read_text(encoding="utf-8"))

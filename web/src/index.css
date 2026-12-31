@@ -1,0 +1,97 @@
+/* Design tokens. Every colour in the app is defined here once, so the look can change in one place.
+   Skin: "Minimalism & Swiss Style" app shell and the jewellery palette (near-black stone + gold) from the
+   ui-ux-pro-max skill. The decision and slot colours have a fixed meaning and come from the project brief. */
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/space-grotesk";
+@import "@fontsource-variable/jetbrains-mono";
+
+@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant projector (&:where(.projector, .projector *));
+
+:root {
+  color-scheme: light;
+  --background: #fafaf9;
+  --card: #ffffff;
+  --foreground: #0c0a09;
+  --muted: #f0efed; /* hover and quiet areas */
+  --muted-foreground: #57534e;
+  --border: #d6d3d1;
+  --control: #8a837d; /* outline of inputs and buttons: 3:1 against the page */
+  --gold: #a16207; /* the one accent: main button, current page */
+  --on-gold: #ffffff;
+
+  --pass: #1e7b34;
+  --review: #f2b233;
+  --rework: #1f62b5;
+  --reject: #c22b2b;
+  --on-decision: #ffffff;
+  --on-review: #1c1917; /* white on amber would be unreadable */
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #0c0a09;
+  --card: #1c1917;
+  --foreground: #fafaf9;
+  --muted: #292524;
+  --muted-foreground: #b5aea8;
+  --border: #44403c;
+  --control: #847d77;
+  --gold: #c9a24a;
+  --on-gold: #1c1917;
+
+  --pass: #5bc27a;
+  --review: #f2b233;
+  --rework: #7db0f2;
+  --reject: #f2837b;
+  --on-decision: #1c1917;
+}
+
+/* Projector mode: everything is sized in rem, so a larger root size scales the whole page. */
+.projector {
+  font-size: 125%;
+  --background: #ffffff;
+  --muted-foreground: #35312e;
+  --border: #a8a29e;
+}
+.projector.dark {
+  --background: #000000;
+  --muted-foreground: #e0dcd8;
+  --border: #78716c;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-control: var(--control);
+  --color-gold: var(--gold);
+  --color-on-gold: var(--on-gold);
+  --color-pass: var(--pass);
+  --color-review: var(--review);
+  --color-rework: var(--rework);
+  --color-reject: var(--reject);
+  --color-on-decision: var(--on-decision);
+  --color-on-review: var(--on-review);
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-heading: "Space Grotesk Variable", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --radius-card: 0.75rem;
+}
+
+@layer base {
+  * { border-color: var(--border); }
+  body { background: var(--background); color: var(--foreground); font-family: var(--font-sans); }
+  h1, h2, h3 { font-family: var(--font-heading); text-wrap: balance; }
+  button, a, select { cursor: pointer; }
+  button:disabled { cursor: default; }
+  :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

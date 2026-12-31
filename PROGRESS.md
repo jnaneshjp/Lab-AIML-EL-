@@ -22,7 +22,9 @@ Last updated: 2026-11-19 (Phases 0–6 done)
   anomaly backbone (2026-12-31). Checks run: 129 tests pass (1 slow), ruff clean, audit PASS; on a fresh copy with the
   network off all 10 samples ran 3 times with the same outcome each time, 0.9 to 1.7 s each (cloud machine, not the demo laptop).
   Known: `dent` and `scratch` return PASS and `missing_centre_prong` returns REWORK (policy: REJECT). E1 to E9 not measured yet.
-- [ ] U2 app shell · U3 Inspect · U4 other screens · U5 Research and About · U6 demo mode · U7 polish · U8 docs
+- [x] U2: app shell, design system and Home (`web/`), redesigned with the ui-ux-pro-max skill (2026-12-31). Other screens show
+  which phase builds them. Checked at 1280, 1366, 1920 and 390 px wide, both themes, projector mode, network off.
+- [ ] U3 Inspect · U4 other screens · U5 Research and About · U6 demo mode · U7 polish · U8 docs
 
 ## Done
 ### Phase 0 (2026-10-17)
