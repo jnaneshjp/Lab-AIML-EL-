@@ -22,7 +22,7 @@ export function AppShell() {
       <a href="#main" className="sr-only z-50 rounded-lg bg-gold px-4 py-3 text-on-gold focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
         Skip to content
       </a>
-      <aside className="sticky top-0 h-dvh overflow-y-auto border-r bg-card px-3 py-4 max-lg:hidden projector:py-2">
+      <aside className="dark sticky top-0 h-dvh overflow-y-auto border-r bg-background px-3 py-4 max-lg:hidden projector:py-2">
         <div className="mb-6 px-2 projector:mb-2">
           <Logo />
         </div>

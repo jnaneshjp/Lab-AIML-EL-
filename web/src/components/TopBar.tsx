@@ -21,7 +21,7 @@ function MobileMenu() {
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/60" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] overflow-y-auto border-r bg-card p-4"
+          className="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] dark overflow-y-auto border-r bg-background p-4"
         >
           <Dialog.Title className="sr-only">Menu</Dialog.Title>
           <div className="mb-6 flex items-center justify-between">
@@ -62,7 +62,8 @@ export function TopBar() {
         </select>
       </label>
       <div className="ml-auto flex items-center gap-2">
-        <span className="max-md:hidden">
+        <span className="flex items-center gap-2 text-sm text-muted-foreground max-md:hidden">
+          <span className="max-xl:sr-only">Saved data</span>
           <SourceBadge sources={analytics.data?.data_sources ?? []} />
         </span>
         <Button variant="quiet" aria-pressed={projector} onClick={() => setProjector(!projector)}

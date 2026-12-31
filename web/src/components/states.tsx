@@ -8,7 +8,7 @@ export function EmptyState({ icon, title, children }: { icon: ReactNode; title: 
   return (
     <Card className="flex flex-col items-center gap-3 px-6 py-14 text-center [&>svg]:size-10 [&>svg]:text-gold">
       {icon}
-      <h2 className="text-xl font-semibold">{title}</h2>
+      <h2 className="text-3xl">{title}</h2>
       <div className="max-w-prose space-y-4 text-muted-foreground">{children}</div>
     </Card>
   );

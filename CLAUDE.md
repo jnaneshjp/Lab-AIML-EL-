@@ -72,6 +72,7 @@ Start of a session: read PROGRESS.md, `git log --oneline -20`, run `python -m py
 | Web app + API | `python -m jewelinspect serve` (`--no-browser`, `--port`) |
 | Build the web app | in `web/`: `npm ci`, then `npm run build` (commit `web/dist`) · `npm run lint` · `npm run dev` |
 | After an API change | `python tools/export_openapi.py`, then in `web/`: `npm run types` and `npm run build` |
+| Design pictures for the web app | `python tools/render_piece_pictures.py` (writes `web/public/pieces/`) |
 | Sample gallery | `python -m jewelinspect demo cases` (renders `data/demo_cases/` again) |
 | GUI (Streamlit, fallback) | `streamlit run app/Home.py` |
 | Capture tool | `streamlit run tools/capture_app.py` |

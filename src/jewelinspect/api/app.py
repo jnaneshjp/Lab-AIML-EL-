@@ -204,6 +204,11 @@ def inspect(file: PhotoFile = None, sample_id: SampleId = None, design_id: Desig
     return engine.view(run.result.inspection_id)
 
 
+def stage_event(name: str, ms: float | None, picture: np.ndarray | None) -> m.StageEvent:
+    """The picture travels inside the event: until the run has ended there is no inspection id to fetch it by."""
+    return m.StageEvent(stage=m.Stage(name=name, ms=ms, image_url=None if picture is None else data_url(picture, 640)))
+
+
 @app.post("/api/inspect/stream", responses={200: {"model": m.StageEvent}})
 def inspect_stream(file: PhotoFile = None, sample_id: SampleId = None, design_id: DesignId = None,
                    data_source: Source = "real") -> StreamingResponse:
@@ -216,7 +221,7 @@ def inspect_stream(file: PhotoFile = None, sample_id: SampleId = None, design_id
         def work() -> None:
             try:
                 run = engine.inspect(img, design_id, source, image_path=name,
-                                     on_stage=lambda s, ms: inbox.put(("stage", m.StageEvent(stage=m.Stage(name=s, ms=ms)))))
+                                     on_stage=lambda s, ms, pic: inbox.put(("stage", stage_event(s, ms, pic))))
                 inbox.put(("result", engine.view(run.result.inspection_id)))
             except Exception as exc:  # handed over so the generator can report it
                 inbox.put(("failed", exc))

@@ -122,6 +122,43 @@ def test_stream_reports_stages_in_order_then_the_result(client, missing_centre):
     assert name == "result" and last["result"]["decision"] == missing_centre["result"]["decision"]
 
 
+def test_stream_carries_the_real_picture_of_each_stage(client):
+    stages = [e[1]["stage"] for e in sse(client.post("/api/inspect/stream", data={"sample_id": "pass"}).text)[:-1]]
+    with_picture = {s["name"] for s in stages if (s["image_url"] or "").startswith("data:image/jpeg;base64,")}
+    assert with_picture == {"quality", "preprocess", "detect", "register", "anomaly", "verify"}  # deciding has no image
+
+
+def test_warm_up_leaves_no_trace(client):
+    from jewelinspect.api.app import engine
+
+    before = list(engine.runs)
+    engine.warm_up()
+    assert list(engine.runs) == before
+
+
+def test_anomaly_score_comes_with_its_alarm_level(client, missing_centre):
+    from jewelinspect.api.app import engine
+
+    assert missing_centre["anomaly_threshold"] == engine.inspector("HALO-01").anomaly.thr_image
+
+
+def test_explanations_point_to_evidence_that_exists(client):
+    """web/src/concepts.ts names result files, EDA figures and experiments; a renamed one would vanish silently."""
+    text = (get_paths().root / "web" / "src" / "concepts.ts").read_text(encoding="utf-8")
+    results, eda = client.get("/api/results").json(), client.get("/api/eda").json()
+    files = set(re.findall(r"\bf\.([a-z]\w+)", text))
+    assert files and files <= set(results["files"])
+    assert set(re.findall(r'eda: "(\w+)"', text)) <= {f["key"] for f in eda["figures"]}
+    experiments = {x["file"].split("/")[-1][:-5] for x in results["missing"]} | set(results["files"])
+    assert set(re.findall(r'test: "(\w+)"', text)) <= experiments
+
+
+def test_every_built_in_design_has_a_picture(client):
+    for d in client.get("/api/designs").json():
+        if d["source"] == "synthetic-cad":
+            assert client.get(f"/pieces/{d['design_id']}.jpg").headers["content-type"] == "image/jpeg"
+
+
 def test_upload_and_bad_input(client):
     good = {"file": ("ring.png", sample_bytes("pass"), "image/png")}
     r = client.post("/api/inspect", files=good, data={"design_id": "HALO-01", "data_source": "synthetic"})

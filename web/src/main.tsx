@@ -8,6 +8,7 @@ import "./index.css";
 import { SettingsProvider } from "./lib/settings";
 import { NAV } from "./nav";
 import { Home } from "./screens/Home";
+import { Inspect } from "./screens/Inspect";
 import { Planned } from "./screens/Planned";
 
 // networkMode "always": the server is on this computer, so the app must work when the laptop is offline
@@ -22,6 +23,7 @@ const router = createBrowserRouter([
     element: <AppShell />,
     children: [
       { path: "/", element: <Home /> },
+      { path: "/inspect", element: <Inspect /> },
       ...planned.map((s) => ({
         path: s.path,
         element: <Planned key={s.path} title={s.label} about={s.about ?? ""} phase={s.phase} />,

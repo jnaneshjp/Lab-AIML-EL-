@@ -2381,6 +2381,17 @@
      "saved": {
       "type": "boolean",
       "title": "Saved"
+     },
+     "anomaly_threshold": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Anomaly Threshold"
      }
     },
     "type": "object",

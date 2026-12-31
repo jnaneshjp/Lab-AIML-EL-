@@ -9,7 +9,7 @@ type Props = { title: string; about: string; phase?: string };
 export function Planned({ title, about, phase }: Props) {
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-semibold">{title}</h1>
+      <h1 className="text-4xl">{title}</h1>
       <EmptyState icon={<Hammer aria-hidden />} title={phase ? `This screen is built in phase ${phase}` : "Page not found"}>
         <p>{about}</p>
         <Button asChild>

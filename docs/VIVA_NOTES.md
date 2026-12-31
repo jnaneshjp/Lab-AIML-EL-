@@ -444,3 +444,25 @@ inspector and keeps the last 20 runs in memory), `pictures.py` (overlay, heatmap
    A: Each screen has four states: loading (grey blocks), empty (what to do next), error (a sentence and "Try again") and data.
 4. *Q: Can a colour-blind person use it?*
    A: Yes. Each decision also has its own icon and word, and next to the bar the exact numbers are written out.
+
+## UI upgrade U3 — the Inspect screen
+
+**What.** `screens/Inspect.tsx` runs an inspection and shows it; `components/inspect/` holds its parts; `concepts.ts` holds
+the explanation of each stage; `lib/explain.ts` turns findings into sentences.
+
+**Likely examiner questions.**
+1. *Q: Is the animation real?*
+   A: Yes. The server sends an event when each stage ends, with that stage's own picture and its measured time. The screen only
+   holds each stage for a moment, because some take a few milliseconds.
+2. *Q: Where do the bars next to each model come from?*
+   A: From the JSON files our training and calibration commands wrote to `results/`. The file name is printed below the bars.
+   They are validation results on synthetic images, not a final test.
+3. *Q: Why does it say 13 of 13 stones when one is missing?*
+   A: The detector drew a box on the empty seat, so it was counted. The classifier disagrees, which makes the seat uncertain.
+   That conflict is why the piece goes to a person.
+4. *Q: What is "Decide twice"?*
+   A: The rules run once with the uncertain findings and once without them. Only if the two decisions differ does the doubt
+   matter.
+5. *Q: How can you compare the piece with the design although it was photographed at an angle?*
+   A: Registration gives a homography. We use it to warp the photo into the frame of the design, so both show the same seat at
+   the same place.

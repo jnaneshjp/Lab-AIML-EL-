@@ -85,6 +85,7 @@ class Inspection(BaseModel):
     images: Images
     stages: list[Stage] = Field(default_factory=list)
     saved: bool
+    anomaly_threshold: float | None = None  # alarm level of the model that gave anomaly_score; only for recent runs
 
 
 class StageEvent(BaseModel):

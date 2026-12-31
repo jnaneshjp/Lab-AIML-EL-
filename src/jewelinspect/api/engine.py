@@ -24,6 +24,7 @@ from jewelinspect.inspect.pipeline import Artefacts, Inspector
 from jewelinspect.policy import policy_path
 from jewelinspect.schemas import InspectionResult
 from jewelinspect.store import db
+from jewelinspect.synth.demo_cases import cases_dir, load_cases
 from jewelinspect.viz.overlays import draw_overlay
 
 KEEP_RUNS = 20
@@ -37,6 +38,7 @@ LAST_TIMER = {timers[-1]: stage for stage, timers in STAGES.items()}
 class Run:
     result: InspectionResult
     files: dict[str, bytes] = field(default_factory=dict)  # "overlay.jpg" -> encoded picture
+    anomaly_threshold: float | None = None  # the score is meaningless on screen without the alarm level
 
 
 class Engine:
@@ -54,8 +56,8 @@ class Engine:
         return self._inspectors[key]
 
     def inspect(self, img: np.ndarray, design_id: str, data_source: str, *,
-                on_stage: Callable[[str, float], None] | None = None, **ids) -> Run:
-        """Run the real pipeline. ``on_stage(stage, ms)`` is called as each of the seven stages finishes."""
+                on_stage: Callable[[str, float, np.ndarray | None], None] | None = None, **ids) -> Run:
+        """Run the real pipeline. ``on_stage(stage, ms, picture)`` is called as each of the seven stages ends."""
         files: dict[str, bytes] = {}
         timers: dict[str, float] = {}
 
@@ -71,7 +73,7 @@ class Engine:
                 if picture is not None:
                     files[f"stage-{stage}.jpg"] = pic.jpg(pic.shrink(picture), 88)
                 if on_stage is not None:
-                    on_stage(stage, stage_ms(stage, timers))
+                    on_stage(stage, stage_ms(stage, timers), picture)
 
             result, art = insp.inspect_full(img, data_source=data_source, on_stage=watch, **ids)
             if img.size:  # an unreadable file in a batch still gets a REVIEW result, but has no pictures
@@ -85,11 +87,18 @@ class Engine:
                 files["glare_layer.png"] = pic.png(pic.glare_layer(art.glare))
             if result.registration.H is not None:
                 files["aligned.jpg"] = pic.jpg(pic.aligned(img, result.registration.H, insp.spec.canonical_size))
-        run = Run(result, files)
+        run = Run(result, files, float(insp.anomaly.thr_image) if result.anomaly_score is not None else None)
         self.runs[result.inspection_id] = run
         while len(self.runs) > KEEP_RUNS:
             self.runs.popitem(last=False)
         return run
+
+    def warm_up(self) -> None:
+        """Load the models and run one sample, so the first inspection in front of an audience is not the slow one.
+        The run is thrown away: nobody asked for it, so it must not appear anywhere."""
+        case = load_cases()[0]
+        run = self.inspect(decode((cases_dir() / case["file"]).read_bytes()), case["design_id"], case["data_source"])
+        self.runs.pop(run.result.inspection_id, None)
 
     # -----------------------------------------------------------------------------------------
     def save(self, inspection_id: str) -> None:
@@ -144,7 +153,8 @@ class Engine:
                         image_url=picture_url(inspection_id, f"stage-{s}.jpg") if f"stage-{s}.jpg" in names else None)
                   for s in STAGES]
         return Inspection(result=result, images=Images(**urls), stages=stages,
-                          saved=db.get_result(inspection_id) is not None)
+                          saved=db.get_result(inspection_id) is not None,
+                          anomaly_threshold=run.anomaly_threshold if run else None)
 
 
 def stage_ms(stage: str, timers: dict[str, float]) -> float | None:

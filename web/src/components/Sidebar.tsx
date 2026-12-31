@@ -6,7 +6,7 @@ export function Logo() {
   return (
     <div className="flex items-center gap-3">
       <img src="/favicon.svg" alt="" className="size-9" />
-      <span className="font-heading text-lg font-semibold">JewelInspect</span>
+      <span className="font-heading text-2xl font-semibold">JewelInspect</span>
     </div>
   );
 }
@@ -28,7 +28,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
                   className={({ isActive }) =>
                     cn(
                       "flex h-10 items-center gap-3 rounded-lg border-l-3 border-transparent px-3 transition-colors duration-200 hover:bg-muted",
-                      isActive && "border-gold bg-muted font-semibold [&_svg]:text-gold",
+                      isActive && "border-gold bg-linear-to-r from-gold/20 to-transparent font-semibold text-gold hover:bg-transparent",
                     )
                   }
                 >

@@ -960,6 +960,8 @@ export interface components {
             stages?: components["schemas"]["Stage"][];
             /** Saved */
             saved: boolean;
+            /** Anomaly Threshold */
+            anomaly_threshold?: number | null;
         };
         /** InspectionPage */
         InspectionPage: {

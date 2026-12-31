@@ -204,6 +204,9 @@ def serve(port: int = typer.Option(8000, help="Port on this computer."),
     import uvicorn
 
     _ensure_designs()
+    from jewelinspect.api.app import engine
+
+    threading.Thread(target=engine.warm_up, daemon=True).start()  # the page is usable while the models load
     if browser:
         threading.Timer(2.0, webbrowser.open, [f"http://127.0.0.1:{port}"]).start()
     uvicorn.run("jewelinspect.api.app:app", host="127.0.0.1", port=port, log_level="warning")

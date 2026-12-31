@@ -11,8 +11,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
     group: "Inspection",
     items: [
       { path: "/", label: "Home", icon: House },
-      { path: "/inspect", label: "Inspect", icon: ScanSearch, phase: "U3",
-        about: "Check a photo against its design, watch every pipeline stage, and see why the decision was made." },
+      { path: "/inspect", label: "Inspect", icon: ScanSearch },
       { path: "/review", label: "Review queue", icon: ClipboardCheck, phase: "U4",
         about: "Uncertain pieces wait here for a person, who accepts or overrides the decision." },
       { path: "/batch", label: "Batch", icon: Layers, phase: "U4",
