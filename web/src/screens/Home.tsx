@@ -94,7 +94,7 @@ function Kpis({ data }: { data: ReturnType<typeof useAnalytics>["data"] }) {
   const k = data?.kpis;
   const shared = { loading: !data, sources: data?.data_sources ?? [] };
   return (
-    <section aria-label="Key figures" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <section aria-label="Key figures" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <KpiCard {...shared} title="Inspections" hint="Saved in the database" value={k?.inspections} />
       <KpiCard {...shared} title="First-pass yield" hint="Passed without a person" value={k?.first_pass_yield} format={percent} />
       <KpiCard {...shared} title="Review rate" hint="Sent to a person" value={k?.review_rate} format={percent} />

@@ -17,7 +17,7 @@ type Props = {
 export function KpiCard({ title, hint, loading, sources, value, format = (n) => String(Math.round(n)) }: Props) {
   const isNumber = typeof value === "number";
   return (
-    <Card className="flex flex-col gap-1">
+    <Card className="flex flex-col gap-1 projector:p-4">
       <h2 className="font-sans text-sm font-medium text-muted-foreground">{title}</h2>
       {loading ? (
         <Skeleton className="h-10 w-24" />

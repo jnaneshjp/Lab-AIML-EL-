@@ -24,6 +24,8 @@ Last updated: 2026-11-19 (Phases 0–6 done)
   Known: `dent` and `scratch` return PASS and `missing_centre_prong` returns REWORK (policy: REJECT). E1 to E9 not measured yet.
 - [x] U2: app shell, design system and Home (`web/`), redesigned with the ui-ux-pro-max skill (2026-12-31). Other screens show
   which phase builds them. Checked at 1280, 1366, 1920 and 390 px wide, both themes, projector mode, network off.
+  On the team's Windows laptop it runs too: samples take 1.8 to 2.5 s each (median 2.2), but the first inspection after a start
+  takes about 17 s while the models load. U6 must load the models in advance.
 - [ ] U3 Inspect · U4 other screens · U5 Research and About · U6 demo mode · U7 polish · U8 docs
 
 ## Done
