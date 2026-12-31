@@ -58,7 +58,7 @@ export function Story() {
       <div className="sticky top-0 h-dvh overflow-hidden">
         <video ref={video} src={film} poster="/film/story-start.jpg" muted playsInline preload="auto" aria-hidden tabIndex={-1}
           onLoadedData={() => show(time.get())} onSeeked={() => show(time.get())} className="film-top absolute inset-0 size-full object-cover max-md:object-right" />
-        <motion.svg aria-hidden style={{ opacity: found }} viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full max-md:hidden">
+        <motion.svg aria-hidden style={{ opacity: found }} viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" className="film-top absolute inset-0 size-full max-md:hidden">
           <circle cx={SEAT.x} cy={SEAT.y} r={SEAT.r} fill="none" stroke="#fff" strokeWidth="3" />
         </motion.svg>
         <div className="relative mx-auto h-full max-w-[90rem] px-6 lg:px-12">

@@ -115,6 +115,8 @@
 /* on a phone the film sits above the text and melts into the background */
 @utility film-top {
   @media (width < 48rem) { height: 48%; mask-image: linear-gradient(#000 80%, transparent); }
+  /* a window squarer than the film shows its full width, so the empty seat at the right is never cut off */
+  @media (width >= 48rem) and (max-aspect-ratio: 17/10) { height: 56.25vw; mask-image: linear-gradient(#000 80%, transparent); }
 }
 @utility display {
   font-family: var(--font-heading);
