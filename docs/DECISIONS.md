@@ -158,3 +158,10 @@ batch run on val (`results/runs/standard__full__val.csv.gz`) found three systema
 | D70 | 2026-11-19 | `out_of_frame` is decided **after registration** (a projected stone ± 0.6 d outside the image); a piece merely touching the border is only the note `touches_border`. | 20 of 33 image-quality REVIEW triggers on val were ring shanks that run to the image edge by design. | The partly-out-of-frame edge-case test still goes to REVIEW. |
 | D71 | 2026-11-19 | **Bug fix:** the anomaly map was warped back into the photo with the inverse matrix (all-zero maps in the GUI and in E5 pixel metrics; E5's evaluation mask had the same bug). | `cv2.warpPerspective` without `WARP_INVERSE_MAP` expects the forward (crop → photo) transform. | Image-level scores and region boxes were unaffected; pixel-level E5 metrics computed before the fix are invalid and were re-run. |
 | D72 | 2026-11-19 | Anomaly thresholds are **re-fitted under inspection conditions**: val good images, *estimated* registration, glare down-weighting; same quantiles (95th image / 99.9th pixel). | Thresholds fitted with the true homography were too low: a few pixels of registration error make metal edges look anomalous (41 certain `surface_anomaly` defects on good val pieces). | `results/anomaly_thresholds_val.json` (old and new values); demo weights re-exported. |
+
+## UI upgrade
+
+| # | Date | Decision | Reason | Impact |
+|---|---|---|---|---|
+| D73 | 2026-12-31 | The demo tour, script and speaker notes are planned for **one presenter**; all three team members stay credited. | Team request. | Wireframes have one presenter window; keys work in both windows. |
+| D74 | 2026-12-31 | Gold #C9A24A is used only as a fill, border or marker on light backgrounds; gold text uses #7A5D16. Decision badges use darker fills in the light theme and lighter fills with dark text in the dark theme. | Gold text on ivory has a contrast of 2.15:1 and the Streamlit PASS and REVIEW badges have 3.34:1 and 1.83:1; WCAG AA asks for 4.5:1. | `docs/design/style_tile.html`. The colour meanings do not change. |

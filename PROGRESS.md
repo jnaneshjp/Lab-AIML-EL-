@@ -16,6 +16,10 @@ Last updated: 2026-11-19 (Phases 0–6 done)
 - [ ] Phase 10 — Hardening, docs, paper, demo [W15–16]
 - [ ] Phase R — Real-data integration [from W5; repeat as data grows] (blocked: no real photos yet)
 
+## UI upgrade (phases U0 to U8, one at a time, each waits for the team's "continue")
+- [x] U0: audit (`docs/design/U0_AUDIT.md`), style tile and wireframes (`docs/design/`) (2026-12-31), waiting for approval
+- [ ] U1 API · U2 app shell · U3 Inspect · U4 other screens · U5 Research and About · U6 demo mode · U7 polish · U8 docs
+
 ## Done
 ### Phase 0 (2026-10-17)
 - Git repo, `.gitignore`, `.venv` (Python 3.12.10), pinned `requirements.txt` (+ `requirements-lock.txt`).
