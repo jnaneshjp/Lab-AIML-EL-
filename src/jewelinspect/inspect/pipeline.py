@@ -4,6 +4,7 @@ Stages, each timed (``latency_ms``):
  1 quality gate        → blur / exposure / glare / blank flags
  2 aruco               → optional tray rectification and mm per pixel (if markers are visible)
  3 segment             → piece mask (also: two pieces? piece cut off by the frame?)
+ 3b preprocess         → colour constancy + CLAHE
  4 detect              → stones, empty settings, prong defects, scratches (YOLO or classical)
  5 register            → design frame → image homography (Strategy B geometry, Strategy A appearance)
  6 verify              → Hungarian slot matching, tolerances, count check (+ stage-2 opinions)
@@ -20,6 +21,7 @@ from __future__ import annotations
 
 import logging
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
@@ -76,6 +78,10 @@ class Artefacts:
     detections: list[Detection] = field(default_factory=list)
     reg: RegResult | None = None
     extra: dict[str, Any] = field(default_factory=dict)
+
+
+# called as each stage finishes: (stage name, milliseconds, artefacts so far)
+StageCallback = Callable[[str, float, Artefacts], None]
 
 
 def load_image(src: np.ndarray | str | Path) -> np.ndarray | None:
@@ -141,7 +147,10 @@ class Inspector:
 
     def inspect_full(self, image: np.ndarray | str | Path, *, piece_id: str | None = None,
                      batch_id: str | None = None, data_source: str = "synthetic", image_path: str | None = None,
-                     parent_inspection_id: str | None = None) -> tuple[InspectionResult, Artefacts]:
+                     parent_inspection_id: str | None = None,
+                     on_stage: StageCallback | None = None) -> tuple[InspectionResult, Artefacts]:
+        """Inspect one image. ``on_stage(name, ms, artefacts)`` is called as each stage finishes, so the web app
+        can show real progress; it only watches (it runs outside the timed sections and returns nothing)."""
         lat: dict[str, float] = {}
         art = Artefacts()
         spec, pol = self.spec, self.policy
@@ -154,6 +163,8 @@ class Inspector:
 
         def tick(name: str, t0: float) -> float:
             lat[name] = round((time.perf_counter() - t0) * 1000, 1)
+            if on_stage is not None:
+                on_stage(name, lat[name], art)
             return time.perf_counter()
 
         t = time.perf_counter()
@@ -208,6 +219,7 @@ class Inspector:
         # 4 detection on the colour-normalised image
         norm = normalise(img, self.pre, use_clahe=self.use_clahe)
         art.normalised = norm
+        t = tick("preprocess", t)
         dets = self.detector.detect(img, spec, pmask)  # detectors do their own normalisation
         if self.drop_empty_class:
             dets = [d for d in dets if d.cls != "empty_setting"]
@@ -258,7 +270,7 @@ class Inspector:
         art.extra["front"] = {"base": base, "flags": flags, "qm": qm, "reg": reg, "defect_boxes": defect_boxes,
                               "regions": regions, "anomaly_score": anomaly_score, "lat": dict(lat),
                               "s2cache": {}, "vcache": {}}
-        res = self._back_half(art, pol, t_all=t_all)
+        res = self._back_half(art, pol, t_all=t_all, on_stage=on_stage)
         return res, art
 
     def reinspect(self, art: Artefacts, policy: Policy) -> InspectionResult:
@@ -269,7 +281,8 @@ class Inspector:
             raise ValueError("reinspect needs the artefacts of a completed inspection with a registration")
         return self._back_half(art, policy, t_all=time.perf_counter())
 
-    def _back_half(self, art: Artefacts, pol: Policy, t_all: float) -> InspectionResult:
+    def _back_half(self, art: Artefacts, pol: Policy, t_all: float,
+                   on_stage: StageCallback | None = None) -> InspectionResult:
         spec = self.spec
         f = art.extra["front"]
         base, flags, qm, reg = f["base"], f["flags"], f["qm"], f["reg"]
@@ -289,7 +302,10 @@ class Inspector:
         verdicts, extras, ctx = verify_slots(img, spec, reg.H, art.detections, pol, art.glare, stage2=s2,
                                              preprocess_cfg=self.pre, norm_img=vc["norm"], cache=vc)
         art.extra["slot_context"] = ctx
+        art.extra["verdicts"] = verdicts  # so a progress watcher can draw the slot rings
         lat["verify"] = round((time.perf_counter() - t) * 1000, 1)
+        if on_stage is not None:
+            on_stage("verify", lat["verify"], art)
         t = time.perf_counter()
         # 8 aggregation + severity
         slot_xy = {v.slot_id: (v.expected_xy[0], v.expected_xy[1], v.expected_diameter) for v in verdicts}
@@ -306,6 +322,8 @@ class Inspector:
         notes += info["notes"] + [f"warning: {w}" for w in self.warnings]
         acts = actions_for([d for d in defects if not d.uncertain or decision == "REVIEW"], decision, reasons)
         lat["decide"] = round((time.perf_counter() - t) * 1000, 1)
+        if on_stage is not None:
+            on_stage("decide", lat["decide"], art)
         lat["total"] = round(sum(v for k, v in lat.items() if k != "total"), 1)
         return InspectionResult(
             **base, registration=reg_schema, quality_flags=flags, quality_metrics=qm, found_count=found,

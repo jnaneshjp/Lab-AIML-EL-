@@ -15,6 +15,7 @@ logs/
 # --- Generated data and weights (regenerate with the CLI; see README) ---
 data/*
 !data/README.md
+!data/demo_cases/
 !data/real/
 data/real/*
 !data/real/README.md

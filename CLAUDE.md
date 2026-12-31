@@ -69,7 +69,9 @@ Start of a session: read PROGRESS.md, `git log --oneline -20`, run `python -m py
 | All experiments | `python -m jewelinspect evaluate --all --quick` |
 | GUI demo data | `python -m jewelinspect demo seed` · `demo reset` · `demo export` (copy models to models/demo/) |
 | Fresh-clone test | `python tools/fresh_clone_test.py --python "py -3.12" --workdir <temp>` |
-| GUI | `streamlit run app/Home.py` |
+| Web app + API | `python -m jewelinspect serve` (`--no-browser`, `--port`) |
+| Sample gallery | `python -m jewelinspect demo cases` (renders `data/demo_cases/` again) |
+| GUI (Streamlit, fallback) | `streamlit run app/Home.py` |
 | Capture tool | `streamlit run tools/capture_app.py` |
 | ArUco tray PDF | `python -m jewelinspect tools tray` |
 | Run notebooks | `python -m jewelinspect notebooks run` |
@@ -79,7 +81,7 @@ Start of a session: read PROGRESS.md, `git log --oneline -20`, run `python -m py
 ## Repository map
 ```
 src/jewelinspect/  cli · schemas · config · designs · synth · data · preprocess · features
-                   models · inspect · eval · store · reports · viz
+                   models · inspect · eval · store · reports · viz · api (FastAPI)
 app/               Streamlit multipage GUI (Home.py + pages/)
 configs/           default.yaml · synth.yaml · train_*.yaml · policy.yaml
 notebooks/         01_cleaning_preprocessing · 02_eda · 03_model_building · 04_evaluation · 05_colab_training

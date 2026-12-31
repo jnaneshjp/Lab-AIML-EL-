@@ -85,25 +85,10 @@ def golden_rgb(design_id: str):
 
 
 def suggest_design(img) -> list[tuple[str, float]]:
-    """Rank designs for an uploaded photo by silhouette shape (Hu moments of the segmented piece vs each
-    design's zone mask). Fast and model-free; the operator confirms the choice."""
-    import cv2
-    import numpy as np
+    """Rank designs for an uploaded photo by silhouette; the operator confirms the choice."""
+    from jewelinspect.designs.suggest import suggest_design as rank
 
-    from jewelinspect.config import get_paths
-    from jewelinspect.preprocess.segment import piece_mask
-
-    pm, _ = piece_mask(img)
-    if not pm.any():
-        return []
-    out = []
-    for d in design_ids():
-        z = cv2.imread(str(get_paths().designs / d / "zones.png"), cv2.IMREAD_GRAYSCALE)
-        if z is None:
-            continue
-        s = cv2.matchShapes((pm > 0).astype(np.uint8), (z > 0).astype(np.uint8), cv2.CONTOURS_MATCH_I1, 0)
-        out.append((d, float(s)))
-    return sorted(out, key=lambda t: t[1])
+    return rank(img)
 
 
 def sidebar(default_source: str = "synthetic") -> dict:

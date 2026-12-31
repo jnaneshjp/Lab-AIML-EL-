@@ -194,6 +194,28 @@ def evaluate(all_: bool = typer.Option(False, "--all", help="Run every experimen
 
 
 @app.command()
+def serve(port: int = typer.Option(8000, help="Port on this computer."),
+          browser: bool = typer.Option(True, help="Open the app in the browser.")) -> None:
+    """Start the web app and its API on this computer only (http://127.0.0.1:<port>)."""
+    _init("serve")
+    import threading
+    import webbrowser
+
+    import uvicorn
+
+    from jewelinspect.designs.spec_io import list_design_ids
+
+    if not list_design_ids():  # a fresh clone has no designs; drawing them takes a few seconds and needs no network
+        from jewelinspect.synth.generator import build_designs
+
+        typer.echo("creating the design library …")
+        build_designs(load_config("synth", "quick"))
+    if browser:
+        threading.Timer(2.0, webbrowser.open, [f"http://127.0.0.1:{port}"]).start()
+    uvicorn.run("jewelinspect.api.app:app", host="127.0.0.1", port=port, log_level="warning")
+
+
+@app.command()
 def audit() -> None:
     """Honesty audit: every number in README and paper must trace to a file in results/."""
     _init("audit")
@@ -397,6 +419,15 @@ def demo_seed(batches: int = typer.Option(10, help="Number of simulated-demo bat
     c = seed_demo(batches, pieces, progress=lambda f, msg: typer.echo(f"  {f:4.0%} {msg}"))
     typer.echo(f"seeded (data source: simulated-demo): {c} in {time.time() - t0:.0f} s")
     typer.echo("start the GUI with: streamlit run app/Home.py")
+
+
+@demo_app.command("cases")
+def demo_cases() -> None:
+    """Render the committed sample gallery (data/demo_cases)."""
+    _init()
+    from jewelinspect.synth.demo_cases import cases_dir, write_cases
+
+    typer.echo(f"{len(write_cases())} sample cases written to {cases_dir()}")
 
 
 @demo_app.command("export")

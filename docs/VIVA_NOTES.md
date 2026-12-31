@@ -398,3 +398,29 @@ architecture/policy/model-card/demo/traceability docs, and an IEEEtran paper who
    A: Capture and annotate the real dataset (Phase R), fine-tune the detector on it, run E8 (sim-to-real and the few-shot
    curve), retrain the detector on a GPU (`--full`) to learn the rare prong/scratch classes, and have a jeweller review the
    policy weights.
+
+---
+
+## UI upgrade U1 — the web API
+
+**What.** `src/jewelinspect/api/` puts a small FastAPI server around the package: `app.py` (routes), `engine.py` (runs the
+inspector and keeps the last 20 runs in memory), `pictures.py` (overlay, heatmap and stage images), `analytics.py`
+(store → charts), `evidence.py` (`results/` and EDA files), `models.py` (the shape of every answer).
+
+**Likely examiner questions.**
+1. *Q: Does the web app change the AI's answer?*
+   A: No. It calls the same `Inspector` as the command line, and a test compares the two results field by field.
+2. *Q: Why FastAPI and not Flask?*
+   A: Our data contracts are already pydantic models. FastAPI uses them directly, checks every request against them, and
+   produces a schema from which the frontend's TypeScript types are generated.
+3. *Q: What are Server-Sent Events, and why not WebSockets?*
+   A: One normal HTTP answer that stays open while the server sends lines of text. We only need server → browser messages
+   (stage finished, piece finished), so the two-way WebSocket protocol would add work and no benefit.
+4. *Q: What happens when two people press Inspect together?*
+   A: A lock lets one inspection run at a time, because the models share memory. The second waits about a second.
+5. *Q: Is it safe to run?*
+   A: It listens only on this computer, limits upload sizes, accepts only known design ids, and never shows a stack trace.
+   There is no login, so it is a demo server and not one for the internet.
+6. *Q: Where do the numbers on the Research screen come from?*
+   A: `/api/results` sends the files in `results/` unchanged, with file name and data source. An experiment without a file
+   is listed as "not yet measured".

@@ -17,8 +17,12 @@ Last updated: 2026-11-19 (Phases 0–6 done)
 - [ ] Phase R — Real-data integration [from W5; repeat as data grows] (blocked: no real photos yet)
 
 ## UI upgrade (phases U0 to U8, one at a time, each waits for the team's "continue")
-- [x] U0: audit (`docs/design/U0_AUDIT.md`), style tile and wireframes (`docs/design/`) (2026-12-31), waiting for approval
-- [ ] U1 API · U2 app shell · U3 Inspect · U4 other screens · U5 Research and About · U6 demo mode · U7 polish · U8 docs
+- [x] U0: audit (`docs/design/U0_AUDIT.md`), style tile and wireframes (`docs/design/`) (2026-12-31), approved
+- [x] U1: FastAPI layer (`src/jewelinspect/api/`, 27 routes), `serve`, `demo cases`, 10 committed sample photos, offline
+  anomaly backbone (2026-12-31). Checks run: 129 tests pass (1 slow), ruff clean, audit PASS; on a fresh copy with the
+  network off all 10 samples ran 3 times with the same outcome each time, 0.9 to 1.7 s each (cloud machine, not the demo laptop).
+  Known: `dent` and `scratch` return PASS and `missing_centre_prong` returns REWORK (policy: REJECT). E1 to E9 not measured yet.
+- [ ] U2 app shell · U3 Inspect · U4 other screens · U5 Research and About · U6 demo mode · U7 polish · U8 docs
 
 ## Done
 ### Phase 0 (2026-10-17)

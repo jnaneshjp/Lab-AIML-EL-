@@ -1,0 +1,131 @@
+[
+ {
+  "id": "pass",
+  "title": "Defect-free",
+  "design_id": "HALO-01",
+  "file": "pass.png",
+  "sha256": "8af746fe1d590085facbcb8feda0ebe43039d85c416c329e865c09d6f6c0b6c4",
+  "data_source": "synthetic",
+  "built_in_defects": [],
+  "policy_decision": "PASS"
+ },
+ {
+  "id": "missing_centre",
+  "title": "Missing centre stone",
+  "design_id": "HALO-01",
+  "file": "missing_centre.png",
+  "sha256": "984abe8412fc4f9d0c0f8db4da90f5fc216a50c5b214591ac4bc653e92cb37ed",
+  "data_source": "synthetic",
+  "built_in_defects": [
+   "missing_stone"
+  ],
+  "policy_decision": "REWORK"
+ },
+ {
+  "id": "missing_accent",
+  "title": "Missing accent stone",
+  "design_id": "HALO-01",
+  "file": "missing_accent.png",
+  "sha256": "1af7e84ec64f381ab88ae91788cc20b69d2c12b8305319c51d5dd367ada7c684",
+  "data_source": "synthetic",
+  "built_in_defects": [
+   "missing_stone"
+  ],
+  "policy_decision": "REWORK"
+ },
+ {
+  "id": "misaligned",
+  "title": "Misaligned centre stone",
+  "design_id": "HALO-01",
+  "file": "misaligned.png",
+  "sha256": "78e69922f43e2210082ae55960a0fbeddccfd1c63767e8a5b276cf7442d65a90",
+  "data_source": "synthetic",
+  "built_in_defects": [
+   "misaligned_stone"
+  ],
+  "policy_decision": "REWORK"
+ },
+ {
+  "id": "wrong_colour",
+  "title": "Wrong stone colour",
+  "design_id": "HALO-01",
+  "file": "wrong_colour.png",
+  "sha256": "7edd6332b657a284a4f117bbd7538f073976eb80f831e50937159e4b9276aa90",
+  "data_source": "synthetic",
+  "built_in_defects": [
+   "wrong_stone"
+  ],
+  "policy_decision": "REWORK"
+ },
+ {
+  "id": "glare",
+  "title": "Harsh glare",
+  "design_id": "HALO-01",
+  "file": "glare.png",
+  "sha256": "4bd765d014e49a2dda9c4e1f61c0b4c70df01c160b2800aa7a999bf40b43d00a",
+  "data_source": "synthetic",
+  "built_in_defects": [],
+  "policy_decision": "PASS"
+ },
+ {
+  "id": "scratch",
+  "title": "Scratch on the metal",
+  "design_id": "HALO-01",
+  "file": "scratch.png",
+  "sha256": "ad10a73c2123c4e2f01ca23974a9247fce74ed0c870b6cb0aceebddaf5f50560",
+  "data_source": "synthetic",
+  "built_in_defects": [
+   "scratch"
+  ],
+  "policy_decision": "PASS"
+ },
+ {
+  "id": "dent",
+  "title": "Dent in the metal",
+  "design_id": "HALO-01",
+  "file": "dent.png",
+  "sha256": "2a7480a60720f55422391f11067194ce483c2a18851320eef933e78b95a4e123",
+  "data_source": "synthetic",
+  "built_in_defects": [
+   "surface_anomaly"
+  ],
+  "policy_decision": "REWORK"
+ },
+ {
+  "id": "missing_centre_prong",
+  "title": "Missing centre stone and bent prong",
+  "design_id": "HALO-01",
+  "file": "missing_centre_prong.png",
+  "sha256": "69c639945fa8284b66acf2c639117fb0883ed6a093b3447ad4cc845016d5e315",
+  "data_source": "synthetic",
+  "built_in_defects": [
+   "missing_stone",
+   "prong_defect"
+  ],
+  "policy_decision": "REJECT"
+ },
+ {
+  "id": "all_missing",
+  "title": "All stones missing",
+  "design_id": "HALO-01",
+  "file": "all_missing.png",
+  "sha256": "15336b2c9f8535cfd352aa7609d8d3287ab949c363a0bd0f891f596ac0ffc92f",
+  "data_source": "synthetic",
+  "built_in_defects": [
+   "missing_stone",
+   "missing_stone",
+   "missing_stone",
+   "missing_stone",
+   "missing_stone",
+   "missing_stone",
+   "missing_stone",
+   "missing_stone",
+   "missing_stone",
+   "missing_stone",
+   "missing_stone",
+   "missing_stone",
+   "missing_stone"
+  ],
+  "policy_decision": "REWORK"
+ }
+]

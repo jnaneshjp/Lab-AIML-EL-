@@ -1,0 +1,299 @@
+"""U1: the web API. A temporary database is used; models, designs and results are the committed ones."""
+
+from __future__ import annotations
+
+import io
+import json
+import re
+import zipfile
+
+import cv2
+import numpy as np
+import pytest
+
+from jewelinspect.config import Paths, get_paths
+from jewelinspect.synth.demo_cases import cases_dir, load_cases
+
+
+@pytest.fixture(scope="module")
+def client(tmp_path_factory):
+    from fastapi.testclient import TestClient
+
+    from jewelinspect.api.app import app
+    from jewelinspect.store import db
+
+    mp = pytest.MonkeyPatch()
+    root = tmp_path_factory.mktemp("api_store")
+    mp.setattr(db, "get_paths", lambda: Paths(root))
+    # raise_server_exceptions=False: check what the browser would see
+    yield TestClient(app, raise_server_exceptions=False)
+    mp.undo()
+
+
+@pytest.fixture(scope="module")
+def missing_centre(client):
+    r = client.post("/api/inspect", data={"sample_id": "missing_centre"})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def sse(text: str) -> list[tuple[str, dict]]:
+    return [(name, json.loads(data)) for name, data in re.findall(r"event: (\w+)\ndata: (.+)\n\n", text)]
+
+
+def sample_bytes(case_id: str) -> bytes:
+    return (cases_dir() / f"{case_id}.png").read_bytes()
+
+
+# --- status and catalogue ------------------------------------------------------------------------
+def test_health_reports_every_model(client):
+    h = client.get("/api/health").json()
+    assert h["status"] == "ok" and h["warnings"] == []
+    assert all(h["models"].values())
+
+
+def test_designs_and_golden_images(client):
+    ds = client.get("/api/designs").json()
+    assert {"HALO-01", "PAVE-01"} <= {d["design_id"] for d in ds}
+    assert {d["design_id"] for d in ds if d["held_out"]} == {"PAVE-01", "MARQ-01"}
+    d = client.get("/api/designs/HALO-01").json()
+    assert len(d["spec"]["slots"]) == 13
+    assert client.get(d["golden_url"]).headers["content-type"] == "image/jpeg"
+
+
+@pytest.mark.parametrize("bad", ["NOPE", "..%2F..%2Fconfigs", "%2e%2e"])
+def test_unknown_design_is_refused(client, bad):
+    assert client.get(f"/api/designs/{bad}").status_code == 404
+
+
+def test_samples_are_the_committed_files(client):
+    from jewelinspect.config import file_sha256
+
+    listed = client.get("/api/samples").json()
+    assert len(listed) == len(load_cases()) == 10
+    for c in load_cases():
+        assert file_sha256(cases_dir() / c["file"]) == c["sha256"]
+    assert client.get(listed[0]["image_url"]).status_code == 200
+
+
+# --- inspect ---------------------------------------------------------------------------------------
+def test_api_returns_exactly_what_the_pipeline_returns(missing_centre):
+    """The API must never change an outcome: compare with a direct run of the package."""
+    from jewelinspect.inspect.factory import build_inspector
+
+    img = cv2.imdecode(np.frombuffer(sample_bytes("missing_centre"), np.uint8), cv2.IMREAD_COLOR)
+    direct = json.loads(build_inspector("HALO-01").inspect(img, data_source="synthetic").model_dump_json())
+    skip = {"inspection_id", "timestamp", "latency_ms", "image_path"}
+    api = missing_centre["result"]
+    assert {k: v for k, v in api.items() if k not in skip} == {k: v for k, v in direct.items() if k not in skip}
+
+
+def test_inspection_has_pictures_and_real_timings(client, missing_centre):
+    r = missing_centre
+    assert r["saved"] is False and r["result"]["data_source"] == "synthetic"
+    assert [s["name"] for s in r["stages"]] == ["quality", "preprocess", "detect", "register", "anomaly", "verify", "decide"]
+    assert sum(s["ms"] for s in r["stages"]) == pytest.approx(r["result"]["latency_ms"]["total"], abs=1)
+    assert all(r["images"].values()), r["images"]
+    for url in [*r["images"].values(), *(s["image_url"] for s in r["stages"] if s["image_url"])]:
+        img = client.get(url)
+        assert img.status_code == 200 and len(img.content) > 200, url
+    layer = cv2.imdecode(np.frombuffer(client.get(r["images"]["anomaly_layer"]).content, np.uint8), cv2.IMREAD_UNCHANGED)
+    assert layer.shape == (640, 640, 4)
+
+
+def test_aligned_photo_matches_the_golden_frame(client):
+    """A slot's crop must sit at the spec position in the aligned photo, or the crop comparison would mislead."""
+    r = client.post("/api/inspect", data={"sample_id": "pass"}).json()
+    img = cv2.imdecode(np.frombuffer(client.get(r["images"]["aligned"]).content, np.uint8), cv2.IMREAD_GRAYSCALE)
+    golden = cv2.imread(str(get_paths().designs / "HALO-01" / "golden_L1.jpg"), cv2.IMREAD_GRAYSCALE)
+    c = next(s for s in client.get("/api/designs/HALO-01").json()["spec"]["slots"] if s["slot_id"] == "C01")
+    box = (slice(int(c["y"]) - 60, int(c["y"]) + 60), slice(int(c["x"]) - 60, int(c["x"]) + 60))  # ring head
+    a, b = (cv2.GaussianBlur(x[box], (0, 0), 3).astype(float).ravel() for x in (img, golden))
+    shifted = cv2.GaussianBlur(np.roll(img, 40, axis=1)[box], (0, 0), 3).astype(float).ravel()
+    assert np.corrcoef(a, b)[0, 1] > 0.6 > np.corrcoef(shifted, b)[0, 1]
+
+
+def test_stream_reports_stages_in_order_then_the_result(client, missing_centre):
+    r = client.post("/api/inspect/stream", data={"sample_id": "missing_centre"})
+    assert r.headers["content-type"].startswith("text/event-stream")
+    events = sse(r.text)
+    assert [e[1]["stage"]["name"] for e in events[:-1]] == [s["name"] for s in missing_centre["stages"]]
+    name, last = events[-1]
+    assert name == "result" and last["result"]["decision"] == missing_centre["result"]["decision"]
+
+
+def test_upload_and_bad_input(client):
+    good = {"file": ("ring.png", sample_bytes("pass"), "image/png")}
+    r = client.post("/api/inspect", files=good, data={"design_id": "HALO-01", "data_source": "synthetic"})
+    assert r.status_code == 200 and r.json()["result"]["image_path"] == "ring.png"
+    assert client.post("/api/inspect", files=good).status_code == 422  # no design chosen
+    assert client.post("/api/inspect").status_code == 422  # nothing sent
+    broken = {"file": ("x.jpg", b"not an image", "image/jpeg")}
+    r = client.post("/api/inspect", files=broken, data={"design_id": "HALO-01"})
+    assert r.status_code == 422 and "could not be read" in r.json()["detail"]
+    assert client.post("/api/inspect", data={"sample_id": "nope"}).status_code == 404
+
+
+def test_blank_photo_goes_to_review_and_can_be_reopened(client):
+    """A run that stops early has no registration; it must still save, reload and print."""
+    blank = cv2.imencode(".png", np.full((400, 400, 3), 128, np.uint8))[1].tobytes()
+    r = client.post("/api/inspect", files={"file": ("blank.png", blank, "image/png")}, data={"design_id": "HALO-01"}).json()
+    assert r["result"]["decision"] == "REVIEW"
+    assert [s["name"] for s in r["stages"] if s["ms"] is not None] == ["quality"]
+    iid = r["result"]["inspection_id"]
+    assert client.post(f"/api/inspections/{iid}/save").json()["saved"] is True
+    assert client.get(f"/api/inspections/{iid}").status_code == 200
+    assert client.get(f"/api/reports/{iid}.pdf").content.startswith(b"%PDF")
+
+
+def test_suggest_design(client):
+    r = client.post("/api/designs/suggest", files={"file": ("a.png", sample_bytes("pass"), "image/png")}).json()
+    assert len(r) == 10 and [x["distance"] for x in r] == sorted(x["distance"] for x in r)
+
+
+# --- save, review, reinspect ---------------------------------------------------------------------------
+def test_save_review_override_and_reinspect(client, missing_centre):
+    iid = missing_centre["result"]["inspection_id"]
+    assert client.post(f"/api/review/{iid}", json={"reviewer": "A", "final_decision": "PASS"}).status_code == 404  # unsaved
+    r = client.post(f"/api/inspections/{iid}/send-to-review", json={"reason": "please check"}).json()
+    assert r["saved"] is True and r["result"]["decision"] == missing_centre["result"]["decision"]
+    pending = client.get("/api/review").json()["pending"]
+    assert next(p for p in pending if p["inspection_id"] == iid)["why"] == "please check"
+
+    assert client.post(f"/api/review/{iid}", json={"reviewer": "  ", "final_decision": "PASS"}).status_code == 422
+    rec = client.post(f"/api/review/{iid}", json={"reviewer": "Asha", "final_decision": "REJECT", "note": "seat bent"}).json()
+    assert rec["original_decision"] == "REWORK" and rec["data_source"] == "synthetic"
+    q = client.get("/api/review").json()
+    assert iid not in {p["inspection_id"] for p in q["pending"]}
+    assert q["stats"]["n_overrides_of_auto_decisions"] == 1 and q["stats"]["override_rate"] == 1.0
+
+    r = client.post(f"/api/inspections/{iid}/reinspect", data={"sample_id": "pass"}).json()
+    assert "C01" in r["comparison"]["resolved"]
+    assert r["after"]["result"]["parent_inspection_id"] == iid and r["after"]["saved"] is True
+
+
+def test_stored_inspection_keeps_its_pictures(client, missing_centre):
+    """After a restart only the database is left; the pictures must come from there."""
+    from jewelinspect.api.app import engine
+
+    iid = missing_centre["result"]["inspection_id"]
+    client.post(f"/api/inspections/{iid}/save")
+    engine.runs.clear()
+    r = client.get(f"/api/inspections/{iid}").json()
+    assert r["images"]["photo"] and r["images"]["overlay"] and r["images"]["aligned"] and r["images"]["glare_layer"] is None
+    for url in filter(None, r["images"].values()):
+        assert client.get(url).status_code == 200
+
+
+def test_list_filters(client):
+    page = client.get("/api/inspections", params={"limit": 1}).json()
+    assert page["total"] > 1 and len(page["items"]) == 1
+    only = client.get("/api/inspections", params={"decision": "REWORK"}).json()["items"]
+    assert only and {i["decision"] for i in only} == {"REWORK"}
+    assert client.get("/api/inspections", params={"decision": "MAYBE"}).status_code == 422
+
+
+# --- batch, analytics -------------------------------------------------------------------------------------
+def test_batch_from_zip_then_analytics_csv_pdf(client):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("tray/one.png", sample_bytes("pass"))
+        z.writestr("tray/two.png", sample_bytes("missing_centre"))
+        z.writestr("tray/broken.jpg", b"oops")
+        z.writestr("../notes.txt", "ignored")
+    form = {"design_id": "HALO-01", "batch_id": "T-1", "data_source": "synthetic"}
+    r = client.post("/api/batch", files=[("files", ("tray.zip", buf.getvalue(), "application/zip"))], data=form)
+    events = sse(r.text)
+    assert [e[0] for e in events] == ["piece"] * 3 + ["done"]
+    assert {e[1]["file"]: e[1]["row"]["decision"] for e in events[:3]} == {"one.png": "PASS", "two.png": "REWORK",
+                                                                           "broken.jpg": "REVIEW"}
+    assert client.post("/api/batch", files=[("files", ("a.png", sample_bytes("pass"), "image/png"))], data=form).status_code == 409
+    assert client.post("/api/batch", files=[("files", ("a.zip", b"x", "application/zip"))],
+                       data={"design_id": "HALO-01"}).status_code == 422
+    assert next(b for b in client.get("/api/batches").json() if b["batch_id"] == "T-1")["inspections"] == 3
+
+    a = client.get("/api/analytics", params={"batch": "T-1"}).json()
+    assert a["data_sources"] == ["synthetic"] and a["kpis"]["inspections"] == 3
+    assert a["kpis"]["first_pass_yield"] == pytest.approx(1 / 3)
+    assert a["pareto"][-1]["cumulative_share"] == pytest.approx(1)
+    assert next(s for s in a["slot_rates"] if s["slot_id"] == "C01")["not_ok_rate"] == pytest.approx(1 / 2)
+    assert client.get("/api/batches/T-1.csv").text.count("\n") == 4
+    assert client.get("/api/reports/batch/T-1.pdf").content.startswith(b"%PDF")
+
+
+def test_kpis_agree_with_the_streamlit_app(client):
+    from jewelinspect.store.db import kpis
+
+    a, k = client.get("/api/analytics").json(), kpis()
+    assert a["kpis"] == {x: k[x] for x in ("inspections", "first_pass_yield", "review_rate", "top_defect")}
+    assert a["decision_mix"] == k["decision_mix"]
+
+
+def test_empty_analytics_has_no_invented_numbers(client):
+    a = client.get("/api/analytics", params={"batch": "does-not-exist"}).json()
+    assert a["kpis"] == {"inspections": 0, "first_pass_yield": None, "review_rate": None, "top_defect": None}
+
+
+# --- evidence ----------------------------------------------------------------------------------------------
+def test_results_are_the_files_and_gaps_are_named(client):
+    r = client.get("/api/results").json()
+    for f in r["files"].values():
+        assert f["data"] == json.loads((get_paths().root / f["file"]).read_text(encoding="utf-8"))
+        assert f["data_source"] in ("synthetic", "real", "simulated-demo")
+    for x in r["missing"]:
+        assert x["status"] == "not yet measured" and not (get_paths().root / x["file"]).exists()
+    assert len(r["missing"]) + sum(k.startswith("E") for k in r["files"]) == 9
+
+
+def test_eda_has_insights_and_leaks_no_personal_path(client):
+    r = client.get("/api/eda")
+    e = r.json()
+    assert "Users" not in r.text and "OneDrive" not in r.text
+    assert len(e["figures"]) >= 20 and all(f["insight"] for f in e["figures"])
+    assert len(e["tests"]) == 4 and len(e["decisions"]) >= 5
+    assert client.get(e["figures"][0]["image_url"]).headers["content-type"] == "image/png"
+    assert client.get("/api/eda/figures/registration_eval.png").status_code == 404  # only listed figures
+
+
+# --- simulator ------------------------------------------------------------------------------------------------
+@pytest.mark.slow
+def test_simulator_names_the_drifting_slot(client):
+    """The scenario of the demo (all defaults). The alert needs a 15-piece baseline and 3 flagged pieces after it."""
+    done = sse(client.get("/api/sim/stream", params={"pieces": 30}).text)[-1][1]
+    assert done["first_alert_slot"] == "H01" and done["first_alert_piece"] > done["drift_after"]
+
+
+def test_simulator_stream_is_labelled_and_checks_input(client):
+    events = sse(client.get("/api/sim/stream", params={"pieces": 5}).text)
+    assert [e[0] for e in events] == ["piece"] * 5 + ["done"]
+    assert {(e[1]["label"], e[1]["data_source"]) for e in events} == {("SIMULATION", "simulated-demo")}
+    assert client.get("/api/sim/stream", params={"drift_slot": "X99"}).status_code == 422
+    assert client.get("/api/sim/stream", params={"design": "PAVE-01"}).status_code == 422
+
+
+# --- errors, offline -------------------------------------------------------------------------------------------
+def test_errors_are_friendly(client, monkeypatch):
+    from jewelinspect.api import app as api
+
+    def boom(*a, **k):
+        raise RuntimeError("secret detail")
+
+    monkeypatch.setattr(api.engine, "inspect", boom)
+    r = client.post("/api/inspect", data={"sample_id": "pass"})
+    assert r.status_code == 500 and "secret" not in r.text and "try again" in r.json()["detail"]
+    name, data = sse(client.post("/api/inspect/stream", data={"sample_id": "pass"}).text)[-1]
+    assert name == "error" and "secret" not in data["detail"]
+    assert client.get("/api/nothing-here").status_code == 404
+
+
+def test_anomaly_backbone_loads_without_network(monkeypatch):
+    """A fresh clone must not download ResNet-18 (audit finding 2)."""
+    import torch
+
+    from jewelinspect.models.patchcore import Backbone
+
+    def no_download(*a, **k):
+        raise AssertionError("tried to download weights")
+
+    monkeypatch.setattr(torch.hub, "load_state_dict_from_url", no_download)
+    assert Backbone("resnet18")([np.zeros((64, 64, 3), np.uint8)]).shape[1] == 384

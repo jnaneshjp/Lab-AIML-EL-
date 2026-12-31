@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import shutil
+from pathlib import Path
 
 from jewelinspect.config import get_paths
 
@@ -44,12 +45,20 @@ def export_demo() -> dict:
             if f.exists():
                 shutil.copy2(f, d / f.name)
         copied["anomaly"] = d
+        from jewelinspect.models.patchcore import export_backbone
+
+        export_backbone()  # without it a fresh clone would try to download ResNet-18
+    write_readme(demo)
     size = sum(f.stat().st_size for f in demo.rglob("*") if f.is_file()) / 1e6
+    if size > LIMIT_MB:
+        raise RuntimeError(f"demo weights are {size:.1f} MB > {LIMIT_MB} MB")
+    return {"copied": {k: str(v.relative_to(p.root)) for k, v in copied.items()}, "size_mb": round(size, 1)}
+
+
+def write_readme(demo: Path) -> None:
+    size = sum(f.stat().st_size for f in demo.rglob("*") if f.is_file() and f.name != "README.md") / 1e6
     (demo / "README.md").write_text(
         "# Demo weights (committed)\n\nSmall copies of the trained `--standard` models (synthetic training data) so the "
         "offline demo works right after `git clone`. Regenerate with `python -m jewelinspect demo export`.\n\n"
         f"Total size: {size:.1f} MB (limit {LIMIT_MB:.0f} MB). Sources: `models/registry.json` at export time.\n",
         encoding="utf-8")
-    if size > LIMIT_MB:
-        raise RuntimeError(f"demo weights are {size:.1f} MB > {LIMIT_MB} MB")
-    return {"copied": {k: str(v.relative_to(p.root)) for k, v in copied.items()}, "size_mb": round(size, 1)}
