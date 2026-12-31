@@ -20,7 +20,7 @@ export function Logo() {
   );
 }
 
-const pill = "flex h-10 items-center gap-1.5 rounded-full px-4 font-medium transition-colors duration-200";
+const pill = "flex h-10 items-center gap-1.5 rounded-full px-4 projector:px-2.5 font-medium whitespace-nowrap transition-colors duration-200";
 
 /** One bar for the whole app: the screens of the talk are always visible, the rest is under "More". */
 export function TopNav() {
@@ -29,10 +29,10 @@ export function TopNav() {
   const inMore = MORE.find((s) => s.path === pathname);
   return (
     <header className="sticky top-0 z-20 border-b bg-background">
-      <div className="mx-auto flex h-16 max-w-[90rem] items-center gap-4 px-4 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-[90rem] items-center gap-4 projector:gap-2 px-4 lg:px-8">
         <MobileMenu />
         <Logo />
-        <nav aria-label="Screens" className="mx-auto hidden items-center gap-1 lg:flex projector:lg:hidden projector:xl:flex">
+        <nav aria-label="Screens" className="mx-auto hidden items-center gap-1 projector:gap-0 lg:flex projector:lg:hidden projector:xl:flex">
           {MAIN.map(({ path, label }) => (
             <NavLink key={path} to={path} className={({ isActive }) => cn(pill, isActive ? "bg-foreground text-background" : "hover:bg-muted")}>
               {label}

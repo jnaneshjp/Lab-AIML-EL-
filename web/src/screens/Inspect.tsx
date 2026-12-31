@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
@@ -12,8 +12,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CONCEPTS } from "@/concepts";
-import { get, useSamples } from "@/lib/api";
-import { runInspection, type Inspection, type Job, type Stage } from "@/lib/inspect";
+import { useInspection, useSamples } from "@/lib/api";
+import { runInspection, type Job, type Stage } from "@/lib/inspect";
 import { cn } from "@/lib/utils";
 
 const RESULT = CONCEPTS.length; // the step after the last stage
@@ -33,12 +33,7 @@ export function Inspect() {
   const [open, setOpen] = useState(RESULT);
   const run_no = useRef(0);
 
-  const finished = useQuery({
-    queryKey: ["inspection", id],
-    queryFn: () => get<Inspection>(`/api/inspections/${id}`),
-    enabled: !!id,
-    staleTime: Infinity, // a finished inspection never changes, except through the buttons that update it here
-  });
+  const finished = useInspection(id);
 
   const run = useCallback(async (next: Job) => {
     const mine = ++run_no.current; // a newer run, or leaving the screen, makes this one stop updating it

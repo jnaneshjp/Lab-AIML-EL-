@@ -11,7 +11,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-from jewelinspect.schemas import DataSource, Decision, DesignSpec, InspectionResult
+from jewelinspect.schemas import DataSource, Decision, DesignSpec, InspectionResult, Policy, Role, Shape
 
 StageName = Literal["quality", "preprocess", "detect", "register", "anomaly", "verify", "decide"]
 
@@ -51,6 +51,37 @@ class DesignDetail(BaseModel):
 class DesignMatch(BaseModel):
     design_id: str
     distance: float  # silhouette distance, lower is closer
+
+
+class SlotDraft(BaseModel):
+    """One proposed stone position. A person checks it before it becomes part of a design."""
+
+    slot_id: str = Field(min_length=1, max_length=12)
+    role: Role
+    shape: Shape = "round"
+    x: float
+    y: float
+    diameter: float = Field(gt=0)
+    colour: str = Field(pattern="^#[0-9A-Fa-f]{6}$")
+    colour_name: str = "white"
+    tol_offset: float = Field(gt=0, le=1)
+    tol_size: float = Field(gt=0, le=1)
+
+
+class DesignProposal(BaseModel):
+    image_url: str  # the photo in the design frame; the slots refer to its pixels
+    canonical_size: int
+    slots: list[SlotDraft]
+
+
+class NewDesign(BaseModel):
+    # the id becomes a folder name, so nothing that could be part of a path is allowed
+    design_id: str = Field(pattern="^[A-Za-z0-9][A-Za-z0-9_-]{1,23}$")
+    name: str = Field(min_length=1, max_length=60)
+    category: str = Field(default="ring", max_length=30)
+    symmetry_order: int = Field(default=1, ge=1, le=24)
+    data_source: DataSource = "real"
+    slots: list[SlotDraft] = Field(min_length=1, max_length=100)
 
 
 class SampleCase(BaseModel):
@@ -321,6 +352,27 @@ class SimDone(BaseModel):
     drift_after: int
     first_alert_piece: int | None
     first_alert_slot: str | None
+
+
+class PolicyView(BaseModel):
+    text: str  # the file as written, with its comments
+    policy: Policy  # the values in force, with the calibrated ones applied
+    can_undo: bool
+
+
+class PolicyIn(BaseModel):
+    text: str = Field(max_length=50_000)
+
+
+class DemoProgress(BaseModel):
+    share: float
+    text: str
+
+
+class DemoDone(BaseModel):
+    inspections: int
+    pending_reviews: int
+    data_source: DataSource = "simulated-demo"
 
 
 class StreamError(BaseModel):

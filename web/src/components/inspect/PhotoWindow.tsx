@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Schemas } from "@/lib/api";
 
 export const RATIO = 3 / 4; // height ÷ width of every window on a photo
@@ -19,11 +20,18 @@ export function frame(circles: Circle[], width: number, room = 1.12): View {
   return { w, x: (x0 + x1 - w) / 2, y: (y0 + y1 - w * RATIO) / 2 };
 }
 
+/** Where to look on an inspected photo. If the design could not be matched to it, the slot places are guesses: show it all. */
+export function resultView(result: Schemas["InspectionResult"]): View {
+  const width = result.image_size?.[0] ?? 640;
+  return frame(result.registration?.ok ? photoCircles(result.slots!) : [], width);
+}
+
 /** A picture seen through a window. `size` is the size the coordinates refer to, not the size of the file. */
-export function PhotoWindow({ href, alt, view, size, className }: { href: string; alt: string; view: View; size: [number, number]; className?: string }) {
+export function PhotoWindow({ href, alt, view, size, className, children }: { href: string; alt: string; view: View; size: [number, number]; className?: string; children?: ReactNode }) {
   return (
     <svg viewBox={`${view.x} ${view.y} ${view.w} ${view.w * RATIO}`} role="img" aria-label={alt} className={className ?? "block aspect-4/3 w-full rounded-lg bg-black"}>
       <image href={href} width={size[0]} height={size[1]} />
+      {children}
     </svg>
   );
 }

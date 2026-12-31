@@ -1,4 +1,5 @@
 import { get, type Schemas } from "./api";
+import { events } from "./stream";
 
 export type Inspection = Schemas["Inspection"];
 export type Stage = Schemas["Stage"];
@@ -16,35 +17,17 @@ function form(job: Job) {
   return data;
 }
 
-/** Run the pipeline. `onStage` is called as each real stage ends; the promise gives the finished inspection.
- *  EventSource cannot send a photo, so the event stream is read from an ordinary POST. */
+/** Run the pipeline. `onStage` is called as each real stage ends; the promise gives the finished inspection. */
 export async function runInspection(job: Job, onStage: (stage: Stage) => void): Promise<Inspection> {
-  const response = await fetch("/api/inspect/stream", { method: "POST", body: form(job) }).catch(() => {
-    throw new Error("The JewelInspect server is not answering. Check that `python -m jewelinspect serve` is still running.");
-  });
-  if (!response.ok || !response.body) {
-    const body = await response.json().catch(() => null);
-    throw new Error(typeof body?.detail === "string" ? body.detail : "The server could not inspect this photo.");
+  const run = events<{ stage: { stage: Stage }; result: Inspection }>("/api/inspect/stream", { method: "POST", body: form(job) });
+  for await (const event of run) {
+    if (event[0] === "result") return event[1];
+    onStage(event[1].stage);
   }
-  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
-  let text = "";
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) throw new Error("The inspection stopped before it was finished. Please try again.");
-    text += value;
-    const events = text.split("\n\n"); // an empty line ends an event; the last piece may be incomplete
-    text = events.pop()!;
-    for (const event of events) {
-      const [name, data] = event.split("\n").map((line) => line.slice(line.indexOf(": ") + 2));
-      const body = JSON.parse(data);
-      if (name === "stage") onStage(body.stage);
-      if (name === "error") throw new Error(body.detail);
-      if (name === "result") return body;
-    }
-  }
+  throw new Error("The inspection stopped before it was finished. Please try again.");
 }
 
-/** POST without a photo: save, send to review. */
+/** POST without a photo: save, send to review, store a review. */
 export const post = <T>(path: string, body?: object) => get<T>(path, {
   method: "POST", ...(body && { body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }),
 });

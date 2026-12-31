@@ -126,3 +126,31 @@
   line-height: 0.92;
   text-wrap: balance;
 }
+
+/* Form fields look the same on every screen */
+@utility field {
+  height: 2.75rem;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--control);
+  border-radius: 0.75rem;
+  background: var(--background);
+  color: var(--foreground);
+  padding-inline: 0.75rem;
+}
+/* The conveyor belt of the simulator */
+@utility belt {
+  height: 0.75rem;
+  border-radius: 999px;
+  background: repeating-linear-gradient(90deg, var(--muted) 0 28px, var(--border) 28px 32px);
+}
+@utility belt-moving {
+  animation: belt 0.8s linear infinite;
+}
+@keyframes belt { to { background-position-x: 32px; } }
+
+/* Progress bars: Chrome draws them green as soon as they get a height of their own. */
+progress { appearance: none; overflow: hidden; border-radius: 9999px; background: var(--muted); }
+progress::-webkit-progress-bar { background: var(--muted); }
+progress::-webkit-progress-value { background: var(--accent); }
+progress::-moz-progress-bar { background: var(--accent); }

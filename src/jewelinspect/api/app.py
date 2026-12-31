@@ -14,15 +14,17 @@ import re
 import tempfile
 import threading
 import zipfile
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import datetime
 from pathlib import Path
 from typing import Annotated
 
 import numpy as np
+import pandas as pd
+import yaml
 from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response, StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from jewelinspect import __version__
 from jewelinspect.api import evidence
@@ -32,7 +34,8 @@ from jewelinspect.api.engine import Engine, Run, decode
 from jewelinspect.api.pictures import data_url
 from jewelinspect.config import get_paths
 from jewelinspect.designs.spec_io import list_design_ids, load_spec
-from jewelinspect.schemas import DataSource, Decision, ReviewRecord
+from jewelinspect.policy import apply_overrides, load_policy, policy_path
+from jewelinspect.schemas import DataSource, Decision, Policy, ReviewRecord
 from jewelinspect.store import db
 from jewelinspect.synth.demo_cases import cases_dir, load_cases
 
@@ -65,6 +68,24 @@ def sse(events: Iterator[tuple[str, BaseModel]]) -> StreamingResponse:
             error = m.StreamError(detail="The run stopped because of an error. Please try again.")
             yield f"event: error\ndata: {error.model_dump_json()}\n\n"
     return StreamingResponse(lines(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
+
+
+def from_worker(work: Callable[[Callable[[str, BaseModel], None]], None]) -> Iterator[tuple[str, BaseModel]]:
+    """Run ``work(send)`` in a thread and yield what it sends, for code that reports progress through a callback."""
+    inbox: queue.Queue = queue.Queue()
+
+    def run() -> None:
+        try:
+            work(lambda name, data: inbox.put((name, data)))
+            inbox.put(None)
+        except Exception as exc:  # handed over so that ``sse`` can report it
+            inbox.put(exc)
+
+    threading.Thread(target=run, daemon=True).start()
+    while (item := inbox.get()) is not None:
+        if isinstance(item, Exception):
+            raise item
+        yield item
 
 
 def need_design(design_id: str) -> str:
@@ -173,6 +194,46 @@ def suggest(file: Annotated[UploadFile, File()]) -> list[m.DesignMatch]:
     return [m.DesignMatch(design_id=d, distance=s) for d, s in suggest_design(img)]
 
 
+def golden_photo(file: UploadFile) -> np.ndarray:
+    img = decode(read_upload(file))
+    if img is None:
+        raise HTTPException(422, "This file could not be read as an image.")
+    return img
+
+
+@app.post("/api/designs/propose")
+def propose_design(file: Annotated[UploadFile, File()]) -> m.DesignProposal:
+    """First step of registering a design: find the stones on a photo of a good piece. Nothing is stored."""
+    from jewelinspect.designs.golden import propose_slots
+
+    canonical, table = propose_slots(golden_photo(file))
+    return m.DesignProposal(image_url=data_url(canonical, canonical.shape[0]), canonical_size=canonical.shape[0],
+                            slots=[m.SlotDraft(**{k: r[k] for k in m.SlotDraft.model_fields}) for r in records(table)])
+
+
+@app.post("/api/designs", status_code=201)
+def register_design(file: Annotated[UploadFile, File()], design: Annotated[str, Form()]) -> m.DesignDetail:
+    """Second step: the same photo with the slots a person has checked (``design`` = a NewDesign as JSON)."""
+    from jewelinspect.designs.golden import build_spec, save_design, to_canonical
+    from jewelinspect.designs.spec_io import validate_spec
+
+    try:
+        new = m.NewDesign.model_validate_json(design)
+    except ValidationError as exc:
+        raise HTTPException(422, problems(exc)) from exc
+    if new.design_id in list_design_ids():  # an existing reference must never be replaced by accident
+        raise HTTPException(409, f"{new.design_id} already exists. Choose another id.")
+    canonical = to_canonical(golden_photo(file))
+    spec, zones = build_spec(new.design_id, new.name, canonical, pd.DataFrame([s.model_dump() for s in new.slots]),
+                             category=new.category, symmetry_order=new.symmetry_order)
+    errors = validate_spec(spec)
+    if errors:
+        raise HTTPException(422, "This design cannot be saved: " + "; ".join(errors) + ".")
+    save_design(spec, canonical, zones)
+    db.upsert_design(spec, data_source=new.data_source)
+    return m.DesignDetail(spec=spec, golden_url=f"/api/designs/{spec.design_id}/golden.jpg")
+
+
 @app.get("/api/samples")
 def samples() -> list[m.SampleCase]:
     return [m.SampleCase(**{k: c[k] for k in ("id", "title", "design_id", "data_source", "built_in_defects",
@@ -215,26 +276,11 @@ def inspect_stream(file: PhotoFile = None, sample_id: SampleId = None, design_id
     """The same inspection, but each stage is reported when it finishes: ``stage`` events, then one ``result``."""
     img, design_id, source, name = photo_from(file, sample_id, design_id, data_source)
 
-    def events() -> Iterator[tuple[str, BaseModel]]:
-        inbox: queue.Queue = queue.Queue()  # worker thread → this generator
-
-        def work() -> None:
-            try:
-                run = engine.inspect(img, design_id, source, image_path=name,
-                                     on_stage=lambda s, ms, pic: inbox.put(("stage", stage_event(s, ms, pic))))
-                inbox.put(("result", engine.view(run.result.inspection_id)))
-            except Exception as exc:  # handed over so the generator can report it
-                inbox.put(("failed", exc))
-
-        threading.Thread(target=work, daemon=True).start()
-        while True:
-            kind, data = inbox.get()
-            if kind == "failed":
-                raise data
-            yield kind, data
-            if kind == "result":
-                return
-    return sse(events())
+    def work(send: Callable[[str, BaseModel], None]) -> None:
+        run = engine.inspect(img, design_id, source, image_path=name,
+                             on_stage=lambda s, ms, pic: send("stage", stage_event(s, ms, pic)))
+        send("result", engine.view(run.result.inspection_id))
+    return sse(from_worker(work))
 
 
 @app.get("/api/images/{inspection_id}/{name}")
@@ -281,12 +327,14 @@ def send_to_review(inspection_id: str, body: m.SendToReviewIn) -> m.Inspection:
 
 @app.post("/api/inspections/{inspection_id}/reinspect")
 def reinspect(inspection_id: str, file: PhotoFile = None, sample_id: SampleId = None) -> m.Reinspection:
-    """Inspect the reworked piece and compare. Both inspections are saved, linked by the parent id."""
+    """Inspect the reworked piece and compare. Both inspections are saved, linked by the parent id.
+
+    The second look is not part of the batch: a batch summary describes the tray as it first came in."""
     before = need_result(inspection_id)
     # the new photo keeps the piece's data source, except that a sample case is always synthetic
     img, design_id, source, name = photo_from(file, sample_id, before.design_id, before.data_source)
     engine.save(inspection_id)
-    run = engine.inspect(img, design_id, source, image_path=name, piece_id=before.piece_id, batch_id=before.batch_id,
+    run = engine.inspect(img, design_id, source, image_path=name, piece_id=before.piece_id,
                          parent_inspection_id=inspection_id)
     engine.save(run.result.inspection_id)
     return m.Reinspection(before=before, after=engine.view(run.result.inspection_id),
@@ -342,7 +390,7 @@ def batch_files(files: list[UploadFile]) -> list[tuple[str, bytes]]:
     return out
 
 
-@app.post("/api/batch", responses={200: {"model": m.BatchEvent}})
+@app.post("/api/batch", responses={200: {"model": m.BatchEvent | m.BatchDone}})
 def batch(files: Annotated[list[UploadFile], File()], design_id: Annotated[str, Form()],
           batch_id: Annotated[str | None, Form()] = None, data_source: Source = "real") -> StreamingResponse:
     """Inspect and save every photo: one ``piece`` event each, then ``done``. Unreadable files go to REVIEW."""
@@ -411,7 +459,7 @@ def eda_figure(name: str) -> FileResponse:
 
 
 # --- production-line simulator (always labelled SIMULATION) ----------------------------------------------
-@app.get("/api/sim/stream", responses={200: {"model": m.SimEvent}})
+@app.get("/api/sim/stream", responses={200: {"model": m.SimEvent | m.SimDone}})
 def simulate(design: str = "HALO-01", pieces: Annotated[int, Query(ge=5, le=200)] = 40, drift_slot: str = "H01",
              drift_after: Annotated[int, Query(ge=5, le=100)] = 15, drift_rate: Annotated[float, Query(ge=0, le=1)] = 0.8,
              kind: Annotated[str, Query(pattern="^(missing|misaligned)$")] = "missing",
@@ -446,6 +494,76 @@ def simulate(design: str = "HALO-01", pieces: Annotated[int, Query(ge=5, le=200)
         yield "done", m.SimDone(pieces=pieces, drift_slot=drift_slot, drift_after=drift_after,
                                 first_alert_piece=first[0] if first else None, first_alert_slot=first[1] if first else None)
     return sse(events())
+
+
+# --- settings: decision policy and demo data ---------------------------------------------------------------
+def problems(exc: ValidationError) -> str:
+    """Pydantic's error list as one readable sentence per field."""
+    return " ".join(f"{'.'.join(map(str, e['loc'])) or 'file'}: {e['msg']}." for e in exc.errors()[:5])
+
+
+def policy_view() -> m.PolicyView:
+    path = policy_path()
+    return m.PolicyView(text=path.read_text(encoding="utf-8"), policy=load_policy(), can_undo=policy_backup().exists())
+
+
+def policy_backup() -> Path:
+    return policy_path().with_suffix(".yaml.bak")  # the same file the Streamlit page writes
+
+
+@app.get("/api/policy")
+def get_policy() -> m.PolicyView:
+    return policy_view()
+
+
+@app.put("/api/policy")
+def put_policy(body: m.PolicyIn) -> m.PolicyView:
+    """Check the text first; only a valid policy replaces the file. The previous one is kept for undo."""
+    try:
+        raw = yaml.safe_load(body.text)
+        if not isinstance(raw, dict):
+            raise HTTPException(422, "The policy must be a list of names and values.")
+        # the calibrated values replace some others when an inspection runs, so the result must be valid as well
+        Policy.model_validate(apply_overrides(raw, (raw.get("calibrated") or {}).get("overrides", {})))
+    except yaml.YAMLError as exc:
+        mark = getattr(exc, "problem_mark", None)
+        raise HTTPException(422, f"This is not valid YAML{f' (line {mark.line + 1})' if mark else ''}.") from exc
+    except ValidationError as exc:
+        raise HTTPException(422, problems(exc)) from exc
+    path = policy_path()
+    policy_backup().write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
+    path.write_text(body.text, encoding="utf-8")
+    return policy_view()
+
+
+@app.post("/api/policy/undo")
+def undo_policy() -> m.PolicyView:
+    """Go back to the policy before the last change. The backup is used up, so undo works once per change."""
+    backup = policy_backup()
+    if not backup.exists():
+        raise HTTPException(409, "There is no earlier policy to go back to.")
+    policy_path().write_text(backup.read_text(encoding="utf-8"), encoding="utf-8")
+    backup.unlink()
+    return policy_view()
+
+
+demo_lock = threading.Lock()
+
+
+@app.post("/api/demo/reset", responses={200: {"model": m.DemoProgress | m.DemoDone}})
+def reset_demo_data() -> StreamingResponse:
+    """Replace the simulated-demo rows by fresh ones. Real and synthetic inspections are not touched."""
+    from jewelinspect.store.demo import reset_demo, seed_demo
+
+    if demo_lock.locked():
+        raise HTTPException(409, "The demo data is already being made.")
+
+    def work(send: Callable[[str, BaseModel], None]) -> None:
+        with demo_lock:
+            reset_demo()
+            counts = seed_demo(progress=lambda share, text: send("progress", m.DemoProgress(share=share, text=text)))
+            send("done", m.DemoDone(inspections=counts["inspections"], pending_reviews=counts["pending_reviews"]))
+    return sse(from_worker(work))
 
 
 # --- PDF reports ------------------------------------------------------------------------------------------

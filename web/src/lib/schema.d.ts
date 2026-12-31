@@ -31,7 +31,11 @@ export interface paths {
         /** Designs */
         get: operations["designs_api_designs_get"];
         put?: never;
-        post?: never;
+        /**
+         * Register Design
+         * @description Second step: the same photo with the slots a person has checked (``design`` = a NewDesign as JSON).
+         */
+        post: operations["register_design_api_designs_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -86,6 +90,26 @@ export interface paths {
          * @description Designs ranked by silhouette, closest first. The operator still confirms.
          */
         post: operations["suggest_api_designs_suggest_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/designs/propose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Propose Design
+         * @description First step of registering a design: find the stones on a photo of a good piece. Nothing is stored.
+         */
+        post: operations["propose_design_api_designs_propose_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -266,6 +290,8 @@ export interface paths {
         /**
          * Reinspect
          * @description Inspect the reworked piece and compare. Both inspections are saved, linked by the parent id.
+         *
+         *     The second look is not part of the batch: a batch summary describes the tray as it first came in.
          */
         post: operations["reinspect_api_inspections__inspection_id__reinspect_post"];
         delete?: never;
@@ -453,6 +479,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Policy */
+        get: operations["get_policy_api_policy_get"];
+        /**
+         * Put Policy
+         * @description Check the text first; only a valid policy replaces the file. The previous one is kept for undo.
+         */
+        put: operations["put_policy_api_policy_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/policy/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo Policy
+         * @description Go back to the policy before the last change. The backup is used up, so undo works once per change.
+         */
+        post: operations["undo_policy_api_policy_undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/demo/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Demo Data
+         * @description Replace the simulated-demo rows by fresh ones. Real and synthetic inspections are not touched.
+         */
+        post: operations["reset_demo_data_api_demo_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reports/batch/{batch_id}.pdf": {
         parameters: {
             query?: never;
@@ -509,6 +596,13 @@ export interface components {
             /** Trend */
             trend: components["schemas"]["TrendDay"][];
             reviews: components["schemas"]["ReviewStats"];
+        };
+        /** BatchDone */
+        BatchDone: {
+            /** Batch Id */
+            batch_id: string;
+            /** Total */
+            total: number;
         };
         /** BatchEvent */
         BatchEvent: {
@@ -608,6 +702,24 @@ export interface components {
              */
             data_source: "synthetic" | "real" | "simulated-demo";
         };
+        /** Body_propose_design_api_designs_propose_post */
+        Body_propose_design_api_designs_propose_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        };
+        /** Body_register_design_api_designs_post */
+        Body_register_design_api_designs_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /** Design */
+            design: string;
+        };
         /** Body_reinspect_api_inspections__inspection_id__reinspect_post */
         Body_reinspect_api_inspections__inspection_id__reinspect_post: {
             /**
@@ -665,6 +777,26 @@ export interface components {
             after: {
                 [key: string]: string;
             };
+        };
+        /** CostPolicy */
+        CostPolicy: {
+            /** Escape */
+            escape: number;
+            /** False Reject */
+            false_reject: number;
+            /** False Rework */
+            false_rework: number;
+            /** Under Reject */
+            under_reject: number;
+            /** Review */
+            review: number;
+        };
+        /** DecisionPolicy */
+        DecisionPolicy: {
+            /** Max Critical Before Reject */
+            max_critical_before_reject: number;
+            /** Pass Min Quality */
+            pass_min_quality: number;
         };
         /**
          * Defect
@@ -735,6 +867,36 @@ export interface components {
              */
             evidence: string;
         };
+        /** DefectPolicy */
+        DefectPolicy: {
+            /** Base */
+            base: number;
+            /**
+             * Reworkable
+             * @default true
+             */
+            reworkable: boolean;
+        };
+        /** DemoDone */
+        DemoDone: {
+            /** Inspections */
+            inspections: number;
+            /** Pending Reviews */
+            pending_reviews: number;
+            /**
+             * Data Source
+             * @default simulated-demo
+             * @enum {string}
+             */
+            data_source: "synthetic" | "real" | "simulated-demo";
+        };
+        /** DemoProgress */
+        DemoProgress: {
+            /** Share */
+            share: number;
+            /** Text */
+            text: string;
+        };
         /** DesignDefects */
         DesignDefects: {
             /** Design Id */
@@ -756,6 +918,15 @@ export interface components {
             design_id: string;
             /** Distance */
             distance: number;
+        };
+        /** DesignProposal */
+        DesignProposal: {
+            /** Image Url */
+            image_url: string;
+            /** Canonical Size */
+            canonical_size: number;
+            /** Slots */
+            slots: components["schemas"]["SlotDraft"][];
         };
         /**
          * DesignSpec
@@ -909,6 +1080,18 @@ export interface components {
             p_value: number;
             /** Conclusion */
             conclusion: string;
+        };
+        /** ExtentPolicy */
+        ExtentPolicy: {
+            /** Scratch Ref Length */
+            scratch_ref_length: number;
+            /** Anomaly Ref Area */
+            anomaly_ref_area: number;
+            /**
+             * Min Extent
+             * @default 0.1
+             */
+            min_extent: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1099,6 +1282,13 @@ export interface components {
             /** Top Defect */
             top_defect: string | null;
         };
+        /** LevelPolicy */
+        LevelPolicy: {
+            /** Major */
+            major: number;
+            /** Critical */
+            critical: number;
+        };
         /** MissingResult */
         MissingResult: {
             /** File */
@@ -1122,6 +1312,18 @@ export interface components {
             /** Anomaly Backbone */
             anomaly_backbone: boolean;
         };
+        /** NonReworkableRule */
+        NonReworkableRule: {
+            /** All Of */
+            all_of: ("missing_stone" | "misaligned_stone" | "wrong_stone" | "tilted_stone" | "prong_defect" | "scratch" | "surface_anomaly")[];
+            /**
+             * Same Slot
+             * @default true
+             */
+            same_slot: boolean;
+            /** Role */
+            role?: ("centre" | "side" | "accent") | null;
+        };
         /** ParetoBar */
         ParetoBar: {
             /** Type */
@@ -1130,6 +1332,64 @@ export interface components {
             n: number;
             /** Cumulative Share */
             cumulative_share: number;
+        };
+        /**
+         * Policy
+         * @description Validated view of configs/policy.yaml.
+         */
+        Policy: {
+            /**
+             * Version
+             * @default 1
+             */
+            version: number;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Role Weight */
+            role_weight: {
+                [key: string]: number;
+            };
+            /** Zone Weight */
+            zone_weight: {
+                [key: string]: number;
+            };
+            /** Defects */
+            defects: {
+                [key: string]: components["schemas"]["DefectPolicy"];
+            };
+            /** Non Reworkable If */
+            non_reworkable_if?: components["schemas"]["NonReworkableRule"][];
+            levels: components["schemas"]["LevelPolicy"];
+            decision: components["schemas"]["DecisionPolicy"];
+            extent: components["schemas"]["ExtentPolicy"];
+            costs: components["schemas"]["CostPolicy"];
+            verification: components["schemas"]["VerificationPolicy"];
+            uncertainty: components["schemas"]["UncertaintyPolicy"];
+            /**
+             * Escape Target
+             * @default 0.01
+             */
+            escape_target: number;
+            /** Calibrated */
+            calibrated?: {
+                [key: string]: unknown;
+            };
+        };
+        /** PolicyIn */
+        PolicyIn: {
+            /** Text */
+            text: string;
+        };
+        /** PolicyView */
+        PolicyView: {
+            /** Text */
+            text: string;
+            policy: components["schemas"]["Policy"];
+            /** Can Undo */
+            can_undo: boolean;
         };
         /**
          * Registration
@@ -1334,6 +1594,31 @@ export interface components {
              */
             reason: string;
         };
+        /** SimDone */
+        SimDone: {
+            /**
+             * Label
+             * @default SIMULATION
+             * @constant
+             */
+            label: "SIMULATION";
+            /**
+             * Data Source
+             * @default simulated-demo
+             * @enum {string}
+             */
+            data_source: "synthetic" | "real" | "simulated-demo";
+            /** Pieces */
+            pieces: number;
+            /** Drift Slot */
+            drift_slot: string;
+            /** Drift After */
+            drift_after: number;
+            /** First Alert Piece */
+            first_alert_piece: number | null;
+            /** First Alert Slot */
+            first_alert_slot: string | null;
+        };
         /** SimEvent */
         SimEvent: {
             /**
@@ -1442,6 +1727,42 @@ export interface components {
             baseline_rate: number;
             /** P Value */
             p_value: number;
+        };
+        /**
+         * SlotDraft
+         * @description One proposed stone position. A person checks it before it becomes part of a design.
+         */
+        SlotDraft: {
+            /** Slot Id */
+            slot_id: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "centre" | "side" | "accent";
+            /**
+             * Shape
+             * @default round
+             * @enum {string}
+             */
+            shape: "round" | "oval" | "marquise" | "pear" | "princess" | "cabochon";
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** Diameter */
+            diameter: number;
+            /** Colour */
+            colour: string;
+            /**
+             * Colour Name
+             * @default white
+             */
+            colour_name: string;
+            /** Tol Offset */
+            tol_offset: number;
+            /** Tol Size */
+            tol_size: number;
         };
         /** SlotRate */
         SlotRate: {
@@ -1589,6 +1910,55 @@ export interface components {
             /** Decision If Not Defect */
             decision_if_not_defect?: ("PASS" | "REVIEW" | "REWORK" | "REJECT") | null;
         };
+        /** UncertaintyPolicy */
+        UncertaintyPolicy: {
+            /** Det Conf Band */
+            det_conf_band: [
+                number,
+                number
+            ];
+            /** Stage2 Margin Min */
+            stage2_margin_min: number;
+            /** Geometry Band */
+            geometry_band: number;
+            /** Reg Max Residual */
+            reg_max_residual: number;
+            /** Reg Min Inlier Ratio */
+            reg_min_inlier_ratio: number;
+            /**
+             * Reg Min Silhouette Iou
+             * @default 0.6
+             */
+            reg_min_silhouette_iou: number;
+            /** Glare In Slot Max */
+            glare_in_slot_max: number;
+            /**
+             * Glare In Slot Measure Max
+             * @default 0.15
+             */
+            glare_in_slot_measure_max: number;
+            /** Anomaly Band */
+            anomaly_band: [
+                number,
+                number
+            ];
+            /** Max Extra Detections */
+            max_extra_detections: number;
+            /**
+             * Extra Min Conf
+             * @default 0.75
+             */
+            extra_min_conf: number;
+            /** Count Mismatch Frac */
+            count_mismatch_frac: number;
+            /** Quality Flag Triggers */
+            quality_flag_triggers?: string[];
+            /**
+             * Tta Instability
+             * @default false
+             */
+            tta_instability: boolean;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -1601,6 +1971,37 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** VerificationPolicy */
+        VerificationPolicy: {
+            /** Match Gate */
+            match_gate: number;
+            /** Colour De Tol */
+            colour_de_tol: number;
+            /** Colour De Tol By Colour */
+            colour_de_tol_by_colour?: {
+                [key: string]: number;
+            };
+            /**
+             * Colour Rank Check
+             * @default true
+             */
+            colour_rank_check: boolean;
+            /**
+             * Colour Rank Margin
+             * @default 5
+             */
+            colour_rank_margin: number;
+            /**
+             * Use Stage2
+             * @default true
+             */
+            use_stage2: boolean;
+            /**
+             * Stage2 Min Prob
+             * @default 0.6
+             */
+            stage2_min_prob: number;
         };
         /**
          * Zone
@@ -1669,6 +2070,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DesignSummary"][];
+                };
+            };
+        };
+    };
+    register_design_api_designs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_register_design_api_designs_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DesignDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -1753,6 +2187,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DesignMatch"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propose_design_api_designs_propose_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_propose_design_api_designs_propose_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DesignProposal"];
                 };
             };
             /** @description Validation Error */
@@ -2157,7 +2624,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BatchEvent"];
+                    "application/json": components["schemas"]["BatchEvent"] | components["schemas"]["BatchDone"];
                 };
             };
             /** @description Validation Error */
@@ -2349,7 +2816,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SimEvent"];
+                    "application/json": components["schemas"]["SimEvent"] | components["schemas"]["SimDone"];
                 };
             };
             /** @description Validation Error */
@@ -2359,6 +2826,99 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_policy_api_policy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyView"];
+                };
+            };
+        };
+    };
+    put_policy_api_policy_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PolicyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    undo_policy_api_policy_undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyView"];
+                };
+            };
+        };
+    };
+    reset_demo_data_api_demo_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoProgress"] | components["schemas"]["DemoDone"];
                 };
             };
         };

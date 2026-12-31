@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CircleHelp, Eye, FileDown, Save, ScanSearch } from "lucide-react";
 import * as motion from "motion/react-client";
 import { useState, type ReactNode } from "react";
+import { Link } from "react-router";
 import { DecisionBadge, SourceBadge } from "@/components/badges";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -41,6 +42,7 @@ export function VerdictHeader({ inspection, onAgain }: { inspection: Inspection;
       client.setQueryData(["inspection", r.inspection_id], updated);
       client.invalidateQueries({ queryKey: ["analytics"] }); // the dashboard counts saved inspections
       client.invalidateQueries({ queryKey: ["inspections"] });
+      client.invalidateQueries({ queryKey: ["review"] });
     },
   });
   const sent = act.isSuccess && act.variables.path === "send-to-review";
@@ -63,9 +65,11 @@ export function VerdictHeader({ inspection, onAgain }: { inspection: Inspection;
         <Button variant="primary" onClick={onAgain}><ScanSearch aria-hidden /> Inspect another</Button>
           <Button disabled={saved || act.isPending} onClick={() => act.mutate({ path: "save" })}><Save aria-hidden /> {saved ? "Saved" : "Save"}</Button>
           <Button asChild><a href={`/api/reports/${r.inspection_id}.pdf`} download><FileDown aria-hidden /> PDF</a></Button>
-          <Button disabled={sent || act.isPending} onClick={() => act.mutate({ path: "send-to-review", body: { reason: "sent by the operator" } })}>
-            <Eye aria-hidden /> {sent ? "Sent to review" : "Send to review"}
-          </Button>
+          {sent ? <Button asChild><Link to={`/review?id=${r.inspection_id}`}><Eye aria-hidden /> Open in queue</Link></Button> : (
+            <Button disabled={act.isPending} onClick={() => act.mutate({ path: "send-to-review", body: { reason: "sent by the operator" } })}>
+              <Eye aria-hidden /> Send to review
+            </Button>
+          )}
         {act.isError && <p role="alert" className="col-span-2 max-w-sm text-sm text-reject">{act.error.message}</p>}
       </div>
     </Card>

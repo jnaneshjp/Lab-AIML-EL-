@@ -6,7 +6,7 @@ import { useDesign, type Schemas } from "@/lib/api";
 import { slotLook } from "@/lib/explain";
 import type { Inspection } from "@/lib/inspect";
 import { BeforeAfter } from "./BeforeAfter";
-import { designCircles, frame, photoCircles, PhotoWindow, RATIO, type View } from "./PhotoWindow";
+import { designCircles, frame, PhotoWindow, RATIO, resultView, type View } from "./PhotoWindow";
 import { SlotCard } from "./SlotCard";
 
 const LAYERS = { boxes: "Boxes", ids: "Slot ids", heat: "Anomaly heatmap", glare: "Glare" } as const;
@@ -19,10 +19,11 @@ export function SlotViewer({ inspection }: { inspection: Inspection }) {
   const slots = result.slots!;
   const design = useDesign(result.design_id).data;
   const [width, height] = result.image_size ?? [640, 640];
-  const start = frame(photoCircles(slots), width);
+  const matched = !!result.registration?.ok;
+  const start = resultView(result);
   const middle = [0, 1].map((i) => slots.reduce((sum, s) => sum + s.expected_xy[i], 0) / slots.length);
   const [view, setView] = useState<View>(start);
-  const [layers, setLayers] = useState<Record<Layer, boolean>>({ boxes: false, ids: true, heat: false, glare: false });
+  const [layers, setLayers] = useState<Record<Layer, boolean>>({ boxes: false, ids: matched, heat: false, glare: false });
   const [compare, setCompare] = useState(false);
   const [hover, setHover] = useState<string | null>(null);
   // the first slot worth talking about is already open, so the presenter does not have to hunt for it
@@ -136,6 +137,7 @@ export function SlotViewer({ inspection }: { inspection: Inspection }) {
               <Button size="icon" aria-label="Reset the view" onClick={() => setView(start)}><RotateCcw aria-hidden /></Button>
             </div>
           </div>
+          {!matched && <p className="border-l-3 border-review pl-3">The design could not be matched to this photo, so the marks are only guesses. Trust your eyes here.</p>}
           {shown && design ? (
             <SlotCard slot={shown} design={design} aligned={images.aligned} />
           ) : (

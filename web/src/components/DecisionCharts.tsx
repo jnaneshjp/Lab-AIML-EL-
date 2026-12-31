@@ -6,17 +6,17 @@ const ORDER: Decision[] = ["PASS", "REVIEW", "REWORK", "REJECT"];
 const COLOUR = { PASS: "var(--pass)", REVIEW: "var(--review)", REWORK: "var(--rework)", REJECT: "var(--reject)" };
 
 /** Share of each decision as one bar. The list below holds the exact numbers, so colour is never needed to read it. */
-export function DecisionMix({ mix }: { mix: Record<string, number> }) {
+export function DecisionMix({ mix, only = ORDER }: { mix: Record<string, number>; only?: Decision[] }) {
   const total = ORDER.reduce((sum, d) => sum + (mix[d] ?? 0), 0);
   return (
     <div className="space-y-5">
       <div aria-hidden className="flex h-5 gap-0.5 overflow-hidden rounded">
-        {ORDER.filter((d) => mix[d]).map((d) => (
+        {only.filter((d) => mix[d]).map((d) => (
           <div key={d} style={{ flexGrow: mix[d], background: COLOUR[d] }} />
         ))}
       </div>
       <ul className="space-y-2.5">
-        {ORDER.map((d) => (
+        {only.map((d) => (
           <li key={d} className="flex items-center justify-between gap-3">
             <DecisionBadge decision={d} />
             <span className="font-mono tabular-nums">

@@ -481,3 +481,28 @@ with the pictures of a live run, and what the system cannot do yet.
    complete picture, so the browser can jump to any of them quickly.
 3. *Q: Did you train on these films?*
    A: No. The training images come from our own generator in `synth/`.
+
+## UI upgrade U4 — the working screens
+
+**What.** Review queue, Batch, History with a second inspection, Analytics, Design library, Simulator and Settings, all in
+`web/src/screens/`. Each has one line at the top that names its AIML idea. Long jobs (batch, simulator, demo data) send one
+event per piece, so the screen fills while the work goes on.
+
+**Likely examiner questions.**
+1. *Q: What does the person's answer change?*
+   A: It is stored next to the machine's answer, which is never overwritten. The override rate shows how often a person
+   disagrees with a decision the machine took alone. We do not retrain on these answers yet.
+2. *Q: How does the simulator find the bad slot?*
+   A: Two tests. The p-chart follows the share of pieces that did not pass and has a limit three standard deviations above the
+   average. A binomial test at each slot asks how likely this many recent problems are at its usual rate. Only the second can
+   name the slot.
+3. *Q: Why can the limit of the chart be 100%?*
+   A: The limits are learned from the first few pieces. If those already vary a lot, three standard deviations reach 100%,
+   and the chart cannot signal. The screen says so. More pieces before the fault give a better limit.
+4. *Q: Is every simulated piece really inspected?*
+   A: Yes. It is drawn by our generator and goes through the same pipeline as a photo.
+5. *Q: Can you add a new design without training?*
+   A: Yes. The stones are found in one photo with Hough circles, a person corrects them, and the slots become the reference.
+   The models never saw the design, so expect more pieces to go to a person.
+6. *Q: What if somebody writes nonsense into the rules?*
+   A: The file is checked before it is saved. A wrong value is refused with the name of the field.

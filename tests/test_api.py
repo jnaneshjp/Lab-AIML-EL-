@@ -207,6 +207,7 @@ def test_save_review_override_and_reinspect(client, missing_centre):
     r = client.post(f"/api/inspections/{iid}/reinspect", data={"sample_id": "pass"}).json()
     assert "C01" in r["comparison"]["resolved"]
     assert r["after"]["result"]["parent_inspection_id"] == iid and r["after"]["saved"] is True
+    assert r["after"]["result"]["batch_id"] is None  # a reworked piece must not change the summary of its batch
 
 
 def test_stored_inspection_keeps_its_pictures(client, missing_centre):
@@ -309,6 +310,83 @@ def test_simulator_stream_is_labelled_and_checks_input(client):
 
 
 # --- errors, offline -------------------------------------------------------------------------------------------
+# --- settings and new designs ------------------------------------------------------------------------------------
+@pytest.fixture
+def policy_copy(tmp_path, monkeypatch):
+    """The real policy must never be touched by a test."""
+    from jewelinspect import policy
+    from jewelinspect.api import app as api
+
+    copy = tmp_path / "policy.yaml"
+    copy.write_text(policy.policy_path().read_text(encoding="utf-8"), encoding="utf-8")
+    for module in (policy, api):
+        monkeypatch.setattr(module, "policy_path", lambda: copy)
+    return copy
+
+
+def test_policy_edit_is_checked_kept_and_undone(client, policy_copy):
+    before = client.get("/api/policy").json()
+    assert not before["can_undo"] and before["policy"]["uncertainty"]["geometry_band"] == 0.3  # calibrated value
+    changed = before["text"].replace("pass_min_quality: 80", "pass_min_quality: 85")
+    after = client.put("/api/policy", json={"text": changed}).json()
+    assert after["policy"]["decision"]["pass_min_quality"] == 85 and after["can_undo"]
+    assert "ASSUMPTION" in policy_copy.read_text(encoding="utf-8")  # the comments survive
+    undone = client.post("/api/policy/undo").json()
+    assert undone["text"] == before["text"] and not undone["can_undo"]
+    assert client.post("/api/policy/undo").status_code == 409
+
+
+@pytest.mark.parametrize(("old", "new", "says"), [
+    ("pass_min_quality: 80", "pass_min_quality: 800", "decision.pass_min_quality"),
+    ("pass_min_quality: 80}", "pass_min_quality: 80", "not valid YAML"),
+    ("levels: {major: 0.3", "levels: {major: 0.9", "levels"),
+    ("uncertainty.geometry_band: 0.3", "uncertainty.geometry_band: -3", "geometry_band"),
+])
+def test_bad_policy_is_never_saved(client, policy_copy, old, new, says):
+    text = policy_copy.read_text(encoding="utf-8")
+    assert old in text
+    r = client.put("/api/policy", json={"text": text.replace(old, new)})
+    assert r.status_code == 422 and says in r.json()["detail"]
+    assert policy_copy.read_text(encoding="utf-8") == text
+
+
+def test_register_a_design_from_a_photo(client, tmp_path, monkeypatch):
+    from jewelinspect.designs import spec_io
+
+    golden = (get_paths().designs / "SOL-01" / "golden_L1.jpg").read_bytes()
+    found = client.post("/api/designs/propose", files={"file": ("good.jpg", golden)}).json()
+    assert found["canonical_size"] == 1024 and found["slots"] and found["image_url"].startswith("data:image/jpeg")
+
+    monkeypatch.setattr(spec_io, "designs_dir", lambda root=None: tmp_path)  # do not write into data/designs
+    new = {"design_id": "TEST-01", "name": "Test ring", "slots": found["slots"]}
+    send = lambda d: client.post("/api/designs", files={"file": ("good.jpg", golden)}, data={"design": json.dumps(d)})  # noqa: E731
+    r = send(new)
+    assert r.status_code == 201 and r.json()["spec"]["source"] == "golden-image", r.text
+    assert (tmp_path / "TEST-01" / "zones.png").exists()
+    assert send(new).status_code == 409
+    assert send({**new, "design_id": "../evil"}).status_code == 422
+    twice = [found["slots"][0], found["slots"][0]]
+    r = send({**new, "design_id": "TEST-02", "slots": twice})
+    assert r.status_code == 422 and "duplicate slot ids" in r.json()["detail"]
+    assert client.post("/api/designs/propose", files={"file": ("x.jpg", b"no image")}).status_code == 422
+
+
+def test_demo_reset_reports_progress_and_only_touches_demo_rows(client, monkeypatch):
+    from jewelinspect.store import demo
+
+    calls = []
+
+    def seed(progress):
+        progress(0.5, "half")
+        return {"inspections": 7, "pending_reviews": 2}
+
+    monkeypatch.setattr(demo, "reset_demo", lambda: calls.append("reset"))
+    monkeypatch.setattr(demo, "seed_demo", seed)  # the real one inspects about 60 pieces
+    events = sse(client.post("/api/demo/reset").text)
+    assert calls == ["reset"] and events[0] == ("progress", {"share": 0.5, "text": "half"})
+    assert events[-1] == ("done", {"inspections": 7, "pending_reviews": 2, "data_source": "simulated-demo"})
+
+
 def test_errors_are_friendly(client, monkeypatch):
     from jewelinspect.api import app as api
 

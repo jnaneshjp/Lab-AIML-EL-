@@ -7,10 +7,19 @@ import { AppShell } from "./components/AppShell";
 import "./index.css";
 import { SettingsProvider } from "./lib/settings";
 import { NAV } from "./nav";
+import { Analytics } from "./screens/Analytics";
+import { Batch } from "./screens/Batch";
 import { Dashboard } from "./screens/Dashboard";
+import { Designs } from "./screens/Designs";
+import { History } from "./screens/History";
 import { Inspect } from "./screens/Inspect";
+import { NewDesign } from "./screens/NewDesign";
 import { Opening } from "./screens/Opening";
 import { Planned } from "./screens/Planned";
+import { Reinspect } from "./screens/Reinspect";
+import { Review } from "./screens/Review";
+import { Settings } from "./screens/Settings";
+import { Simulator } from "./screens/Simulator";
 
 // networkMode "always": the server is on this computer, so the app must work when the laptop is offline
 const queryClient = new QueryClient({
@@ -26,6 +35,15 @@ const router = createBrowserRouter([
     children: [
       { path: "/dashboard", element: <Dashboard /> },
       { path: "/inspect", element: <Inspect /> },
+      { path: "/review", element: <Review /> },
+      { path: "/batch", element: <Batch /> },
+      { path: "/history", element: <History /> },
+      { path: "/reinspect/:id", element: <Reinspect /> },
+      { path: "/analytics", element: <Analytics /> },
+      { path: "/designs", element: <Designs /> },
+      { path: "/designs/new", element: <NewDesign /> },
+      { path: "/simulator", element: <Simulator /> },
+      { path: "/settings", element: <Settings /> },
       ...planned.map((s) => ({
         path: s.path,
         element: <Planned key={s.path} title={s.label} about={s.about ?? ""} phase={s.phase} />,

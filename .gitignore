@@ -50,3 +50,6 @@ results/runs/*__quick.csv.gz
 # --- Web app: the built files are committed, so the demo laptop does not need Node ---
 node_modules/
 !web/dist/
+
+# made when the policy is edited in the app (one step of undo)
+configs/policy.yaml.bak

@@ -1,15 +1,16 @@
 import { Database, ScanSearch } from "lucide-react";
 import { Link } from "react-router";
-import { DecisionBadge, SourceBadge } from "@/components/badges";
+import { SourceBadge } from "@/components/badges";
 import { DailyChart, DecisionMix } from "@/components/DecisionCharts";
+import { InspectionTable } from "@/components/InspectionTable";
 import { KpiCard } from "@/components/KpiCard";
 import { EmptyState, ErrorState } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useAnalytics, useHealth, useRecent } from "@/lib/api";
+import { useAnalytics, useHealth, useInspections } from "@/lib/api";
 import { useSettings } from "@/lib/settings";
-import { label, percent, shortDate } from "@/lib/utils";
+import { label, percent } from "@/lib/utils";
 
 export function Dashboard() {
   const analytics = useAnalytics();
@@ -70,40 +71,12 @@ function Kpis({ data }: { data: ReturnType<typeof useAnalytics>["data"] }) {
 }
 
 function Recent() {
-  const recent = useRecent(6);
+  const recent = useInspections({ limit: 6 });
   if (recent.isError) return <ErrorState error={recent.error} retry={() => recent.refetch()} />;
   return (
     <Card>
-      <CardHeader title="Recent inspections" />
-      {!recent.data ? (
-        <Skeleton className="h-72" />
-      ) : (
-        // "relative" keeps the hidden screen-reader labels inside the scrolling area
-        <div className="relative overflow-x-auto">
-          <table className="w-full text-left">
-            <thead className="border-b text-sm text-muted-foreground">
-              <tr>
-                {["Piece", "Design", "Decision", "Quality", "Stones", "Source", "Time"].map((h) => (
-                  <th key={h} scope="col" className="py-2 pr-4 font-medium last:pr-0 projector:last:hidden">{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {recent.data.items.map((i) => (
-                <tr key={i.inspection_id} className="whitespace-nowrap">
-                  <td className="py-3 pr-4 font-medium">{i.piece_id ?? "No piece id"}</td>
-                  <td className="pr-4">{i.design_id}</td>
-                  <td className="pr-4"><DecisionBadge decision={i.decision} /></td>
-                  <td className="pr-4 font-mono tabular-nums">{Math.round(i.quality_score)}</td>
-                  <td className="pr-4 font-mono tabular-nums">{i.found_count}/{i.expected_count}</td>
-                  <td className="pr-4"><SourceBadge sources={[i.data_source]} /></td>
-                  <td className="text-muted-foreground projector:hidden">{shortDate(i.timestamp)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <CardHeader title="Recent inspections"><Link to="/history" className="font-medium text-accent hover:underline">See all</Link></CardHeader>
+      {recent.data ? <InspectionTable rows={recent.data.items} /> : <Skeleton className="h-72" />}
     </Card>
   );
 }

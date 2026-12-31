@@ -43,6 +43,43 @@
       }
      }
     }
+   },
+   "post": {
+    "summary": "Register Design",
+    "description": "Second step: the same photo with the slots a person has checked (``design`` = a NewDesign as JSON).",
+    "operationId": "register_design_api_designs_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_register_design_api_designs_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DesignDetail"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
    }
   },
   "/api/designs/{design_id}": {
@@ -142,6 +179,45 @@
          },
          "type": "array",
          "title": "Response Suggest Api Designs Suggest Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/designs/propose": {
+   "post": {
+    "summary": "Propose Design",
+    "description": "First step of registering a design: find the stones on a photo of a good piece. Nothing is stored.",
+    "operationId": "propose_design_api_designs_propose_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_propose_design_api_designs_propose_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DesignProposal"
         }
        }
       }
@@ -626,7 +702,7 @@
   "/api/inspections/{inspection_id}/reinspect": {
    "post": {
     "summary": "Reinspect",
-    "description": "Inspect the reworked piece and compare. Both inspections are saved, linked by the parent id.",
+    "description": "Inspect the reworked piece and compare. Both inspections are saved, linked by the parent id.\n\nThe second look is not part of the batch: a batch summary describes the tray as it first came in.",
     "operationId": "reinspect_api_inspections__inspection_id__reinspect_post",
     "parameters": [
      {
@@ -761,7 +837,15 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/BatchEvent"
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/BatchEvent"
+          },
+          {
+           "$ref": "#/components/schemas/BatchDone"
+          }
+         ],
+         "title": "Response 200 Batch Api Batch Post"
         }
        }
       }
@@ -1105,7 +1189,15 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/SimEvent"
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/SimEvent"
+          },
+          {
+           "$ref": "#/components/schemas/SimDone"
+          }
+         ],
+         "title": "Response 200 Simulate Api Sim Stream Get"
         }
        }
       }
@@ -1116,6 +1208,107 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/policy": {
+   "get": {
+    "summary": "Get Policy",
+    "operationId": "get_policy_api_policy_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PolicyView"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "summary": "Put Policy",
+    "description": "Check the text first; only a valid policy replaces the file. The previous one is kept for undo.",
+    "operationId": "put_policy_api_policy_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PolicyIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PolicyView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/policy/undo": {
+   "post": {
+    "summary": "Undo Policy",
+    "description": "Go back to the policy before the last change. The backup is used up, so undo works once per change.",
+    "operationId": "undo_policy_api_policy_undo_post",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PolicyView"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/demo/reset": {
+   "post": {
+    "summary": "Reset Demo Data",
+    "description": "Replace the simulated-demo rows by fresh ones. Real and synthetic inspections are not touched.",
+    "operationId": "reset_demo_data_api_demo_reset_post",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/DemoProgress"
+          },
+          {
+           "$ref": "#/components/schemas/DemoDone"
+          }
+         ],
+         "title": "Response 200 Reset Demo Data Api Demo Reset Post"
         }
        }
       }
@@ -1263,6 +1456,24 @@
      "reviews"
     ],
     "title": "Analytics"
+   },
+   "BatchDone": {
+    "properties": {
+     "batch_id": {
+      "type": "string",
+      "title": "Batch Id"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     }
+    },
+    "type": "object",
+    "required": [
+     "batch_id",
+     "total"
+    ],
+    "title": "BatchDone"
    },
    "BatchEvent": {
     "properties": {
@@ -1519,6 +1730,41 @@
     "type": "object",
     "title": "Body_inspect_stream_api_inspect_stream_post"
    },
+   "Body_propose_design_api_designs_propose_post": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "format": "binary",
+      "contentMediaType": "application/octet-stream",
+      "title": "File"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file"
+    ],
+    "title": "Body_propose_design_api_designs_propose_post"
+   },
+   "Body_register_design_api_designs_post": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "format": "binary",
+      "contentMediaType": "application/octet-stream",
+      "title": "File"
+     },
+     "design": {
+      "type": "string",
+      "title": "Design"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file",
+     "design"
+    ],
+    "title": "Body_register_design_api_designs_post"
+   },
    "Body_reinspect_api_inspections__inspection_id__reinspect_post": {
     "properties": {
      "file": {
@@ -1664,6 +1910,62 @@
      "after"
     ],
     "title": "Comparison"
+   },
+   "CostPolicy": {
+    "properties": {
+     "escape": {
+      "type": "number",
+      "title": "Escape"
+     },
+     "false_reject": {
+      "type": "number",
+      "title": "False Reject"
+     },
+     "false_rework": {
+      "type": "number",
+      "title": "False Rework"
+     },
+     "under_reject": {
+      "type": "number",
+      "title": "Under Reject"
+     },
+     "review": {
+      "type": "number",
+      "title": "Review"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "escape",
+     "false_reject",
+     "false_rework",
+     "under_reject",
+     "review"
+    ],
+    "title": "CostPolicy"
+   },
+   "DecisionPolicy": {
+    "properties": {
+     "max_critical_before_reject": {
+      "type": "integer",
+      "minimum": 1.0,
+      "title": "Max Critical Before Reject"
+     },
+     "pass_min_quality": {
+      "type": "number",
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Pass Min Quality"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "max_critical_before_reject",
+     "pass_min_quality"
+    ],
+    "title": "DecisionPolicy"
    },
    "Defect": {
     "properties": {
@@ -1821,6 +2123,73 @@
     "title": "Defect",
     "description": "One finding with its severity (Gap 5)."
    },
+   "DefectPolicy": {
+    "properties": {
+     "base": {
+      "type": "number",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Base"
+     },
+     "reworkable": {
+      "type": "boolean",
+      "title": "Reworkable",
+      "default": true
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "base"
+    ],
+    "title": "DefectPolicy"
+   },
+   "DemoDone": {
+    "properties": {
+     "inspections": {
+      "type": "integer",
+      "title": "Inspections"
+     },
+     "pending_reviews": {
+      "type": "integer",
+      "title": "Pending Reviews"
+     },
+     "data_source": {
+      "type": "string",
+      "enum": [
+       "synthetic",
+       "real",
+       "simulated-demo"
+      ],
+      "title": "Data Source",
+      "default": "simulated-demo"
+     }
+    },
+    "type": "object",
+    "required": [
+     "inspections",
+     "pending_reviews"
+    ],
+    "title": "DemoDone"
+   },
+   "DemoProgress": {
+    "properties": {
+     "share": {
+      "type": "number",
+      "title": "Share"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     }
+    },
+    "type": "object",
+    "required": [
+     "share",
+     "text"
+    ],
+    "title": "DemoProgress"
+   },
    "DesignDefects": {
     "properties": {
      "design_id": {
@@ -1878,6 +2247,32 @@
      "distance"
     ],
     "title": "DesignMatch"
+   },
+   "DesignProposal": {
+    "properties": {
+     "image_url": {
+      "type": "string",
+      "title": "Image Url"
+     },
+     "canonical_size": {
+      "type": "integer",
+      "title": "Canonical Size"
+     },
+     "slots": {
+      "items": {
+       "$ref": "#/components/schemas/SlotDraft"
+      },
+      "type": "array",
+      "title": "Slots"
+     }
+    },
+    "type": "object",
+    "required": [
+     "image_url",
+     "canonical_size",
+     "slots"
+    ],
+    "title": "DesignProposal"
    },
    "DesignSpec": {
     "properties": {
@@ -2224,6 +2619,34 @@
      "conclusion"
     ],
     "title": "EdaTest"
+   },
+   "ExtentPolicy": {
+    "properties": {
+     "scratch_ref_length": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "Scratch Ref Length"
+     },
+     "anomaly_ref_area": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "Anomaly Ref Area"
+     },
+     "min_extent": {
+      "type": "number",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Min Extent",
+      "default": 0.1
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "scratch_ref_length",
+     "anomaly_ref_area"
+    ],
+    "title": "ExtentPolicy"
    },
    "HTTPValidationError": {
     "properties": {
@@ -2806,6 +3229,29 @@
     ],
     "title": "Kpis"
    },
+   "LevelPolicy": {
+    "properties": {
+     "major": {
+      "type": "number",
+      "exclusiveMaximum": 1.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Major"
+     },
+     "critical": {
+      "type": "number",
+      "maximum": 1.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Critical"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "major",
+     "critical"
+    ],
+    "title": "LevelPolicy"
+   },
    "MissingResult": {
     "properties": {
      "file": {
@@ -2857,6 +3303,53 @@
     ],
     "title": "ModelStatus"
    },
+   "NonReworkableRule": {
+    "properties": {
+     "all_of": {
+      "items": {
+       "type": "string",
+       "enum": [
+        "missing_stone",
+        "misaligned_stone",
+        "wrong_stone",
+        "tilted_stone",
+        "prong_defect",
+        "scratch",
+        "surface_anomaly"
+       ]
+      },
+      "type": "array",
+      "title": "All Of"
+     },
+     "same_slot": {
+      "type": "boolean",
+      "title": "Same Slot",
+      "default": true
+     },
+     "role": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "centre",
+         "side",
+         "accent"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Role"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "all_of"
+    ],
+    "title": "NonReworkableRule"
+   },
    "ParetoBar": {
     "properties": {
      "type": {
@@ -2879,6 +3372,155 @@
      "cumulative_share"
     ],
     "title": "ParetoBar"
+   },
+   "Policy": {
+    "properties": {
+     "version": {
+      "type": "integer",
+      "title": "Version",
+      "default": 1
+     },
+     "note": {
+      "type": "string",
+      "title": "Note",
+      "default": ""
+     },
+     "role_weight": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "propertyNames": {
+       "enum": [
+        "centre",
+        "side",
+        "accent"
+       ]
+      },
+      "type": "object",
+      "title": "Role Weight"
+     },
+     "zone_weight": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "propertyNames": {
+       "enum": [
+        "centre_setting",
+        "setting",
+        "metal_front",
+        "metal_edge"
+       ]
+      },
+      "type": "object",
+      "title": "Zone Weight"
+     },
+     "defects": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/DefectPolicy"
+      },
+      "propertyNames": {
+       "enum": [
+        "missing_stone",
+        "misaligned_stone",
+        "wrong_stone",
+        "tilted_stone",
+        "prong_defect",
+        "scratch",
+        "surface_anomaly"
+       ]
+      },
+      "type": "object",
+      "title": "Defects"
+     },
+     "non_reworkable_if": {
+      "items": {
+       "$ref": "#/components/schemas/NonReworkableRule"
+      },
+      "type": "array",
+      "title": "Non Reworkable If"
+     },
+     "levels": {
+      "$ref": "#/components/schemas/LevelPolicy"
+     },
+     "decision": {
+      "$ref": "#/components/schemas/DecisionPolicy"
+     },
+     "extent": {
+      "$ref": "#/components/schemas/ExtentPolicy"
+     },
+     "costs": {
+      "$ref": "#/components/schemas/CostPolicy"
+     },
+     "verification": {
+      "$ref": "#/components/schemas/VerificationPolicy"
+     },
+     "uncertainty": {
+      "$ref": "#/components/schemas/UncertaintyPolicy"
+     },
+     "escape_target": {
+      "type": "number",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Escape Target",
+      "default": 0.01
+     },
+     "calibrated": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Calibrated"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "role_weight",
+     "zone_weight",
+     "defects",
+     "levels",
+     "decision",
+     "extent",
+     "costs",
+     "verification",
+     "uncertainty"
+    ],
+    "title": "Policy",
+    "description": "Validated view of configs/policy.yaml."
+   },
+   "PolicyIn": {
+    "properties": {
+     "text": {
+      "type": "string",
+      "maxLength": 50000,
+      "title": "Text"
+     }
+    },
+    "type": "object",
+    "required": [
+     "text"
+    ],
+    "title": "PolicyIn"
+   },
+   "PolicyView": {
+    "properties": {
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "policy": {
+      "$ref": "#/components/schemas/Policy"
+     },
+     "can_undo": {
+      "type": "boolean",
+      "title": "Can Undo"
+     }
+    },
+    "type": "object",
+    "required": [
+     "text",
+     "policy",
+     "can_undo"
+    ],
+    "title": "PolicyView"
    },
    "Registration": {
     "properties": {
@@ -3322,6 +3964,69 @@
     "type": "object",
     "title": "SendToReviewIn"
    },
+   "SimDone": {
+    "properties": {
+     "label": {
+      "type": "string",
+      "const": "SIMULATION",
+      "title": "Label",
+      "default": "SIMULATION"
+     },
+     "data_source": {
+      "type": "string",
+      "enum": [
+       "synthetic",
+       "real",
+       "simulated-demo"
+      ],
+      "title": "Data Source",
+      "default": "simulated-demo"
+     },
+     "pieces": {
+      "type": "integer",
+      "title": "Pieces"
+     },
+     "drift_slot": {
+      "type": "string",
+      "title": "Drift Slot"
+     },
+     "drift_after": {
+      "type": "integer",
+      "title": "Drift After"
+     },
+     "first_alert_piece": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "First Alert Piece"
+     },
+     "first_alert_slot": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "First Alert Slot"
+     }
+    },
+    "type": "object",
+    "required": [
+     "pieces",
+     "drift_slot",
+     "drift_after",
+     "first_alert_piece",
+     "first_alert_slot"
+    ],
+    "title": "SimDone"
+   },
    "SimEvent": {
     "properties": {
      "label": {
@@ -3552,6 +4257,86 @@
      "p_value"
     ],
     "title": "SlotAlert"
+   },
+   "SlotDraft": {
+    "properties": {
+     "slot_id": {
+      "type": "string",
+      "maxLength": 12,
+      "minLength": 1,
+      "title": "Slot Id"
+     },
+     "role": {
+      "type": "string",
+      "enum": [
+       "centre",
+       "side",
+       "accent"
+      ],
+      "title": "Role"
+     },
+     "shape": {
+      "type": "string",
+      "enum": [
+       "round",
+       "oval",
+       "marquise",
+       "pear",
+       "princess",
+       "cabochon"
+      ],
+      "title": "Shape",
+      "default": "round"
+     },
+     "x": {
+      "type": "number",
+      "title": "X"
+     },
+     "y": {
+      "type": "number",
+      "title": "Y"
+     },
+     "diameter": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "Diameter"
+     },
+     "colour": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$",
+      "title": "Colour"
+     },
+     "colour_name": {
+      "type": "string",
+      "title": "Colour Name",
+      "default": "white"
+     },
+     "tol_offset": {
+      "type": "number",
+      "maximum": 1.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Tol Offset"
+     },
+     "tol_size": {
+      "type": "number",
+      "maximum": 1.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Tol Size"
+     }
+    },
+    "type": "object",
+    "required": [
+     "slot_id",
+     "role",
+     "x",
+     "y",
+     "diameter",
+     "colour",
+     "tol_offset",
+     "tol_size"
+    ],
+    "title": "SlotDraft",
+    "description": "One proposed stone position. A person checks it before it becomes part of a design."
    },
    "SlotRate": {
     "properties": {
@@ -3980,6 +4765,125 @@
     "type": "object",
     "title": "Uncertainty"
    },
+   "UncertaintyPolicy": {
+    "properties": {
+     "det_conf_band": {
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array",
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "Det Conf Band"
+     },
+     "stage2_margin_min": {
+      "type": "number",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Stage2 Margin Min"
+     },
+     "geometry_band": {
+      "type": "number",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Geometry Band"
+     },
+     "reg_max_residual": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "Reg Max Residual"
+     },
+     "reg_min_inlier_ratio": {
+      "type": "number",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Reg Min Inlier Ratio"
+     },
+     "reg_min_silhouette_iou": {
+      "type": "number",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Reg Min Silhouette Iou",
+      "default": 0.6
+     },
+     "glare_in_slot_max": {
+      "type": "number",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Glare In Slot Max"
+     },
+     "glare_in_slot_measure_max": {
+      "type": "number",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Glare In Slot Measure Max",
+      "default": 0.15
+     },
+     "anomaly_band": {
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array",
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "Anomaly Band"
+     },
+     "max_extra_detections": {
+      "type": "integer",
+      "minimum": 0.0,
+      "title": "Max Extra Detections"
+     },
+     "extra_min_conf": {
+      "type": "number",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Extra Min Conf",
+      "default": 0.75
+     },
+     "count_mismatch_frac": {
+      "type": "number",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Count Mismatch Frac"
+     },
+     "quality_flag_triggers": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Quality Flag Triggers"
+     },
+     "tta_instability": {
+      "type": "boolean",
+      "title": "Tta Instability",
+      "default": false
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "det_conf_band",
+     "stage2_margin_min",
+     "geometry_band",
+     "reg_max_residual",
+     "reg_min_inlier_ratio",
+     "glare_in_slot_max",
+     "anomaly_band",
+     "max_extra_detections",
+     "count_mismatch_frac"
+    ],
+    "title": "UncertaintyPolicy"
+   },
    "ValidationError": {
     "properties": {
      "loc": {
@@ -4019,6 +4923,57 @@
      "type"
     ],
     "title": "ValidationError"
+   },
+   "VerificationPolicy": {
+    "properties": {
+     "match_gate": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "Match Gate"
+     },
+     "colour_de_tol": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "Colour De Tol"
+     },
+     "colour_de_tol_by_colour": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "type": "object",
+      "title": "Colour De Tol By Colour"
+     },
+     "colour_rank_check": {
+      "type": "boolean",
+      "title": "Colour Rank Check",
+      "default": true
+     },
+     "colour_rank_margin": {
+      "type": "number",
+      "minimum": 0.0,
+      "title": "Colour Rank Margin",
+      "default": 5.0
+     },
+     "use_stage2": {
+      "type": "boolean",
+      "title": "Use Stage2",
+      "default": true
+     },
+     "stage2_min_prob": {
+      "type": "number",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Stage2 Min Prob",
+      "default": 0.6
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "match_gate",
+     "colour_de_tol"
+    ],
+    "title": "VerificationPolicy"
    },
    "Zone": {
     "properties": {

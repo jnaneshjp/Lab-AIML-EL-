@@ -27,11 +27,15 @@ Last updated: 2026-11-19 (Phases 0–6 done)
   On the team's Windows laptop it runs too: samples take 1.8 to 2.5 s each (median 2.2), but the first inspection after a start
   takes about 17 s while the models load. U6 must load the models in advance.
 - [x] U3: Inspect screen, richer look, an AIML explanation for every pipeline stage, and the draft one-presenter flow
-- [x] New look (D92 to D94): opening page with a rendered film, one bar at the top, Dashboard at `/dashboard`
   (`docs/DEMO_FLOW.md`) (2026-12-31). Checks run: 136 tests pass (1 slow not rerun), ruff, tsc and eslint clean, audit PASS;
   on a fresh copy with the network off, samples, own photo, camera, save, review and PDF all worked in a real browser.
   Known: the outline hint for an own photo is weak (D90), and own real photos have not been tried yet.
-- [ ] U4 other screens · U5 Research and About · U6 demo mode · U7 polish · U8 docs
+- [x] New look (D92 to D94): opening page with a rendered film, one bar at the top, Dashboard at `/dashboard`
+- [x] U4: Review queue, Batch, History with reinspection, Analytics, Design library, Simulator, Settings (D95 to D102)
+  (2026-12-31). Checks run: 144 tests pass (1 slow not rerun), ruff, tsc and eslint clean, audit PASS; on a fresh copy with the
+  network off every screen worked in a real browser. Adding a design and resetting the demo data were done for real.
+  Known: not yet tried on the demo laptop; the simulator's default run is a chosen example (D102).
+- [ ] U5 Research and About · U6 demo mode · U7 polish · U8 docs
 
 ## Done
 ### Phase 0 (2026-10-17)
