@@ -203,13 +203,7 @@ def serve(port: int = typer.Option(8000, help="Port on this computer."),
 
     import uvicorn
 
-    from jewelinspect.designs.spec_io import list_design_ids
-
-    if not list_design_ids():  # a fresh clone has no designs; drawing them takes a few seconds and needs no network
-        from jewelinspect.synth.generator import build_designs
-
-        typer.echo("creating the design library …")
-        build_designs(load_config("synth", "quick"))
+    _ensure_designs()
     if browser:
         threading.Timer(2.0, webbrowser.open, [f"http://127.0.0.1:{port}"]).start()
     uvicorn.run("jewelinspect.api.app:app", host="127.0.0.1", port=port, log_level="warning")
@@ -403,11 +397,23 @@ def train_anomaly(quick: bool = QUICK, standard: bool = STANDARD, full: bool = F
 
 
 # ---------------------------------------------------------------------------------------------
+def _ensure_designs() -> None:
+    """A fresh clone has no designs; drawing them takes a few seconds and needs no network."""
+    from jewelinspect.designs.spec_io import list_design_ids
+
+    if not list_design_ids():
+        from jewelinspect.synth.generator import build_designs
+
+        typer.echo("creating the design library …")
+        build_designs(load_config("synth", "quick"))
+
+
 @demo_app.command("seed")
 def demo_seed(batches: int = typer.Option(10, help="Number of simulated-demo batches (previous 14 days)."),
               pieces: int = typer.Option(6, help="Pieces per batch.")) -> None:
     """Create simulated-demo batches, review items and a reinspection pair in the GUI database."""
     _init("demo_seed")
+    _ensure_designs()
     import time
 
     from jewelinspect.store.demo import reset_demo, seed_demo
