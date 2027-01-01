@@ -27,9 +27,10 @@ jewelinspect = ["py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra -m 'not slow'"
+addopts = "-ra -m 'not slow and not e2e'"
 markers = [
   "slow: long-running test (run with -m slow)",
+  "e2e: the web app in a real browser (run with -m e2e, needs requirements-dev.txt)",
 ]
 filterwarnings = [
   "ignore::DeprecationWarning",

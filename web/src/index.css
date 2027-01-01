@@ -9,6 +9,8 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 @custom-variant projector (&:where(.projector, .projector *));
+/* During the guided demo the bar at the bottom needs room, so screens leave out what the bar or the presenter says. */
+@custom-variant tour (&:where(.tour, .tour *));
 
 :root {
   color-scheme: light;
@@ -73,6 +75,11 @@
   --muted-foreground: #dbe1f7;
   --border: #6572a8;
 }
+
+/* A small projector (1280 × 720) has no room for the full size and the bar of the guided demo. */
+@media (max-height: 800px) { .projector.tour { font-size: 109%; } }
+.tour { scroll-padding-bottom: 9rem; }
+.tour-focus { outline: 4px solid var(--accent); outline-offset: 4px; }
 
 @theme inline {
   --color-background: var(--background);

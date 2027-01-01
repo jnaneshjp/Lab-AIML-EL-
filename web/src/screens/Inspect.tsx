@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CONCEPTS } from "@/concepts";
 import { useInspection, useSamples } from "@/lib/api";
 import { runInspection, type Job, type Stage } from "@/lib/inspect";
+import { useTour } from "@/lib/tour";
 import { cn } from "@/lib/utils";
 
 const RESULT = CONCEPTS.length; // the step after the last stage
@@ -30,7 +31,10 @@ export function Inspect() {
   const [job, setJob] = useState<Job | null>(null); // set while a run is going, or after it failed
   const [stages, setStages] = useState<Stage[]>([]);
   const [error, setError] = useState<Error | null>(null);
-  const [open, setOpen] = useState(RESULT);
+  const wanted = params.get("sample"); // an address such as ?sample=pass runs that sample straight away
+  const open = params.has("step") ? Math.min(Math.max(Number(params.get("step")) || 0, 0), RESULT) : RESULT;
+  const setOpen = useCallback((step: number) => setParams((p) => { p.set("step", String(step)); return p; }, { replace: true }), [setParams]);
+  const { active: inTour, noteRun } = useTour(); // in the guided demo the keys belong to the demo
   const run_no = useRef(0);
 
   const finished = useInspection(id);
@@ -40,7 +44,6 @@ export function Inspect() {
     setJob(next);
     setStages([]);
     setError(null);
-    setOpen(RESULT);
     const pause = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : SHOW_MS;
     let shown = Promise.resolve();
     try {
@@ -53,30 +56,33 @@ export function Inspect() {
       await shown;
       if (run_no.current !== mine) return;
       client.setQueryData(["inspection", result.result.inspection_id], result);
-      setParams({ id: result.result.inspection_id! });
+      if ("sampleId" in next) noteRun(next.sampleId, result.result.inspection_id!);
+      setParams({ id: result.result.inspection_id! }, { replace: "sampleId" in next });
       setJob(null);
     } catch (e) {
       if (run_no.current === mine) setError(e as Error);
     }
-  }, [client, setParams]);
+  }, [client, setParams, noteRun]);
   useEffect(() => () => { run_no.current++; }, []);
+  useEffect(() => { if (wanted) run({ sampleId: wanted }); }, [wanted, run]); // eslint-disable-line react-hooks/set-state-in-effect
 
   const again = useCallback(() => { run_no.current++; setJob(null); setError(null); setParams({}); }, [setParams]);
 
   // Keys for the presenter: 1 to 9 run a sample, the arrows walk through the stages.
   useEffect(() => {
+    if (inTour) return;
     const onKey = (e: KeyboardEvent) => {
       const at = e.target as HTMLElement;
       if (e.ctrlKey || e.metaKey || e.altKey || at.closest("input, textarea, select, [role=dialog]")) return;
       const running = !!job && !error;
       const sample = samples?.[Number(e.key) - 1];
       if (/^[1-9]$/.test(e.key) && sample && !running) run({ sampleId: sample.id });
-      if (!job && id && e.key === "ArrowLeft") setOpen((o) => Math.max(o - 1, 0));
-      if (!job && id && e.key === "ArrowRight") setOpen((o) => Math.min(o + 1, RESULT));
+      if (!job && id && e.key === "ArrowLeft") setOpen(Math.max(open - 1, 0));
+      if (!job && id && e.key === "ArrowRight") setOpen(Math.min(open + 1, RESULT));
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
-  }, [samples, run, job, error, id]);
+  }, [samples, run, job, error, id, open, setOpen, inTour]);
 
   if (error) {
     return <Page><ErrorState error={error} retry={() => job && run(job)} /><Button onClick={again}><RotateCcw aria-hidden /> Start again</Button></Page>;
@@ -93,7 +99,9 @@ export function Inspect() {
   const inspection = finished.data;
   return (
     <Page>
-      <StageStrip done={inspection.stages!.filter((s) => s.ms != null)} running={false} open={open} onOpen={setOpen} />
+      <div className={cn(open === RESULT && "tour:hidden")}>
+        <StageStrip done={inspection.stages!.filter((s) => s.ms != null)} running={false} open={open} onOpen={setOpen} />
+      </div>
       {open < RESULT ? <StageDetail index={open} inspection={inspection} onOpen={setOpen} /> : (
         <>
           <VerdictHeader inspection={inspection} onAgain={again} />

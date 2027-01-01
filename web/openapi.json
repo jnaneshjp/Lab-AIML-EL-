@@ -866,6 +866,7 @@
   "/api/batches": {
    "get": {
     "summary": "Batches",
+    "description": "Batches that hold at least one piece. The demo data can contain an empty one, which has nothing to show.",
     "operationId": "batches_api_batches_get",
     "responses": {
      "200": {
@@ -2885,6 +2886,11 @@
        }
       ],
       "title": "Anomaly Threshold"
+     },
+     "cached": {
+      "type": "boolean",
+      "title": "Cached",
+      "default": false
      }
     },
     "type": "object",

@@ -82,7 +82,8 @@ def test_api_returns_exactly_what_the_pipeline_returns(missing_centre):
     from jewelinspect.inspect.factory import build_inspector
 
     img = cv2.imdecode(np.frombuffer(sample_bytes("missing_centre"), np.uint8), cv2.IMREAD_COLOR)
-    direct = json.loads(build_inspector("HALO-01").inspect(img, data_source="synthetic").model_dump_json())
+    # the sample's id is its piece id, which groups its inspections in History
+    direct = json.loads(build_inspector("HALO-01").inspect(img, data_source="synthetic", piece_id="missing_centre").model_dump_json())
     skip = {"inspection_id", "timestamp", "latency_ms", "image_path"}
     api = missing_centre["result"]
     assert {k: v for k, v in api.items() if k not in skip} == {k: v for k, v in direct.items() if k not in skip}
@@ -387,6 +388,13 @@ def test_demo_reset_reports_progress_and_only_touches_demo_rows(client, monkeypa
     assert events[-1] == ("done", {"inspections": 7, "pending_reviews": 2, "data_source": "simulated-demo"})
 
 
+def test_empty_batches_are_not_listed(client):
+    from jewelinspect.store import db
+
+    db.create_batch("EMPTY-1", "Nothing in it", "HALO-01", "simulated-demo")
+    assert "EMPTY-1" not in [b["batch_id"] for b in client.get("/api/batches").json()]
+
+
 def test_errors_are_friendly(client, monkeypatch):
     from jewelinspect.api import app as api
 
@@ -394,6 +402,7 @@ def test_errors_are_friendly(client, monkeypatch):
         raise RuntimeError("secret detail")
 
     monkeypatch.setattr(api.engine, "inspect", boom)
+    monkeypatch.setattr(api.engine, "recall", lambda sample_id: None)  # no kept run, so the error must reach the user
     r = client.post("/api/inspect", data={"sample_id": "pass"})
     assert r.status_code == 500 and "secret" not in r.text and "try again" in r.json()["detail"]
     name, data = sse(client.post("/api/inspect/stream", data={"sample_id": "pass"}).text)[-1]
@@ -479,3 +488,44 @@ def test_research_picks_up_new_result_files(monkeypatch, tmp_path):
     assert not second.measured and second.tables == []  # a report without its results file is not trusted
     assert not r.experiments[7].measured and r.experiments[7].status == "pending real data"
     assert r.files["E1_detection"].data["x"] is None
+
+
+# --- safety net of the demo ------------------------------------------------------------------------
+def test_sample_falls_back_to_the_kept_run(client, monkeypatch, tmp_path):
+    from jewelinspect.api import app as api
+    from jewelinspect.api import engine as engine_module
+
+    monkeypatch.setattr(engine_module, "fallback_path", lambda s: tmp_path / f"{s}.zip")
+    live = client.post("/api/inspect", data={"sample_id": "pass"}).json()
+    assert live["cached"] is False
+    api.engine.keep("pass", api.engine.runs[live["result"]["inspection_id"]])
+
+    def broken(*args, **kwargs):
+        raise RuntimeError("no model")
+
+    monkeypatch.setattr(api.engine, "inspect", broken)
+    kept = client.post("/api/inspect", data={"sample_id": "pass"}).json()
+    assert kept["cached"] is True and kept["result"] == live["result"] and kept["images"] == live["images"]
+    assert client.get(kept["images"]["photo"]).status_code == 200
+    assert client.post("/api/inspect", data={"sample_id": "scratch"}).status_code == 500  # nothing kept: no invented answer
+    own = {"file": ("x.png", sample_bytes("pass"))}
+    assert client.post("/api/inspect", files=own, data={"design_id": "HALO-01"}).status_code == 500  # never for an own photo
+
+
+def test_preflight_helpers(monkeypatch):
+    import socket
+
+    from jewelinspect import preflight
+
+    with preflight.no_internet() as asked, pytest.raises(OSError):
+        socket.create_connection(("192.0.2.1", 80), timeout=1)
+    assert asked == ["192.0.2.1"]
+    with socket.socket() as busy:
+        busy.bind(("127.0.0.1", 0))
+        busy.listen()
+        port = busy.getsockname()[1]
+        assert preflight.free_port(port) != port
+    monkeypatch.setattr(preflight, "load_cases", lambda: [{"id": "x", "file": "pass.png", "sha256": "0"}])
+    check = preflight._guard("Sample pictures", preflight._samples)
+    assert not check.ok and "x" in check.detail
+    assert preflight._guard("Web app", preflight._web_app).ok

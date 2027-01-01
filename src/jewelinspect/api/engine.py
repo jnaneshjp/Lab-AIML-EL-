@@ -8,16 +8,20 @@
 
 from __future__ import annotations
 
+import io
 import threading
+import zipfile
 from collections import OrderedDict
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import cv2
 import numpy as np
 
 from jewelinspect.api import pictures as pic
 from jewelinspect.api.models import Images, Inspection, Stage
+from jewelinspect.config import get_paths
 from jewelinspect.designs.spec_io import load_spec
 from jewelinspect.inspect.factory import build_inspector
 from jewelinspect.inspect.pipeline import Artefacts, Inspector
@@ -39,6 +43,7 @@ class Run:
     result: InspectionResult
     files: dict[str, bytes] = field(default_factory=dict)  # "overlay.jpg" -> encoded picture
     anomaly_threshold: float | None = None  # the score is meaningless on screen without the alarm level
+    cached: bool = False  # an earlier run of the same sample, shown because the live one failed
 
 
 class Engine:
@@ -88,9 +93,35 @@ class Engine:
             if result.registration.H is not None:
                 files["aligned.jpg"] = pic.jpg(pic.aligned(img, result.registration.H, insp.spec.canonical_size))
         run = Run(result, files, float(insp.anomaly.thr_image) if result.anomaly_score is not None else None)
-        self.runs[result.inspection_id] = run
+        self._remember(run)
+        return run
+
+    def _remember(self, run: Run) -> None:
+        self.runs[run.result.inspection_id] = run
         while len(self.runs) > KEEP_RUNS:
             self.runs.popitem(last=False)
+
+    # --- the safety net of the demo: `demo start` keeps one real run of every sample on disk -------------
+    def keep(self, sample_id: str, run: Run) -> None:
+        path = fallback_path(sample_id)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(path, "w") as z:
+            z.writestr("result.json", run.result.model_dump_json())
+            z.writestr("threshold.txt", "" if run.anomaly_threshold is None else repr(run.anomaly_threshold))
+            for name, data in run.files.items():
+                z.writestr(f"files/{name}", data)
+
+    def recall(self, sample_id: str) -> Run | None:
+        """The run that ``keep`` stored, marked as cached so the screen can say so."""
+        path = fallback_path(sample_id)
+        if not path.exists():
+            return None
+        with zipfile.ZipFile(io.BytesIO(path.read_bytes())) as z:
+            threshold = z.read("threshold.txt").decode()
+            run = Run(InspectionResult.model_validate_json(z.read("result.json")),
+                      {n.removeprefix("files/"): z.read(n) for n in z.namelist() if n.startswith("files/")},
+                      float(threshold) if threshold else None, cached=True)
+        self._remember(run)
         return run
 
     def warm_up(self) -> None:
@@ -154,7 +185,7 @@ class Engine:
                   for s in STAGES]
         return Inspection(result=result, images=Images(**urls), stages=stages,
                           saved=db.get_result(inspection_id) is not None,
-                          anomaly_threshold=run.anomaly_threshold if run else None)
+                          anomaly_threshold=run.anomaly_threshold if run else None, cached=bool(run and run.cached))
 
 
 def stage_ms(stage: str, timers: dict[str, float]) -> float | None:
@@ -162,6 +193,10 @@ def stage_ms(stage: str, timers: dict[str, float]) -> float | None:
     if STAGES[stage][-1] not in timers:
         return None
     return round(sum(timers.get(t, 0.0) for t in STAGES[stage]), 1)
+
+
+def fallback_path(sample_id: str) -> Path:
+    return get_paths().app_store / "fallback" / f"{sample_id}.zip"
 
 
 def picture_url(inspection_id: str, name: str) -> str:

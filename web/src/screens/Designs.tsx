@@ -66,7 +66,7 @@ function Detail({ id }: { id: string }) {
         <CardHeader title="Stone positions">
           <Button asChild><a download={`${id}.json`} href={`data:application/json,${encodeURIComponent(JSON.stringify(spec, null, 2))}`}><FileJson aria-hidden /> Export</a></Button>
         </CardHeader>
-        <div className="relative max-h-96 overflow-auto">
+        <div tabIndex={0} role="region" aria-label="Stone slots" className="relative max-h-96 overflow-auto">
           <table className="w-full text-left whitespace-nowrap">
             <thead className="sticky top-0 border-b bg-card text-sm text-muted-foreground"><tr>{["Slot", "Role", "Shape", "Colour", "May be off by", "Size may differ by"].map((h) => <th key={h} scope="col" className="py-2 pr-4 font-medium">{h}</th>)}</tr></thead>
             <tbody className="divide-y">

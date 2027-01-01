@@ -56,12 +56,13 @@ export function VerdictHeader({ inspection, onAgain }: { inspection: Inspection;
           </motion.div>
           <span className="font-mono tabular-nums">{r.found_count} of {r.expected_count} stones{doubts > 0 && `, ${doubts} uncertain`}</span>
           <SourceBadge sources={[r.data_source]} />
+          {inspection.cached && <span className="rounded-md bg-review px-2.5 py-1 text-sm font-semibold text-on-review">Cached result: the live run failed, this is an earlier run</span>}
         </div>
         <h2 className="text-3xl leading-tight">{headline}</h2>
         <p className="text-muted-foreground">{rule}</p>
         <SampleTruth result={r} />
       </div>
-      <div className="grid grid-cols-2 gap-2 max-sm:w-full projector:w-full projector:sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 tour:hidden max-sm:w-full projector:w-full projector:sm:grid-cols-4">
         <Button variant="primary" onClick={onAgain}><ScanSearch aria-hidden /> Inspect another</Button>
           <Button disabled={saved || act.isPending} onClick={() => act.mutate({ path: "save" })}><Save aria-hidden /> {saved ? "Saved" : "Save"}</Button>
           <Button asChild><a href={`/api/reports/${r.inspection_id}.pdf`} download><FileDown aria-hidden /> PDF</a></Button>
@@ -92,8 +93,8 @@ function SampleTruth({ result: r }: { result: Inspection["result"] }) {
   );
 }
 
-function Panel({ title, children }: { title: string; children: ReactNode }) {
-  return <Card><CardHeader title={title} />{children}</Card>;
+function Panel({ title, id, children }: { title: string; id?: string; children: ReactNode }) {
+  return <Card id={id}><CardHeader title={title} />{children}</Card>;
 }
 
 const FIRST = 4;
@@ -132,7 +133,7 @@ export function DecideTwice({ inspection: { result: r } }: { inspection: Inspect
       : doubts ? "Both answers are the same, so the doubt does not matter. The machine can decide alone."
         : "Nothing is uncertain on this piece, so both answers are the same.";
   return (
-    <Panel title="Decide twice">
+    <Panel id="decide-twice" title="Decide twice">
       <div className="grid grid-cols-2 gap-3 projector:gap-2">
         {([["If the doubt is real", real], ["If it is a false alarm", alarm]] as const).map(([when, decision]) => (
           <div key={when} className="space-y-2 rounded-lg border p-3">

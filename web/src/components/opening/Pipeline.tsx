@@ -46,9 +46,9 @@ function Idea({ concept: c, number, active, onActive }: { concept: Concept; numb
   const reading = useInView(item, { margin: "-50% 0px -50% 0px" }); // it crosses the middle of the window
   useEffect(() => { if (reading) onActive(); }, [reading]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <li ref={item} className={cn("flex min-h-[62vh] flex-col justify-center border-t py-10 transition-opacity duration-300 first:border-0 lg:min-h-[70vh]", !active && "lg:opacity-35")}>
+    <li ref={item} className={cn("flex min-h-[62vh] flex-col justify-center border-t py-10 first:border-0 lg:min-h-[70vh]")}>
       <p className="font-mono text-accent">{number} of {CONCEPTS.length}, {c.step}</p>
-      <h3 className="display mt-3 text-[clamp(2rem,3.6vw,3.5rem)]">{c.idea}</h3>
+      <h3 className={cn("display mt-3 text-[clamp(2rem,3.6vw,3.5rem)] transition-colors duration-300", !active && "lg:text-control")}>{c.idea}</h3>
       <p className="mt-4 text-xl font-medium">{c.line}</p>
       <p className="mt-3 max-w-prose text-lg text-muted-foreground">{c.how}</p>
     </li>

@@ -1,10 +1,13 @@
 import { useEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router";
+import { useTour } from "@/lib/tour";
+import { cn } from "@/lib/utils";
 import { TopNav } from "./TopNav";
 
 /** The frame around every screen: the bar with the screens, and the screen itself. */
 export function AppShell() {
   const { pathname } = useLocation();
+  const inTour = useTour().active;
   const main = useRef<HTMLElement>(null);
   const previous = useRef(pathname);
 
@@ -21,8 +24,8 @@ export function AppShell() {
       <a href="#main" className="sr-only z-50 rounded-full bg-accent px-4 py-3 text-on-accent focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
         Skip to content
       </a>
-      <TopNav />
-      <main id="main" ref={main} tabIndex={-1} className="mx-auto max-w-[90rem] p-4 outline-none lg:p-8 projector:lg:p-5">
+      {!inTour && <TopNav />}
+      <main id="main" ref={main} tabIndex={-1} className={cn("mx-auto max-w-[90rem] p-4 outline-none lg:p-8 projector:lg:p-5", inTour && "pb-44 lg:pb-44 projector:lg:pb-40")}>
         <Outlet />
       </main>
     </div>

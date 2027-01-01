@@ -506,3 +506,25 @@ event per piece, so the screen fills while the work goes on.
    The models never saw the design, so expect more pieces to go to a person.
 6. *Q: What if somebody writes nonsense into the rules?*
    A: The file is checked before it is saved. A wrong value is refused with the name of the field.
+
+## UI upgrade U5 to U7 — Research, About, the guided demo and its checks
+
+**What.** Research has one tab per rubric point: cleaning, exploration, models, results and limits. The guided demo (`web/src/tour.ts`)
+moves through the real screens with one key. `demo start` checks the laptop first, `demo record` films the whole demo.
+
+**Likely examiner questions.**
+1. *Q: Where do the numbers on Research come from?*
+   A: From files that our commands wrote to `results/` and `reports/`. The name of the file is printed below each table. If a file
+   does not exist, the screen says "not yet measured".
+2. *Q: Is the guided demo a recording?*
+   A: No. It opens the real screens, and the rings are inspected live. Only the order and the spoken sentences are fixed. The
+   recording is a separate file for emergencies.
+3. *Q: What if the live run fails in front of us?*
+   A: The app then shows a real result from the check before the demo, with a badge that says so. It never does this for your own photo.
+4. *Q: Why does the production line start before you show it?*
+   A: Every simulated piece is really inspected, so an alert needs most of a minute. It runs while I explain the doubtful ring.
+5. *Q: How do you know the web app works?*
+   A: Automatic tests open it in a real browser, click through every screen and compare what is shown with the API.
+6. *Q: Did you think about people who see less well?*
+   A: We checked the contrast and the labels of every screen with a standard tool (axe), a decision always has a word and a symbol
+   next to its colour, everything works with the keyboard, and projector mode makes the text larger.

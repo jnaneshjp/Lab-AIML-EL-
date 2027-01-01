@@ -364,7 +364,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Batches */
+        /**
+         * Batches
+         * @description Batches that hold at least one piece. The demo data can contain an empty one, which has nothing to show.
+         */
         get: operations["batches_api_batches_get"];
         put?: never;
         post?: never;
@@ -1170,6 +1173,11 @@ export interface components {
             saved: boolean;
             /** Anomaly Threshold */
             anomaly_threshold?: number | null;
+            /**
+             * Cached
+             * @default false
+             */
+            cached: boolean;
         };
         /** InspectionPage */
         InspectionPage: {

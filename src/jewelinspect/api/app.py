@@ -250,6 +250,19 @@ def sample_image(sample_id: str) -> FileResponse:
 
 
 # --- inspect -------------------------------------------------------------------------------------
+def run_or_recall(img: np.ndarray, design_id: str, source: DataSource, name: str, sample_id: str | None,
+                  on_stage=None) -> Run:
+    """Run the pipeline. If it fails on a sample, the run that ``demo start`` kept is used, and marked as cached."""
+    try:
+        return engine.inspect(img, design_id, source, image_path=name, piece_id=sample_id, on_stage=on_stage)
+    except Exception:
+        kept = engine.recall(sample_id) if sample_id else None
+        if kept is None:
+            raise
+        log.exception("live inspection of %s failed; the cached run is shown", sample_id)
+        return kept
+
+
 PhotoFile = Annotated[UploadFile | None, File(description="Photo of the piece")]
 SampleId = Annotated[str | None, Form(description="Id from /api/samples, instead of a photo")]
 DesignId = Annotated[str | None, Form(description="Needed for a photo; a sample case knows its design")]
@@ -261,7 +274,7 @@ def inspect(file: PhotoFile = None, sample_id: SampleId = None, design_id: Desig
             data_source: Source = "real") -> m.Inspection:
     """Run one inspection. It is not stored until it is saved."""
     img, design_id, source, name = photo_from(file, sample_id, design_id, data_source)
-    run = engine.inspect(img, design_id, source, image_path=name)
+    run = run_or_recall(img, design_id, source, name, sample_id)
     return engine.view(run.result.inspection_id)
 
 
@@ -277,8 +290,8 @@ def inspect_stream(file: PhotoFile = None, sample_id: SampleId = None, design_id
     img, design_id, source, name = photo_from(file, sample_id, design_id, data_source)
 
     def work(send: Callable[[str, BaseModel], None]) -> None:
-        run = engine.inspect(img, design_id, source, image_path=name,
-                             on_stage=lambda s, ms, pic: send("stage", stage_event(s, ms, pic)))
+        run = run_or_recall(img, design_id, source, name, sample_id,
+                            on_stage=lambda s, ms, pic: send("stage", stage_event(s, ms, pic)))
         send("result", engine.view(run.result.inspection_id))
     return sse(from_worker(work))
 
@@ -417,8 +430,9 @@ def batch(files: Annotated[list[UploadFile], File()], design_id: Annotated[str, 
 
 @app.get("/api/batches")
 def batches() -> list[m.BatchRow]:
+    """Batches that hold at least one piece. The demo data can contain an empty one, which has nothing to show."""
     return records(db.query("SELECT b.batch_id, b.name, b.design_id, b.created_at, b.data_source, "
-                            "COUNT(i.inspection_id) AS inspections FROM batches b LEFT JOIN inspections i USING(batch_id) "
+                            "COUNT(i.inspection_id) AS inspections FROM batches b JOIN inspections i USING(batch_id) "
                             "GROUP BY b.batch_id ORDER BY b.created_at DESC"))
 
 

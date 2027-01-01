@@ -23,6 +23,7 @@ export function Opening() {
         <nav aria-label="On this page" className="hidden gap-6 font-medium sm:flex">
           <a href="#story" className="hover:underline">The problem</a>
           <a href="#pipeline" className="hover:underline">How the AI works</a>
+          <Link to="/demo" className="hover:underline">Guided demo</Link>
           <Link to="/dashboard" className="hover:underline">Dashboard</Link>
         </nav>
         <Button asChild variant="primary"><Link to="/inspect">Inspect a ring</Link></Button>

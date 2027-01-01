@@ -32,7 +32,7 @@ export function StageStrip({ done, running, open, onOpen }: Props) {
                   !finished && !active && "text-muted-foreground",
                   !running && open === i && "border-accent bg-accent/15",
                 )}>
-                <span className="flex w-full items-center justify-between">
+                <span className={cn("flex w-full items-center justify-between", !running && "tour:hidden")}>
                   <Icon aria-hidden className={cn("size-5", (finished || active) && "text-accent", active && "motion-safe:animate-spin")} />
                   {running && finished && <Check aria-hidden className="size-4 text-pass" />}
                 </span>

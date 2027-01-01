@@ -117,6 +117,7 @@ class Inspection(BaseModel):
     stages: list[Stage] = Field(default_factory=list)
     saved: bool
     anomaly_threshold: float | None = None  # alarm level of the model that gave anomaly_score; only for recent runs
+    cached: bool = False  # the live run failed; this is an earlier real run of the same sample
 
 
 class StageEvent(BaseModel):

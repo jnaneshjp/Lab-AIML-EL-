@@ -1,36 +1,94 @@
-# Demo script (8–10 minutes)
+# Demo script: one presenter, five minutes
 
-**Before the demo** (once, offline): `python -m jewelinspect demo seed` (simulated-demo database) and
-`streamlit run app/Home.py`. Close other heavy applications (the laptop has little free RAM). Every page shows its data
-source; say "synthetic" or "simulated demo" out loud whenever a number is on screen.
+The app carries the talk. Press **→** for the next step. The screen shows one title and one simple sentence; the notes window
+shows what to say, the time, and answers to likely questions. The planned time is 5 minutes 6 seconds.
 
-The *planned talk time* is a plan for the presenter. The *machine time* column is measured by
-`python -c "from jewelinspect.store.demo_timing import time_demo; time_demo()"`, which drives each step through
-Streamlit's AppTest on this laptop; see `results/demo_timing.json` (table below is copied from that file).
+## The day before
 
-| # | Page | What to show and say | Planned talk time |
-|---|---|---|---|
-| 1 | Home | The problem in one sentence; the KPI tiles (inspections, first-pass yield, review rate, top defect); point at the **SIMULATED DEMO** banner — these are synthetic pieces inspected by the real pipeline, with simulated timestamps. | 0:45 |
-| 2 | Inspect → sample case *missing_accent* | Run. Overlay: the empty accent slot in red with its id. Decision badge + "why" (major missing stone → REWORK), corrective action "re-set accent stone in slot …", per-stage latency. Download the PDF. | 1:30 |
-| 3 | Inspect → *misaligned* | The centre stone is offset by 2× its tolerance; show offset/d in the slot table and the misalignment extent in the severity. | 0:45 |
-| 4 | Inspect → *glare* | Harsh light (L3, never seen in training): glare mask toggle; the decision becomes REVIEW only because a doubtful finding would change the outcome ("decision-relevant uncertainty"). | 1:00 |
-| 5 | Review queue | Pick the item, read the two hypothetical decisions, enter a reviewer name and a final decision; show the agreement/override statistics. | 1:00 |
-| 6 | Batch | A demo batch: decision mix, first-pass yield, defect Pareto, per-slot defect rate; download CSV and batch PDF. | 0:45 |
-| 7 | History & reinspection | Open the rework pair: before (missing accent) → after (repaired) → "resolved / remaining / new". | 0:45 |
-| 8 | Analytics | Per-slot defect rate drawn on the design image ("which setter needs attention"), trend per day. | 0:45 |
-| 9 | Design library | A spec over its golden image; "Register from a golden image": upload `data/designs/TENN-01/golden_L1.jpg`, the slots are proposed automatically, edit one role, preview (do not save during the demo). | 1:00 |
-| 10 | Simulator (SIMULATION) | 20–40 pieces, drift at slot k after N pieces: watch the p-chart cross the upper limit and the alert that **names the slot**. | 1:00 |
-| 11 | Model & data | One EDA figure, the headline table (E2 design-aware vs design-agnostic) and the honest limitations: synthetic data only, real photos pending. | 0:45 |
+1. `python -m jewelinspect demo start --check` on the laptop you will use. Every line must say OK. It also runs each sample once
+   and keeps the result as a safety net.
+2. Play `docs/demo/guided_demo.webm` once, so you know it opens (it also plays in the browser).
+3. Go through the rehearsal checklist at the end of this page.
 
-Planned total: about 9:15.
+## Five minutes before
 
-## Measured machine time per step
+1. Close other programs, plug in the charger, connect the projector (extended screen, not a mirrored one).
+2. `python -m jewelinspect demo start`. It checks everything and opens the **Guided demo** page.
+3. Press **Open notes** and keep that window on your own screen. Put the other one on the projector and press `F` for full screen.
+4. Press `P` if the room is bright or the text looks small. That is projector mode.
+5. Press **Start the demo**. The clock starts now.
 
-MEASURED_TIMES_TABLE
+## The steps
 
-## If something fails during the demo
+"Read" means: read it from the screen. The answers are worked out live, so never say a result before it is there.
 
-- *A page shows "No inspections yet"*: run `python -m jewelinspect demo seed` again (it replaces the demo data).
-- *"No trained YOLO detector found"*: the committed demo weights are missing — `python -m jewelinspect demo export`
-  on a machine with trained models, or train with `train detector --quick`.
-- *The app is slow*: close the browser tabs and other apps; the first inspection loads the models (cold start).
+| Time | Press | On the screen | Say | AIML idea |
+|---|---|---|---|---|
+| 0:00 | Start the demo | The ring film | "A ring like this has 13 stones, and every one has to be checked. People get tired. Our system compares each stone with the design. All photos here are made by computer." | The problem: visual inspection |
+| 0:25 | → | The seven steps | "One model cannot do everything, so we built seven small steps." | A pipeline of models |
+| 0:40 | → | A ring without a defect is inspected live | "This runs live on the laptop, without the internet." Read the decision. | Inference on a CPU |
+| 1:00 | → seven times | One step each, about 8 seconds per step | Read the one sentence at the bottom. Nothing more. | Preprocessing, transfer learning, registration, one-class learning, classifier fusion, decision rules |
+| 1:56 | → | The centre stone is missing | Read the decision and the name of the seat. "The centre stone matters most, so this is critical." | Object detection, severity rules |
+| 2:26 | → | One small stone is missing | "Two models look at the same seat. When they disagree, the system does not guess." | Model uncertainty |
+| 2:51 | → | Decide twice | "The rules run twice. If the doubt changes the answer, a person has to look." | Uncertainty that matters for the decision |
+| 3:16 | →, then `A` | The review queue | "Now I am that person. We keep both answers." `A` accepts the suggestion. | Human in the loop |
+| 3:41 | → | Which seat fails most often | "One defect is an accident. The same seat again and again points to a worn tool. This history is simulated." | Analytics |
+| 3:56 | → | The production line | "This is a simulation, but every piece is really inspected. The test at each seat names the one that fails too often." | Statistical process control |
+| 4:26 | → | What we measured | Read one or two numbers. "These are validation results on computer-made images, not real-world accuracy." | Honest evaluation |
+| 4:46 | → | What it cannot do yet | "It has only seen computer-made pictures. Too many defective pieces still pass. Real photos are the next step." | Limitations and future work |
+| 5:06 | → | Thank you | "Ask for any sample. The keys 1 to 9 run one live." | Questions |
+
+The line in the simulator starts by itself in the background when the first doubtful case appears, so it is normally finished
+when you get there.
+
+## Keys
+
+| Key | What it does |
+|---|---|
+| → or Page Down | next step (a presentation clicker works too) |
+| ← or Page Up | one step back |
+| 1 to 9 | run that sample live, for a question |
+| A, O | in the review queue: accept the suggestion, or choose another answer |
+| F, P | full screen, projector mode |
+| R, twice | start the tour again from the first step |
+| Esc | leave the tour; every screen still works by itself |
+
+## If you have less time
+
+- **Three minutes:** go through the seven steps quickly, about three seconds each, and skip the analytics step.
+- **One minute:** press `3` on the Inspect screen and explain only "Decide twice". It is the strongest idea of the project.
+
+## If something goes wrong (30 seconds each)
+
+| What you see | What to do |
+|---|---|
+| A result takes long | Keep talking about the step. After 12 seconds the tour lets you go on. |
+| A badge says an earlier run is shown | The live run failed and the app shows a real run kept from before. Say so, and go on. |
+| No alert from the line yet | Explain the chart. If it still does not come, say that it is a random run, and go on. |
+| The review queue is empty | You accepted the ring already, or went back. Press →. |
+| The page is white or stuck | Press F5. If that does not help, press Ctrl+C in the terminal and run `demo start` again, about half a minute. |
+| The projector cuts the picture off | Press `P`, or Ctrl and minus. |
+| The laptop or the app does not work at all | Play `docs/demo/guided_demo.webm` and talk over it. Say that it is a recording. |
+| The web app cannot be used, but Python works | `streamlit run app/Home.py`, see `docs/DEMO_SCRIPT_STREAMLIT.md`. |
+
+## Questions you should expect
+
+- **Why not only YOLO?** It returns boxes. It does not know how many stones the design has, or which seat a box belongs to.
+- **Why macro-F1 and not accuracy?** Almost all stones are fine, so a model that always says "ok" would have high accuracy.
+- **What does it get wrong?** Press `7`, the scratch, and read what the screen says.
+- **Is it real data?** No, all pictures are computer-made. We have the tools to collect real photos, but no real photos yet.
+- **Where are the final test results?** Research, tab Results, shows for each experiment whether it was measured.
+
+More answers are in `docs/VIVA_NOTES.md`.
+
+## Rehearsal checklist
+
+- [ ] `demo start --check` says OK on every line, on the demo laptop, with Wi-Fi off
+- [ ] Talked through the whole tour three times, aloud, with the clock (target: 4:30 to 5:30)
+- [ ] Once with the real projector: text readable from the last row, notes window on the laptop only
+- [ ] Once with a clicker, if you will use one
+- [ ] Explained each of the seven steps without looking at the notes
+- [ ] Answered the five questions above aloud
+- [ ] Tried one failure: stopped the app in the middle and started it again
+- [ ] Played the recording from the file on the laptop, and from a USB stick
+- [ ] Charger, display adapter and USB stick in the bag

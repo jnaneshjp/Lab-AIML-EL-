@@ -142,7 +142,7 @@ function Case({ id, position, onNext, onStored }: {
             <input ref={name} className="field" value={reviewer} maxLength={80} autoComplete="name" onChange={(e) => { setReviewer(e.target.value); setNameless(false); }} aria-invalid={nameless} />
           </Field>
           {nameless && <p role="alert" className="text-sm text-reject">Enter your name first, so we know who decided.</p>}
-          <Field label="Note (optional)"><textarea className="field h-20 py-2" value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} /></Field>
+          <Field label="Note (optional)" className="tour:hidden"><textarea className="field h-20 py-2" value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} /></Field>
           <div className="space-y-2">
             {suggested && <Button variant="primary" className="w-full justify-between" disabled={store.isPending} onClick={() => decide(suggested)}><Check aria-hidden /> <span className="flex-1 text-left">Accept: {suggested}</span><Key>A</Key></Button>}
             {!suggested && <p>The system makes no suggestion here. Look at the photo and choose.</p>}

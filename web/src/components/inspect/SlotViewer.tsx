@@ -89,7 +89,7 @@ export function SlotViewer({ inspection }: { inspection: Inspection }) {
         <div className="space-y-4">
           <div className="relative overflow-hidden rounded-lg bg-black">
             <svg ref={svg} viewBox={`${view.x} ${view.y} ${view.w} ${view.w * RATIO}`} role="group" aria-label="Photo with the stone slots"
-              className="block aspect-4/3 w-full cursor-grab touch-pan-y select-none active:cursor-grabbing"
+              className="block aspect-4/3 w-full cursor-grab tour:max-h-[calc(100dvh-26rem)] touch-pan-y select-none active:cursor-grabbing"
               onPointerDown={(e) => { drag.current = { x: e.clientX, y: e.clientY, view }; }}
               onPointerMove={move} onPointerUp={() => { drag.current = null; }} onPointerLeave={() => { drag.current = null; }}
               onDoubleClick={() => zoom(0.6)}>

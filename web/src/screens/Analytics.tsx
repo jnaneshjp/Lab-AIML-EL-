@@ -50,7 +50,7 @@ export function Analytics() {
               <div className="grid gap-6 projector:gap-4 lg:grid-cols-2">
                 <Card><CardHeader title="Most frequent defects">{badge}</CardHeader><Pareto bars={d.pareto} /></Card>
                 <Card><CardHeader title="Decisions">{badge}</CardHeader><DecisionMix mix={d.decision_mix} /></Card>
-                <Card className="lg:col-span-2">
+                <Card id="slot-rates" className="lg:col-span-2">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <CardHeader title="Where on the piece">{badge}</CardHeader>
                     {!design && <SelectField label="Show design" value={shown} onChange={setMap} options={inspected} className="mb-4 w-44" />}

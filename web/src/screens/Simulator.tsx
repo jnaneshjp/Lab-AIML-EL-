@@ -1,7 +1,6 @@
 import { BellRing, Play, Square, TriangleAlert } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import * as motion from "motion/react-client";
-import { useEffect, useRef, useState } from "react";
 import { DecisionBadge, SourceBadge } from "@/components/badges";
 import { ControlChart } from "@/components/ControlChart";
 import { DesignMap } from "@/components/DesignMap";
@@ -10,46 +9,19 @@ import { PageHeader } from "@/components/PageHeader";
 import { ErrorState } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
-import { search, useDesign, useDesigns, type Schemas } from "@/lib/api";
-import { events } from "@/lib/stream";
+import { useDesign, useDesigns } from "@/lib/api";
+import { useSimulation } from "@/lib/simulation";
 import { cn } from "@/lib/utils";
 
-type Piece = Schemas["SimEvent"];
 const ON_BELT = 8;
 
 /** A production line in which one stone position starts to fail. Every piece is really rendered and really inspected. */
 export function Simulator() {
-  const [design, setDesign] = useState("HALO-01");
-  const [slot, setSlot] = useState("H01");
-  const [after, setAfter] = useState("10");
-  const [kind, setKind] = useState("missing");
-  // Every run draws its own random pieces. The same number always gives the same run, so a demo can be rehearsed.
-  const [seed, setSeed] = useState("2");
-  const [count, setCount] = useState("40");
-  const [pieces, setPieces] = useState<Piece[]>([]);
-  const [running, setRunning] = useState(false);
-  const [error, setError] = useState<Error | null>(null);
-  const abort = useRef<AbortController>(null);
-  useEffect(() => () => abort.current?.abort(), []);
+  const { setup, setSetup, pieces, running, error, start, stop } = useSimulation();
+  const { design, slot, after, kind, seed, count } = setup;
   // the simulator can only draw the designs that were used in training
   const designs = useDesigns().data?.filter((d) => !d.held_out && d.source === "synthetic-cad");
   const spec = useDesign(design).data;
-
-  const start = async () => {
-    abort.current = new AbortController();
-    setPieces([]);
-    setError(null);
-    setRunning(true);
-    try {
-      const path = `/api/sim/stream${search({ design, pieces: count, drift_slot: slot, drift_after: after, kind, seed })}`;
-      for await (const event of events<{ piece: Piece; done: Schemas["SimDone"] }>(path, { signal: abort.current.signal })) {
-        if (event[0] === "piece") setPieces((p) => [...p, event[1]]);
-      }
-    } catch (e) {
-      if (!abort.current.signal.aborted) setError(e as Error);
-    }
-    setRunning(false);
-  };
   const last = pieces.at(-1);
   const first = pieces.find((p) => p.alerts.length);
   const alarm = last?.alerts[0] ?? first?.alerts[0];
@@ -62,13 +34,13 @@ export function Simulator() {
         <SourceBadge sources={["simulated-demo"]} />
       </PageHeader>
       <Card className="grid items-end gap-4 sm:grid-cols-3 xl:grid-cols-[repeat(6,minmax(0,1fr))_auto] projector:xl:grid-cols-4">
-        <SelectField label="Design" value={design} disabled={running} options={designs?.map((d) => d.design_id) ?? [design]} onChange={(v) => { setDesign(v); setSlot(""); setPieces([]); }} />
-        <SelectField label="Slot that fails" value={slot} all={slot ? undefined : "Choose a slot"} disabled={running} options={spec?.spec.slots.map((s) => s.slot_id) ?? [slot]} onChange={setSlot} />
-        <SelectField label="It fails after" value={after} disabled={running} options={["10", "15", "20"].map((n) => [n, `${n} pieces`] as const)} onChange={setAfter} />
-        <SelectField label="What goes wrong" value={kind} disabled={running} options={[["missing", "Stone missing"], ["misaligned", "Stone off-centre"]]} onChange={setKind} />
-        <SelectField label="Length of the run" value={count} disabled={running} options={["30", "40", "60"].map((n) => [n, `${n} pieces`] as const)} onChange={setCount} />
-        <SelectField label="Random pieces" value={seed} disabled={running} options={["1", "2", "3", "4"].map((n) => [n, `Run ${n}`] as const)} onChange={setSeed} />
-        {running ? <Button onClick={() => abort.current?.abort()}><Square aria-hidden /> Stop</Button>
+        <SelectField label="Design" value={design} disabled={running} options={designs?.map((d) => d.design_id) ?? [design]} onChange={(design) => setSetup({ design, slot: "" })} />
+        <SelectField label="Slot that fails" value={slot} all={slot ? undefined : "Choose a slot"} disabled={running} options={spec?.spec.slots.map((s) => s.slot_id) ?? [slot]} onChange={(slot) => setSetup({ slot })} />
+        <SelectField label="It fails after" value={after} disabled={running} options={["10", "15", "20"].map((n) => [n, `${n} pieces`] as const)} onChange={(after) => setSetup({ after })} />
+        <SelectField label="What goes wrong" value={kind} disabled={running} options={[["missing", "Stone missing"], ["misaligned", "Stone off-centre"]]} onChange={(kind) => setSetup({ kind })} />
+        <SelectField label="Length of the run" value={count} disabled={running} options={["30", "40", "60"].map((n) => [n, `${n} pieces`] as const)} onChange={(count) => setSetup({ count })} />
+        <SelectField label="Random pieces" value={seed} disabled={running} options={["1", "2", "3", "4"].map((n) => [n, `Run ${n}`] as const)} onChange={(seed) => setSetup({ seed })} />
+        {running ? <Button onClick={stop}><Square aria-hidden /> Stop</Button>
           : <Button variant="primary" disabled={!slot} onClick={start}><Play aria-hidden /> Start the line</Button>}
       </Card>
       {error && <ErrorState error={error} retry={start} />}
@@ -91,6 +63,7 @@ export function Simulator() {
         <div aria-hidden className={cn("belt", running && "belt-moving")} />
       </Card>
 
+      <div id="sim-result" className="space-y-6 projector:space-y-4">
       {alarm && first && spec && (
         <motion.section role="alert" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: "easeOut" }}
           className="grid items-center gap-6 rounded-card border-2 border-reject p-5 sm:grid-cols-[minmax(0,1fr)_20rem]">
@@ -111,6 +84,7 @@ export function Simulator() {
         <ControlChart points={last?.points ?? []} limits={last?.limits} total={Number(count)} driftAfter={pieces.length > Number(after) ? Number(after) : undefined} />
         <p className="mt-3 text-sm text-muted-foreground">Each point is a group of five pieces: the share that did not pass. The limits are learned from the first {after} pieces, before the fault starts.{(last?.limits?.upper ?? 0) >= 1 && " Those pieces already varied so much that the upper limit is 100%, so this chart cannot raise an alarm in this run. Only the test at each slot can."}</p>
       </Card>
+      </div>
     </div>
   );
 }

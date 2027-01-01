@@ -32,7 +32,7 @@ export function Pareto({ bars }: { bars: Schemas["ParetoBar"][] }) {
   );
 }
 
-/** Which defects happen in which design. A darker cell means more. */
+/** Which defects happen in which design. A stronger cell means more; it stops at 60% blue, so the number stays readable. */
 export function DefectsByDesign({ rows }: { rows: Schemas["DesignDefects"][] }) {
   if (!rows.length) return <p className="text-muted-foreground">No certain defects in these inspections.</p>;
   const total = (key: "design_id" | "type", v: string) => rows.filter((r) => r[key] === v).reduce((sum, r) => sum + r.n, 0);
@@ -54,7 +54,7 @@ export function DefectsByDesign({ rows }: { rows: Schemas["DesignDefects"][] }) 
                 const share = n / most;
                 return (
                   <td key={t} className="h-10 min-w-14 rounded-md font-mono tabular-nums"
-                    style={{ background: `color-mix(in oklab, var(--accent) ${Math.round(share * 100)}%, var(--background))`, color: share > 0.5 ? "var(--on-accent)" : undefined }}>
+                    style={{ background: `color-mix(in oklab, var(--accent) ${Math.round(share * 60)}%, var(--background))` }}>
                     {n}
                   </td>
                 );

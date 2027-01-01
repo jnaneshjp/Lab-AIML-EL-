@@ -69,6 +69,9 @@ Start of a session: read PROGRESS.md, `git log --oneline -20`, run `python -m py
 | All experiments | `python -m jewelinspect evaluate --all --quick` |
 | GUI demo data | `python -m jewelinspect demo seed` · `demo reset` · `demo export` (copy models to models/demo/) |
 | Fresh-clone test | `python tools/fresh_clone_test.py --python "py -3.12" --workdir <temp>` |
+| **Start the demo** | `python -m jewelinspect demo start` (checks everything, opens the guided demo; `--check` only checks) |
+| Film the guided demo again | `python -m jewelinspect demo record` (needs `requirements-dev.txt`; writes `docs/demo/guided_demo.webm`) |
+| Browser tests | `python -m pytest -m e2e` (needs `requirements-dev.txt`) |
 | Web app + API | `python -m jewelinspect serve` (`--no-browser`, `--port`) |
 | Build the web app | in `web/`: `npm ci`, then `npm run build` (commit `web/dist`) · `npm run lint` · `npm run dev` |
 | After an API change | `python tools/export_openapi.py`, then in `web/`: `npm run types` and `npm run build` |

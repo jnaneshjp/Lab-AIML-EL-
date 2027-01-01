@@ -1,6 +1,6 @@
 # PROGRESS — JewelInspect
 
-Last updated: 2026-11-19 (Phases 0–6 done)
+Last updated: 2027-01-01 (UI upgrade U0 to U8 done)
 
 ## Phases
 - [x] Phase 0 — Foundations [W1] (2026-10-17)
@@ -35,7 +35,14 @@ Last updated: 2026-11-19 (Phases 0–6 done)
   (2026-12-31). Checks run: 144 tests pass (1 slow not rerun), ruff, tsc and eslint clean, audit PASS; on a fresh copy with the
   network off every screen worked in a real browser. Adding a design and resetting the demo data were done for real.
   Known: not yet tried on the demo laptop; the simulator's default run is a chosen example (D102).
-- [ ] U5 Research and About · U6 demo mode · U7 polish · U8 docs
+- [x] U5: Research (one tab per rubric point, E1 to E9 shown as "not yet measured" until their files exist) and About (2026-12-31)
+- [x] U6: guided demo (19 steps, planned 5:06), notes window, `demo start`, `demo record`, `docs/demo/guided_demo.webm` (2027-01-01)
+- [x] U7: browser tests, accessibility check with axe, projector mode, pictures in `docs/screenshots/web/` (2027-01-01)
+- [x] U8: `docs/DEMO_SCRIPT.md`, `docs/UI_ARCHITECTURE.md`, viva notes, quick start (2027-01-01)
+  Checks run for U5 to U8: 149 tests pass (1 slow not rerun), 20 browser tests pass, ruff, tsc and eslint clean, audit PASS. On a fresh
+  copy with the network off the whole guided demo ran from start to end; `demo start` was ready in 15 s, the first time in 74 s
+  plus 15 s, because it makes the demo data. Samples took 0.9 to 1.5 s (cloud machine, not the demo laptop).
+  Known: U5 to U8 are not yet tried on the demo laptop. E1 to E9 are not measured in this repository yet. `scratch` and `dent` still PASS.
 
 ## Done
 ### Phase 0 (2026-10-17)

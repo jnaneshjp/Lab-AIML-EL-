@@ -22,7 +22,7 @@ export function PageHeader({ title, about, idea, children }: Props) {
         {children && <div className="flex flex-wrap items-center gap-3">{children}</div>}
       </div>
       {idea && (
-        <p className="flex items-start gap-3 rounded-card bg-accent/10 px-5 py-3">
+        <p className="flex items-start gap-3 rounded-card bg-accent/10 px-5 py-3 tour:hidden">
           <Lightbulb aria-hidden className="mt-0.5 size-5 shrink-0 text-accent" />
           <span><strong>{idea[0]}.</strong> {idea[1]}</span>
         </p>

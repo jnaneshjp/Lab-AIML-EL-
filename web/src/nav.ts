@@ -1,5 +1,5 @@
 import {
-  ChartColumn, ClipboardCheck, Factory, FlaskConical, Gem, History, LayoutDashboard, Info, Layers, ScanSearch, Settings,
+  ChartColumn, ClipboardCheck, Factory, FlaskConical, Gem, History, LayoutDashboard, Info, Layers, Presentation, ScanSearch, Settings,
   type LucideIcon,
 } from "lucide-react";
 
@@ -29,6 +29,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
   {
     group: "App",
     items: [
+      { path: "/demo", label: "Guided demo", icon: Presentation },
       { path: "/settings", label: "Settings", icon: Settings },
       { path: "/about", label: "About", icon: Info },
     ],
