@@ -529,3 +529,6 @@ moves through the real screens with one key. `demo start` checks the laptop firs
 6. *Q: Did you think about people who see less well?*
    A: We checked the contrast and the labels of every screen with a standard tool (axe), a decision always has a word and a symbol
    next to its colour, everything works with the keyboard, and projector mode makes the text larger.
+7. *Q: Why does the line also name seat H07?*
+   A: It is a false alarm, and the screen says so. Each test accepts a small risk, and we run one for every seat after every piece
+   (multiple testing). A Bonferroni correction would lower that risk, but the real fault would be found later.

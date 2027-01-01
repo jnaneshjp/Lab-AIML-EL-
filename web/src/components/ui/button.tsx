@@ -9,7 +9,7 @@ const styles = cva(
     variants: {
       variant: {
         primary: "bg-foreground text-background hover:opacity-85", // at most one per screen
-        outline: "border border-control bg-background hover:bg-muted",
+        outline: "border border-control bg-background text-foreground hover:bg-muted",
         quiet: "hover:bg-muted",
       },
       size: { md: "h-11 px-4", lg: "h-13 px-6 text-lg", icon: "size-11" },

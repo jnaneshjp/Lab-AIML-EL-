@@ -92,7 +92,7 @@ export const BEATS: Beat[] = [
     idea: "Statistical process control", seconds: 30, to: () => "/simulator", focus: "sim-result",
     press: "The line was started in the background. If its alert is late, a recorded run appears after 8 seconds. Then say that it is recorded.",
     say: ["This is a simulation. Every piece is really made and really inspected.", "The chart watches the whole line.", "A test at every slot names the one that fails too often."],
-    ask: [["Is this example chosen?", "Yes. We picked a run that raises the alert early. Other runs can take longer."]],
+    ask: [["Why is a second seat named as well?", "That is a false alarm. We test every seat after every piece, so chance alone can trigger one. A stricter test would have fewer false alarms, but would find the real fault later."], ["Is this example chosen?", "Yes. We picked a run that raises the alert early. Other runs can take longer."]],
   },
   {
     step: 7, title: "What we measured", line: "Validation results on computer-made images, not real-world accuracy.",

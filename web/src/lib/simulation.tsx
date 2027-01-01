@@ -3,6 +3,18 @@ import { get, search, type Schemas } from "./api";
 import { events } from "./stream";
 
 export type SimPiece = Schemas["SimEvent"];
+/** Every slot that raised an alert, in the order of its first one. */
+export function alertsBySlot(pieces: SimPiece[]) {
+  const slots = new Map<string, { slot: string; at: number[]; latest: SimPiece["alerts"][number] }>();
+  for (const { piece, alerts } of pieces) {
+    for (const latest of alerts) {
+      const slot = latest.slot_id;
+      slots.set(slot, { slot, at: [...(slots.get(slot)?.at ?? []), piece], latest });
+    }
+  }
+  return [...slots.values()];
+}
+
 export type Recording = Schemas["SimRecording"];
 export type SimSetup = { design: string; slot: string; after: string; kind: string; seed: string; count: string };
 // Every run draws its own random pieces. The same seed always gives the same run, so a demo can be rehearsed.

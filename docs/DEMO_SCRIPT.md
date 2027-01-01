@@ -77,6 +77,8 @@ working, so this is the same line, recorded on this laptop."
 - **Why not only YOLO?** It returns boxes. It does not know how many stones the design has, or which seat a box belongs to.
 - **Why macro-F1 and not accuracy?** Almost all stones are fine, so a model that always says "ok" would have high accuracy.
 - **What does it get wrong?** Press `7`, the scratch, and read what the screen says.
+- **Why does the line also name seat H07?** That is a false alarm. We test every seat after every piece, so chance alone can trigger one.
+  A stricter test would have fewer false alarms, but would find the real fault later.
 - **Is it real data?** No, all pictures are computer-made. We have the tools to collect real photos, but no real photos yet.
 - **Where are the final test results?** Research, tab Results, shows for each experiment whether it was measured.
 
@@ -89,7 +91,7 @@ More answers are in `docs/VIVA_NOTES.md`.
 - [ ] Once with the real projector: text readable from the last row, notes window on the laptop only
 - [ ] Once with a clicker, if you will use one
 - [ ] Explained each of the seven steps without looking at the notes
-- [ ] Answered the five questions above aloud
+- [ ] Answered the six questions above aloud
 - [ ] Tried one failure: stopped the app in the middle and started it again
 - [ ] Played the recording from the file on the laptop, and from a USB stick
 - [ ] Charger, display adapter and USB stick in the bag

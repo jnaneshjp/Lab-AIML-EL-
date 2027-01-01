@@ -10,7 +10,7 @@ import { ErrorState } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { useDesign, useDesigns } from "@/lib/api";
-import { useSimulation } from "@/lib/simulation";
+import { alertsBySlot, useSimulation } from "@/lib/simulation";
 import { cn } from "@/lib/utils";
 
 const ON_BELT = 8;
@@ -30,8 +30,9 @@ export function Simulator() {
   const designs = useDesigns().data?.filter((d) => !d.held_out && d.source === "synthetic-cad");
   const spec = useDesign(design).data;
   const last = pieces.at(-1);
-  const first = pieces.find((p) => p.alerts.length);
-  const alarm = last?.alerts[0] ?? first?.alerts[0];
+  // The first slot keeps the headline. The tests look at many slots, so another one can raise a false alarm in between.
+  const [main, ...others] = alertsBySlot(pieces);
+  const alarm = main?.latest;
   const passed = pieces.filter((p) => p.decision === "PASS").length;
   return (
     <div className="space-y-6 projector:space-y-4">
@@ -82,19 +83,22 @@ export function Simulator() {
           <Button onClick={showLive}>Show the live line</Button>
         </section>
       )}
-      {alarm && first && spec && (
+      {alarm && spec && (
         <motion.section role="alert" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: "easeOut" }}
           className="grid items-center gap-6 rounded-card border-2 border-reject p-5 sm:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="space-y-2">
             <h2 className="flex items-center gap-3 text-3xl"><BellRing aria-hidden className="size-8 shrink-0 text-reject" /> Slot {alarm.slot_id} is drifting</h2>
             <p className="text-lg">{alarm.recent_defects} problems at this slot in the last {alarm.window} pieces. The usual rate is {Math.round(alarm.baseline_rate * 100)}%.</p>
-            <p className="text-muted-foreground">First noticed at piece {first.piece}. The fault was switched on after piece {after}. A binomial test gives a chance of {alarm.p_value < 0.001 ? "less than 0.1%" : `${(alarm.p_value * 100).toFixed(1)}%`} that this is bad luck.</p>
+            <p className="text-muted-foreground">First noticed at piece {main.at[0]}. {main.slot === slot ? `The fault was switched on after piece ${after}.` : `This is a false alarm: the fault was switched on at ${slot}.`} At the usual rate, this many problems would happen by chance in {alarm.p_value < 0.001 ? "less than 0.1%" : `${(alarm.p_value * 100).toFixed(1)}%`} of cases (binomial test).</p>
+            {others.map((o) => (
+              <p key={o.slot}><strong>{o.slot} also raised an alert</strong>, {o.at.length === 1 ? `at piece ${o.at[0]}` : `first at piece ${o.at[0]} and last at piece ${o.at.at(-1)}`}. {o.slot === slot ? "This is the slot with the fault." : "No fault was switched on there, so it is a false alarm. We test every slot after every piece, so this can happen."}</p>
+            ))}
           </div>
           <DesignMap image={spec.golden_url} labels={2} size={spec.spec.canonical_size} slots={spec.spec.slots} alt={`${design} with slot ${alarm.slot_id} marked`}
             mark={(s) => s.slot_id === alarm.slot_id ? { stroke: "var(--slot-missing)", strong: true, label: s.slot_id } : { stroke: "transparent" }} />
         </motion.section>
       )}
-      {!first && last?.piece === last?.total && last && (
+      {!main && last?.piece === last?.total && last && (
         <Card role="status"><strong>The run ended without an alert.</strong> The fault at {slot} was not seen often enough to rule out chance. A longer run gives the test more pieces.</Card>
       )}
       <Card>
