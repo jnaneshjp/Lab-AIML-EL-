@@ -452,8 +452,9 @@ def eda() -> m.Eda:
 
 @app.get("/api/eda/figures/{name}", response_class=FileResponse)
 def eda_figure(name: str) -> FileResponse:
-    data = evidence.eda()
-    if data is None or f"/api/eda/figures/{name}" not in {f.image_url for f in data.figures}:
+    data, url = evidence.eda(), f"/api/eda/figures/{name}"
+    known = {f.image_url for f in data.figures} if data else set()
+    if url not in known | {e.figure_url for e in evidence.results().experiments}:
         raise HTTPException(404, "There is no such figure.")
     return FileResponse(get_paths().figures / name)
 

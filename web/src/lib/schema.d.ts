@@ -1081,6 +1081,31 @@ export interface components {
             /** Conclusion */
             conclusion: string;
         };
+        /**
+         * Experiment
+         * @description One of the final experiments. Tables come from the generated report, so they appear once it has been run.
+         */
+        Experiment: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** File */
+            file: string;
+            /** Measured */
+            measured: boolean;
+            /** Status */
+            status?: string | null;
+            /** Data Source */
+            data_source?: string | null;
+            /**
+             * Tables
+             * @default []
+             */
+            tables: components["schemas"]["ResultTable"][];
+            /** Figure Url */
+            figure_url?: string | null;
+        };
         /** ExtentPolicy */
         ExtentPolicy: {
             /** Scratch Ref Length */
@@ -1289,6 +1314,15 @@ export interface components {
             /** Critical */
             critical: number;
         };
+        /** Limitation */
+        Limitation: {
+            /** Title */
+            title: string;
+            /** Text */
+            text: string;
+            /** Next Step */
+            next_step: string;
+        };
         /** MissingResult */
         MissingResult: {
             /** File */
@@ -1445,6 +1479,13 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** ResultTable */
+        ResultTable: {
+            /** Header */
+            header: string[];
+            /** Rows */
+            rows: string[][];
+        };
         /** Results */
         Results: {
             /** Files */
@@ -1453,6 +1494,11 @@ export interface components {
             };
             /** Missing */
             missing: components["schemas"]["MissingResult"][];
+            /** Experiments */
+            experiments: components["schemas"]["Experiment"][];
+            cleaning_test: components["schemas"]["SelfTest"] | null;
+            /** Limitations */
+            limitations: components["schemas"]["Limitation"][];
         };
         /** ReviewIn */
         ReviewIn: {
@@ -1585,6 +1631,20 @@ export interface components {
              * @enum {string}
              */
             policy_decision: "PASS" | "REVIEW" | "REWORK" | "REJECT";
+        };
+        /**
+         * SelfTest
+         * @description Faults put into the dataset on purpose, to see whether the cleaning checks catch them.
+         */
+        SelfTest: {
+            /** File */
+            file: string;
+            /** Injected */
+            injected: number;
+            /** Caught */
+            caught: number;
+            /** False Drops */
+            false_drops: number;
         };
         /** SendToReviewIn */
         SendToReviewIn: {

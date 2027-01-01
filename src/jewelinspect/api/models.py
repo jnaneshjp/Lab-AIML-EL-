@@ -273,9 +273,45 @@ class MissingResult(BaseModel):
     status: str = "not yet measured"
 
 
+class ResultTable(BaseModel):
+    header: list[str]
+    rows: list[list[str]]
+
+
+class Experiment(BaseModel):
+    """One of the final experiments. Tables come from the generated report, so they appear once it has been run."""
+
+    key: str
+    title: str
+    file: str
+    measured: bool
+    status: str | None = None
+    data_source: str | None = None
+    tables: list[ResultTable] = []
+    figure_url: str | None = None
+
+
+class SelfTest(BaseModel):
+    """Faults put into the dataset on purpose, to see whether the cleaning checks catch them."""
+
+    file: str
+    injected: int
+    caught: int
+    false_drops: int
+
+
+class Limitation(BaseModel):
+    title: str
+    text: str
+    next_step: str
+
+
 class Results(BaseModel):
     files: dict[str, ResultFile]
     missing: list[MissingResult]
+    experiments: list[Experiment]
+    cleaning_test: SelfTest | None
+    limitations: list[Limitation]
 
 
 class EdaFigure(BaseModel):

@@ -447,3 +447,35 @@ def test_web_app_loads_nothing_from_the_internet():
     assert not re.search(r'(src|href)="(https?:)?//', (dist / "index.html").read_text(encoding="utf-8"))
     for css in dist.glob("assets/*.css"):
         assert not re.search(r"url\([\"']?(https?:)?//|@import", css.read_text(encoding="utf-8"))
+
+
+def test_research_lists_experiments_and_limits(client):
+    d = client.get("/api/results").json()
+    assert [e["key"][:2] for e in d["experiments"]] == [f"E{i}" for i in range(1, 10)]
+    for e in d["experiments"]:  # a file that is not there must never look measured
+        assert e["measured"] is (e["key"] in d["files"] and not str(e["status"]).startswith("pending"))
+        assert e["measured"] or e["tables"] == []
+    assert len(d["limitations"]) >= 5 and all(x["text"] and x["next_step"] for x in d["limitations"])
+    assert d["cleaning_test"]["injected"] > 0
+
+
+def test_research_picks_up_new_result_files(monkeypatch, tmp_path):
+    """When `evaluate --all` has run somewhere else, copying its files is enough for the screen to show them."""
+    from types import SimpleNamespace
+
+    from jewelinspect.api import evidence
+
+    for name in ("results", "reports", "docs", "figures"):
+        (tmp_path / name).mkdir()
+    monkeypatch.setattr(evidence, "get_paths", lambda: SimpleNamespace(**{n: tmp_path / n for n in ("results", "reports", "docs", "figures")}))
+    (tmp_path / "results" / "E1_detection.json").write_text('{"data_source": "synthetic", "x": NaN}', encoding="utf-8")
+    (tmp_path / "results" / "E8_sim_to_real.json").write_text('{"data_source": "real", "status": "pending real data"}', encoding="utf-8")
+    (tmp_path / "reports" / "results.md").write_text(
+        "# Results\n\n## E1 — Detection (data: synthetic)\n\n| Model | mAP |\n|---|---|\n| a | 0.5 |\n\n"
+        "## E2 — Other\n\n| B |\n|---|\n| 1 |\n", encoding="utf-8")
+    r = evidence.results()
+    first, second = r.experiments[:2]
+    assert first.measured and first.tables[0].rows == [["a", "0.5"]] and len(first.tables) == 1
+    assert not second.measured and second.tables == []  # a report without its results file is not trusted
+    assert not r.experiments[7].measured and r.experiments[7].status == "pending real data"
+    assert r.files["E1_detection"].data["x"] is None

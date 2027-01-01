@@ -1,12 +1,11 @@
-import { useQuery } from "@tanstack/react-query";
 import { useInView } from "motion/react";
 import * as motion from "motion/react-client";
 import { useEffect, useRef, useState } from "react";
 import { DecisionBadge, SourceBadge } from "@/components/badges";
 import { frame, photoCircles, PhotoWindow } from "@/components/inspect/PhotoWindow";
 import { CONCEPTS, type Concept } from "@/concepts";
-import { get, type Decision } from "@/lib/api";
-import type { Inspection } from "@/lib/inspect";
+import { type Decision } from "@/lib/api";
+import { useLiveSample, type Inspection } from "@/lib/inspect";
 import { cn } from "@/lib/utils";
 
 /** The seven AI ideas. The pictures are not prepared: the page inspects the sample with the missing stone while the
@@ -14,16 +13,7 @@ import { cn } from "@/lib/utils";
 export function Pipeline() {
   const section = useRef<HTMLElement>(null);
   const near = useInView(section, { once: true, margin: "100% 0px" });
-  const run = useQuery({
-    queryKey: ["opening-run"],
-    enabled: near,
-    staleTime: Infinity,
-    queryFn: () => {
-      const body = new FormData();
-      body.set("sample_id", "missing_accent");
-      return get<Inspection>("/api/inspect", { method: "POST", body });
-    },
-  });
+  const run = useLiveSample(near);
   const [active, setActive] = useState(0);
   const inspection = run.data;
   return (

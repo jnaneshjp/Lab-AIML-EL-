@@ -6,7 +6,7 @@ import { createBrowserRouter, RouterProvider } from "react-router";
 import { AppShell } from "./components/AppShell";
 import "./index.css";
 import { SettingsProvider } from "./lib/settings";
-import { NAV } from "./nav";
+import { About } from "./screens/About";
 import { Analytics } from "./screens/Analytics";
 import { Batch } from "./screens/Batch";
 import { Dashboard } from "./screens/Dashboard";
@@ -17,6 +17,7 @@ import { NewDesign } from "./screens/NewDesign";
 import { Opening } from "./screens/Opening";
 import { Planned } from "./screens/Planned";
 import { Reinspect } from "./screens/Reinspect";
+import { Research } from "./screens/Research";
 import { Review } from "./screens/Review";
 import { Settings } from "./screens/Settings";
 import { Simulator } from "./screens/Simulator";
@@ -25,8 +26,6 @@ import { Simulator } from "./screens/Simulator";
 const queryClient = new QueryClient({
   defaultOptions: { queries: { networkMode: "always", retry: 1, refetchOnWindowFocus: false } },
 });
-
-const planned = NAV.flatMap((g) => g.items).filter((item) => item.phase);
 
 const router = createBrowserRouter([
   { path: "/", element: <Opening /> }, // full screen, without the app's bar
@@ -44,10 +43,8 @@ const router = createBrowserRouter([
       { path: "/designs/new", element: <NewDesign /> },
       { path: "/simulator", element: <Simulator /> },
       { path: "/settings", element: <Settings /> },
-      ...planned.map((s) => ({
-        path: s.path,
-        element: <Planned key={s.path} title={s.label} about={s.about ?? ""} phase={s.phase} />,
-      })),
+      { path: "/research", element: <Research /> },
+      { path: "/about", element: <About /> },
       { path: "/demo", element: <Planned title="Guided demo" phase="U6" about="A seven-step tour that follows the five-minute talk." /> },
       { path: "*", element: <Planned title="Nothing here" about="This address does not belong to any screen." /> },
     ],

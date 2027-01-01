@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { get, type Schemas } from "./api";
 import { events } from "./stream";
 
@@ -30,4 +31,10 @@ export async function runInspection(job: Job, onStage: (stage: Stage) => void): 
 /** POST without a photo: save, send to review, store a review. */
 export const post = <T>(path: string, body?: object) => get<T>(path, {
   method: "POST", ...(body && { body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }),
+});
+
+/** One live run on the sample with a missing accent stone, used as the example in explanations. It is not saved. */
+export const useLiveSample = (enabled = true) => useQuery({
+  queryKey: ["live-sample"], enabled, staleTime: Infinity,
+  queryFn: () => get<Inspection>("/api/inspect", { method: "POST", body: form({ sampleId: "missing_accent" }) }),
 });

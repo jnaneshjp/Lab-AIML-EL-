@@ -2620,6 +2620,76 @@
     ],
     "title": "EdaTest"
    },
+   "Experiment": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "file": {
+      "type": "string",
+      "title": "File"
+     },
+     "measured": {
+      "type": "boolean",
+      "title": "Measured"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     },
+     "data_source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Data Source"
+     },
+     "tables": {
+      "items": {
+       "$ref": "#/components/schemas/ResultTable"
+      },
+      "type": "array",
+      "title": "Tables",
+      "default": []
+     },
+     "figure_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Figure Url"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "title",
+     "file",
+     "measured"
+    ],
+    "title": "Experiment",
+    "description": "One of the final experiments. Tables come from the generated report, so they appear once it has been run."
+   },
    "ExtentPolicy": {
     "properties": {
      "scratch_ref_length": {
@@ -3252,6 +3322,29 @@
     ],
     "title": "LevelPolicy"
    },
+   "Limitation": {
+    "properties": {
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "next_step": {
+      "type": "string",
+      "title": "Next Step"
+     }
+    },
+    "type": "object",
+    "required": [
+     "title",
+     "text",
+     "next_step"
+    ],
+    "title": "Limitation"
+   },
    "MissingResult": {
     "properties": {
      "file": {
@@ -3631,6 +3724,33 @@
     ],
     "title": "ResultFile"
    },
+   "ResultTable": {
+    "properties": {
+     "header": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Header"
+     },
+     "rows": {
+      "items": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "type": "array",
+      "title": "Rows"
+     }
+    },
+    "type": "object",
+    "required": [
+     "header",
+     "rows"
+    ],
+    "title": "ResultTable"
+   },
    "Results": {
     "properties": {
      "files": {
@@ -3646,12 +3766,39 @@
       },
       "type": "array",
       "title": "Missing"
+     },
+     "experiments": {
+      "items": {
+       "$ref": "#/components/schemas/Experiment"
+      },
+      "type": "array",
+      "title": "Experiments"
+     },
+     "cleaning_test": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SelfTest"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "limitations": {
+      "items": {
+       "$ref": "#/components/schemas/Limitation"
+      },
+      "type": "array",
+      "title": "Limitations"
      }
     },
     "type": "object",
     "required": [
      "files",
-     "missing"
+     "missing",
+     "experiments",
+     "cleaning_test",
+     "limitations"
     ],
     "title": "Results"
    },
@@ -3950,6 +4097,35 @@
      "policy_decision"
     ],
     "title": "SampleCase"
+   },
+   "SelfTest": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "title": "File"
+     },
+     "injected": {
+      "type": "integer",
+      "title": "Injected"
+     },
+     "caught": {
+      "type": "integer",
+      "title": "Caught"
+     },
+     "false_drops": {
+      "type": "integer",
+      "title": "False Drops"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file",
+     "injected",
+     "caught",
+     "false_drops"
+    ],
+    "title": "SelfTest",
+    "description": "Faults put into the dataset on purpose, to see whether the cleaning checks catch them."
    },
    "SendToReviewIn": {
     "properties": {
