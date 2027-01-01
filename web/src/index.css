@@ -1,0 +1,163 @@
+/* Design tokens. Every colour in the app is defined here once, so the look can change in one place.
+   Look: a white, borderless app in deep navy ink with one electric blue accent, taken from the film on the opening page.
+   Photo panels carry the class "dark", so a piece always stands on navy. Style rules (motion, contrast, touch size) follow
+   the ui-ux-pro-max skill. The decision and slot colours have a fixed meaning and come from the project brief. */
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/archivo/wdth.css";
+@import "@fontsource-variable/jetbrains-mono";
+
+@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant projector (&:where(.projector, .projector *));
+/* During the guided demo the bar at the bottom needs room, so screens leave out what the bar or the presenter says. */
+@custom-variant tour (&:where(.tour, .tour *));
+
+:root {
+  color-scheme: light;
+  --background: #ffffff;
+  --card: #f3f5fb;
+  --foreground: #0a1030;
+  --muted: #e4e9f6; /* hover and quiet areas */
+  --muted-foreground: #4c5678;
+  --border: #d3daeb;
+  --control: #7a85aa; /* outline of inputs and buttons: 3:1 against the page */
+  --accent: #2a3cff; /* where you are, what is chosen, what is ours */
+  --on-accent: #ffffff;
+
+  --pass: #1e7b34;
+  --review: #f2b233;
+  --rework: #1f62b5;
+  --reject: #c22b2b;
+  --on-decision: #ffffff;
+  --on-review: #1c1917; /* white on amber would be unreadable */
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #070b1f;
+  --card: #111836;
+  --foreground: #f4f6ff;
+  --muted: #1e284f;
+  --muted-foreground: #adb7da;
+  --border: #2a3565;
+  --control: #7884b8;
+  --accent: #93a5ff;
+  --on-accent: #070b1f;
+
+  --pass: #5bc27a;
+  --review: #f2b233;
+  --rework: #7db0f2;
+  --reject: #f2837b;
+  --on-decision: #1c1917;
+}
+
+/* Slot states, drawn on the dark photo. Each one also has a short code, so colour is never the only sign. */
+:root {
+  --slot-ok: #4bd07a;
+  --slot-missing: #ff5a5a;
+  --slot-misaligned: #ff9a3c;
+  --slot-wrong_stone: #c084f5;
+  --slot-tilted: #ffe14d;
+  --slot-prong_defect: #ff6bda;
+  --slot-unverified: #c4cad2;
+  --slot-uncertain: #f2b233;
+}
+
+/* Projector mode: everything is sized in rem, so a larger root size scales the whole page. */
+.projector {
+  font-size: 125%;
+  --background: #ffffff;
+  --muted-foreground: #2c3454;
+  --border: #98a3c4;
+}
+.projector.dark {
+  --background: #000000;
+  --muted-foreground: #dbe1f7;
+  --border: #6572a8;
+}
+
+/* A small projector (1280 × 720) has no room for the full size and the bar of the guided demo. */
+@media (max-height: 800px) { .projector.tour { font-size: 109%; } }
+.tour { scroll-padding-bottom: 9rem; }
+.tour-focus { outline: 4px solid var(--accent); outline-offset: 4px; }
+
+@theme inline {
+  --color-background: var(--background);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-control: var(--control);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-pass: var(--pass);
+  --color-review: var(--review);
+  --color-rework: var(--rework);
+  --color-reject: var(--reject);
+  --color-on-decision: var(--on-decision);
+  --color-on-review: var(--on-review);
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-heading: "Archivo Variable", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --radius-card: 1.25rem;
+}
+
+@layer base {
+  * { border-color: var(--border); }
+  body { background: var(--background); color: var(--foreground); font-family: var(--font-sans); }
+  h1, h2 { font-family: var(--font-heading); font-weight: 700; font-stretch: 112%; letter-spacing: -0.02em; text-wrap: balance; }
+  h3 { font-weight: 600; }
+  button, a, select { cursor: pointer; }
+  .dark { color: var(--foreground); } /* a dark panel inside a light page */
+  button:disabled { cursor: default; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* Opening page only */
+/* on a phone the film sits above the text and melts into the background */
+@utility film-top {
+  @media (width < 48rem) { height: 48%; mask-image: linear-gradient(#000 80%, transparent); }
+  /* a window squarer than the film shows its full width, so the empty seat at the right is never cut off */
+  @media (width >= 48rem) and (max-aspect-ratio: 17/10) { height: 56.25vw; mask-image: linear-gradient(#000 80%, transparent); }
+}
+@utility display {
+  font-family: var(--font-heading);
+  font-stretch: 125%;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 0.92;
+  text-wrap: balance;
+}
+
+/* Form fields look the same on every screen */
+@utility field {
+  height: 2.75rem;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--control);
+  border-radius: 0.75rem;
+  background: var(--background);
+  color: var(--foreground);
+  padding-inline: 0.75rem;
+}
+/* The conveyor belt of the simulator */
+@utility belt {
+  height: 0.75rem;
+  border-radius: 999px;
+  background: repeating-linear-gradient(90deg, var(--muted) 0 28px, var(--border) 28px 32px);
+}
+@utility belt-moving {
+  animation: belt 0.8s linear infinite;
+}
+@keyframes belt { to { background-position-x: 32px; } }
+
+/* Progress bars: Chrome draws them green as soon as they get a height of their own. */
+progress { appearance: none; overflow: hidden; border-radius: 9999px; background: var(--muted); }
+progress::-webkit-progress-bar { background: var(--muted); }
+progress::-webkit-progress-value { background: var(--accent); }
+progress::-moz-progress-bar { background: var(--accent); }

@@ -1,4 +1,4 @@
-"""Timed walk-through of docs/DEMO_SCRIPT.md: every step is driven through Streamlit's AppTest (same code as the
+"""Timed walk-through of docs/DEMO_SCRIPT_STREAMLIT.md: every step is driven through Streamlit's AppTest (same code as the
 browser), so the timings are measured, not guessed. Output: ``results/demo_timing.json``.
 
 Measured = machine time for the page to load and the action to finish on this laptop; talking time is planned

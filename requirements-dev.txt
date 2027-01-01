@@ -1,0 +1,3 @@
+# Only for `demo record` and the browser tests (`pytest -m e2e`). The app itself does not need it.
+# After installing: playwright install chromium
+playwright==1.63.0

@@ -194,6 +194,32 @@ def evaluate(all_: bool = typer.Option(False, "--all", help="Run every experimen
 
 
 @app.command()
+def serve(port: int = typer.Option(8000, help="Port on this computer."),
+          browser: bool = typer.Option(True, help="Open the app in the browser.")) -> None:
+    """Start the web app and its API on this computer only (http://127.0.0.1:<port>)."""
+    _init("serve")
+    import threading
+
+    _ensure_designs()
+    from jewelinspect.api.app import engine
+
+    threading.Thread(target=engine.warm_up, daemon=True).start()  # the page is usable while the models load
+    _serve(port, "/" if browser else None)
+
+
+def _serve(port: int, page: str | None) -> None:
+    """Serve the app on this computer only, and open ``page`` in the browser."""
+    import threading
+    import webbrowser
+
+    import uvicorn
+
+    if page is not None:
+        threading.Timer(2.0, webbrowser.open, [f"http://127.0.0.1:{port}{page}"]).start()
+    uvicorn.run("jewelinspect.api.app:app", host="127.0.0.1", port=port, log_level="warning")
+
+
+@app.command()
 def audit() -> None:
     """Honesty audit: every number in README and paper must trace to a file in results/."""
     _init("audit")
@@ -381,11 +407,63 @@ def train_anomaly(quick: bool = QUICK, standard: bool = STANDARD, full: bool = F
 
 
 # ---------------------------------------------------------------------------------------------
+def _ensure_designs() -> None:
+    """A fresh clone has no designs; drawing them takes a few seconds and needs no network."""
+    from jewelinspect.designs.spec_io import list_design_ids
+
+    if not list_design_ids():
+        from jewelinspect.synth.generator import build_designs
+
+        typer.echo("creating the design library …")
+        build_designs(load_config("synth", "quick"))
+
+
+@demo_app.command("start")
+def demo_start(port: int = typer.Option(8000, help="Port on this computer; the next free one is used if it is taken."),
+               check: bool = typer.Option(False, "--check", help="Only run the checks, do not start the app."),
+               browser: bool = typer.Option(True, help="Open the guided demo in the browser.")) -> None:
+    """Check everything the talk needs, then open the guided demo."""
+    _init("demo_start")
+    _ensure_designs()
+    from jewelinspect.preflight import free_port, run_checks
+
+    typer.echo("Checking the demo. This takes about a minute, or a few minutes the first time.\n")
+    failed = 0
+    for c in run_checks(progress=lambda text: typer.echo(f"         {text}")):
+        failed += not c.ok
+        mark = typer.style("  OK   ", fg="green", bold=True) if c.ok else typer.style(" FAIL  ", fg="red", bold=True)
+        typer.echo(f"{mark}  {c.name}: {c.detail}")
+    typer.echo(typer.style("\nReady for the demo." if not failed else f"\n{failed} check(s) failed. Read the lines marked FAIL.",
+                           fg="red" if failed else "green", bold=True))
+    if check:
+        raise typer.Exit(code=1 if failed else 0)
+    chosen = free_port(port)
+    if chosen != port:
+        typer.echo(f"Port {port} is already used by another program, so this one uses {chosen}.")
+    typer.echo(f"Guided demo:     http://127.0.0.1:{chosen}/demo\nPresenter notes: http://127.0.0.1:{chosen}/presenter\n"
+               "Keep this window open. Press Ctrl+C here to stop the app after the talk.")
+    _serve(chosen, "/demo" if browser else None)
+
+
+@demo_app.command("record")
+def demo_record(port: int = typer.Option(8010, help="Port for the recording."),
+                out: Path | None = typer.Option(None, help="Output file (default: docs/demo/guided_demo.webm).")) -> None:
+    """Play the guided demo in a hidden browser and save it as a film, the backup for the talk."""
+    _init("demo_record")
+    _ensure_designs()
+    from jewelinspect.demo_record import record
+    from jewelinspect.preflight import free_port
+
+    path = record(free_port(port), out or get_paths().docs / "demo" / "guided_demo.webm", typer.echo)
+    typer.echo(f"saved {path} ({path.stat().st_size / 1e6:.1f} MB)")
+
+
 @demo_app.command("seed")
 def demo_seed(batches: int = typer.Option(10, help="Number of simulated-demo batches (previous 14 days)."),
               pieces: int = typer.Option(6, help="Pieces per batch.")) -> None:
     """Create simulated-demo batches, review items and a reinspection pair in the GUI database."""
     _init("demo_seed")
+    _ensure_designs()
     import time
 
     from jewelinspect.store.demo import reset_demo, seed_demo
@@ -397,6 +475,15 @@ def demo_seed(batches: int = typer.Option(10, help="Number of simulated-demo bat
     c = seed_demo(batches, pieces, progress=lambda f, msg: typer.echo(f"  {f:4.0%} {msg}"))
     typer.echo(f"seeded (data source: simulated-demo): {c} in {time.time() - t0:.0f} s")
     typer.echo("start the GUI with: streamlit run app/Home.py")
+
+
+@demo_app.command("cases")
+def demo_cases() -> None:
+    """Render the committed sample gallery (data/demo_cases)."""
+    _init()
+    from jewelinspect.synth.demo_cases import cases_dir, write_cases
+
+    typer.echo(f"{len(write_cases())} sample cases written to {cases_dir()}")
 
 
 @demo_app.command("export")

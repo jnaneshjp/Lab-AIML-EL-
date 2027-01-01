@@ -40,6 +40,6 @@ kept separate; **all current evidence is synthetic** unless marked otherwise.
 | 3. Algorithm selection and model building | Phase 6, notebook 03 | justification tables in `notebooks/03_model_building.ipynb`, `configs/train_*.yaml`, `docs/MODEL_CARD_*.md` | ✅ |
 | 4. Evaluation with proper metrics | Phase 8, notebook 04 | `reports/results.md`, `results/E*.json`, `notebooks/04_evaluation.ipynb` | ✅ |
 | 4a. Prediction/classification results | `inspect` CLI, `batch`, notebook 04, GUI | `results/runs/*.csv.gz`, `reports/error_analysis.md` | ✅ |
-| 4b. GUI | `app/` | `tests/test_gui_store.py` (AppTest on every page), `docs/DEMO_SCRIPT.md` | ✅ |
+| 4b. GUI | `web/`, `src/jewelinspect/api/`, `app/` (fallback) | `tests/test_api.py`, `tests/test_e2e.py` (real browser), `tests/test_gui_store.py` (AppTest), `docs/DEMO_SCRIPT.md` | ✅ |
 | EL Phase I: journal paper preparation | `paper/` | `paper/main.tex`, `paper/references.bib`, `paper/REFERENCES_CHECK.md` | ✅ draft |
 | EL Phase II: analysis, completion, submission | `paper/`, `reports/` | `paper/tables/*.tex`, `paper/numbers.tex`, `results/audit.json` | ✅ synthetic results; real-data results ⏳ |

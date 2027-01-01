@@ -102,6 +102,24 @@ def _prep(img: np.ndarray) -> np.ndarray:
 # ------------------------------------------------------------------------------------------------
 # Backbone features
 # ------------------------------------------------------------------------------------------------
+UNUSED_LAYERS = ("layer4.", "fc.")  # PatchCore reads layer2 and layer3 only
+
+
+def bundled_backbone_path(name: str) -> Path:
+    return get_paths().demo_models / "anomaly" / f"backbone_{name}.pt"
+
+
+def export_backbone(name: str = "resnet18") -> Path:
+    """Save the layers PatchCore uses next to the demo weights (11 MB instead of 47 MB)."""
+    import torch
+
+    out = bundled_backbone_path(name)
+    if not out.exists():
+        state = _backbone(name).net.state_dict()
+        torch.save({k: v.clone() for k, v in state.items() if not k.startswith(UNUSED_LAYERS)}, out)
+    return out
+
+
 class Backbone:
     """Frozen ImageNet backbone returning the aggregated layer2+layer3 patch grid."""
 
@@ -112,7 +130,15 @@ class Backbone:
         import torchvision
 
         os.environ.setdefault("TORCH_HOME", str(get_paths().models / "pretrained" / "torch"))
-        if name == "resnet18":
+        bundled = bundled_backbone_path(name)
+        if name == "resnet18" and bundled.exists():
+            # committed copy of the same ImageNet weights without layer4/fc, which PatchCore never runs:
+            # the demo must not download anything
+            net = torchvision.models.resnet18(weights=None)
+            missing, unexpected = net.load_state_dict(torch.load(bundled, map_location="cpu", weights_only=True), strict=False)
+            if unexpected or any(not k.startswith(UNUSED_LAYERS) for k in missing):
+                raise RuntimeError(f"{bundled.name} does not match ResNet-18")
+        elif name == "resnet18":
             net = torchvision.models.resnet18(weights=torchvision.models.ResNet18_Weights.IMAGENET1K_V1)
         elif name == "wide_resnet50_2":
             net = torchvision.models.wide_resnet50_2(weights=torchvision.models.Wide_ResNet50_2_Weights.IMAGENET1K_V1)

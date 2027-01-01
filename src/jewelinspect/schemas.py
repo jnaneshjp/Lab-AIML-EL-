@@ -232,10 +232,12 @@ class Registration(_Model):
     silhouette_iou: float | None = None  # warped design outline vs segmented piece (1 = perfect)
     H: list[list[float]] | None = None  # 3×3 design-frame → image homography
 
-    @field_validator("residual_norm")
+    @field_validator("residual_norm", mode="before")
     @classmethod
-    def _finite(cls, v: float) -> float:
-        return float(v)
+    def _null_is_infinite(cls, v: float | None) -> float:
+        # JSON has no infinity: pydantic writes "no registration" (inf) as null, so null must read back as inf,
+        # otherwise a stored blank or unreadable photo could never be opened again
+        return float("inf") if v is None else float(v)
 
 
 class Uncertainty(_Model):

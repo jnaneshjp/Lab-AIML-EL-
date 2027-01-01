@@ -398,3 +398,137 @@ architecture/policy/model-card/demo/traceability docs, and an IEEEtran paper who
    A: Capture and annotate the real dataset (Phase R), fine-tune the detector on it, run E8 (sim-to-real and the few-shot
    curve), retrain the detector on a GPU (`--full`) to learn the rare prong/scratch classes, and have a jeweller review the
    policy weights.
+
+---
+
+## UI upgrade U1 — the web API
+
+**What.** `src/jewelinspect/api/` puts a small FastAPI server around the package: `app.py` (routes), `engine.py` (runs the
+inspector and keeps the last 20 runs in memory), `pictures.py` (overlay, heatmap and stage images), `analytics.py`
+(store → charts), `evidence.py` (`results/` and EDA files), `models.py` (the shape of every answer).
+
+**Likely examiner questions.**
+1. *Q: Does the web app change the AI's answer?*
+   A: No. It calls the same `Inspector` as the command line, and a test compares the two results field by field.
+2. *Q: Why FastAPI and not Flask?*
+   A: Our data contracts are already pydantic models. FastAPI uses them directly, checks every request against them, and
+   produces a schema from which the frontend's TypeScript types are generated.
+3. *Q: What are Server-Sent Events, and why not WebSockets?*
+   A: One normal HTTP answer that stays open while the server sends lines of text. We only need server → browser messages
+   (stage finished, piece finished), so the two-way WebSocket protocol would add work and no benefit.
+4. *Q: What happens when two people press Inspect together?*
+   A: A lock lets one inspection run at a time, because the models share memory. The second waits about a second.
+5. *Q: Is it safe to run?*
+   A: It listens only on this computer, limits upload sizes, accepts only known design ids, and never shows a stack trace.
+   There is no login, so it is a demo server and not one for the internet.
+6. *Q: Where do the numbers on the Research screen come from?*
+   A: `/api/results` sends the files in `results/` unchanged, with file name and data source. An experiment without a file
+   is listed as "not yet measured".
+
+---
+
+## UI upgrade U2 — the web app's shell
+
+**What.** `web/src/`: `main.tsx` (list of addresses and screens), `nav.ts` (sidebar), `index.css` (every colour and font),
+`components/` (sidebar, top bar, badges, cards, charts, empty and error states), `screens/` (one file per screen),
+`lib/api.ts` (all requests to the server).
+
+**Likely examiner questions.**
+1. *Q: How does the page know the shape of the data?*
+   A: FastAPI writes a schema, `openapi-typescript` turns it into types, and TypeScript refuses to build if a screen uses a
+   field that does not exist. A test fails when the committed schema is older than the API.
+2. *Q: How do the dark theme and projector mode work?*
+   A: Components use names such as `bg-card`, never a colour code. A class on the page changes what the names mean. All sizes
+   are relative to the root font size, so projector mode sets it to 125% and everything grows.
+3. *Q: What happens if the server stops or has no data?*
+   A: Each screen has four states: loading (grey blocks), empty (what to do next), error (a sentence and "Try again") and data.
+4. *Q: Can a colour-blind person use it?*
+   A: Yes. Each decision also has its own icon and word, and next to the bar the exact numbers are written out.
+
+## UI upgrade U3 — the Inspect screen
+
+**What.** `screens/Inspect.tsx` runs an inspection and shows it; `components/inspect/` holds its parts; `concepts.ts` holds
+the explanation of each stage; `lib/explain.ts` turns findings into sentences.
+
+**Likely examiner questions.**
+1. *Q: Is the animation real?*
+   A: Yes. The server sends an event when each stage ends, with that stage's own picture and its measured time. The screen only
+   holds each stage for a moment, because some take a few milliseconds.
+2. *Q: Where do the bars next to each model come from?*
+   A: From the JSON files our training and calibration commands wrote to `results/`. The file name is printed below the bars.
+   They are validation results on synthetic images, not a final test.
+3. *Q: Why does it say 13 of 13 stones when one is missing?*
+   A: The detector drew a box on the empty seat, so it was counted. The classifier disagrees, which makes the seat uncertain.
+   That conflict is why the piece goes to a person.
+4. *Q: What is "Decide twice"?*
+   A: The rules run once with the uncertain findings and once without them. Only if the two decisions differ does the doubt
+   matter.
+5. *Q: How can you compare the piece with the design although it was photographed at an angle?*
+   A: Registration gives a homography. We use it to warp the photo into the frame of the design, so both show the same seat at
+   the same place.
+
+## UI upgrade — the opening page
+
+**What.** `screens/Opening.tsx` and `components/opening/`: the film, the story that plays by scrolling, the seven AI ideas
+with the pictures of a live run, and what the system cannot do yet.
+
+**Likely examiner questions.**
+1. *Q: Is the film a result of your system?*
+   A: No. It is a 3D illustration we rendered with Blender from the measurements of our halo ring design. The inspection
+   pictures further down are real output of our pipeline on a synthetic photo.
+2. *Q: How does the film follow the scrolling?*
+   A: The scroll position is a number from 0 to 1. We set the video to that part of its length. Every frame is stored as a
+   complete picture, so the browser can jump to any of them quickly.
+3. *Q: Did you train on these films?*
+   A: No. The training images come from our own generator in `synth/`.
+
+## UI upgrade U4 — the working screens
+
+**What.** Review queue, Batch, History with a second inspection, Analytics, Design library, Simulator and Settings, all in
+`web/src/screens/`. Each has one line at the top that names its AIML idea. Long jobs (batch, simulator, demo data) send one
+event per piece, so the screen fills while the work goes on.
+
+**Likely examiner questions.**
+1. *Q: What does the person's answer change?*
+   A: It is stored next to the machine's answer, which is never overwritten. The override rate shows how often a person
+   disagrees with a decision the machine took alone. We do not retrain on these answers yet.
+2. *Q: How does the simulator find the bad slot?*
+   A: Two tests. The p-chart follows the share of pieces that did not pass and has a limit three standard deviations above the
+   average. A binomial test at each slot asks how likely this many recent problems are at its usual rate. Only the second can
+   name the slot.
+3. *Q: Why can the limit of the chart be 100%?*
+   A: The limits are learned from the first few pieces. If those already vary a lot, three standard deviations reach 100%,
+   and the chart cannot signal. The screen says so. More pieces before the fault give a better limit.
+4. *Q: Is every simulated piece really inspected?*
+   A: Yes. It is drawn by our generator and goes through the same pipeline as a photo.
+5. *Q: Can you add a new design without training?*
+   A: Yes. The stones are found in one photo with Hough circles, a person corrects them, and the slots become the reference.
+   The models never saw the design, so expect more pieces to go to a person.
+6. *Q: What if somebody writes nonsense into the rules?*
+   A: The file is checked before it is saved. A wrong value is refused with the name of the field.
+
+## UI upgrade U5 to U7 — Research, About, the guided demo and its checks
+
+**What.** Research has one tab per rubric point: cleaning, exploration, models, results and limits. The guided demo (`web/src/tour.ts`)
+moves through the real screens with one key. `demo start` checks the laptop first, `demo record` films the whole demo.
+
+**Likely examiner questions.**
+1. *Q: Where do the numbers on Research come from?*
+   A: From files that our commands wrote to `results/` and `reports/`. The name of the file is printed below each table. If a file
+   does not exist, the screen says "not yet measured".
+2. *Q: Is the guided demo a recording?*
+   A: No. It opens the real screens, and the rings are inspected live. Only the order and the spoken sentences are fixed. The
+   recording is a separate file for emergencies.
+3. *Q: What if the live run fails in front of us?*
+   A: The app then shows a real result from the check before the demo, with a badge that says so. It never does this for your own photo.
+4. *Q: Why does the production line start before you show it?*
+   A: Every simulated piece is really inspected, so an alert needs most of a minute. It runs while I explain the seven steps. If the
+   laptop is slow, the app shows a run recorded on the same laptop and labels it as recorded.
+5. *Q: How do you know the web app works?*
+   A: Automatic tests open it in a real browser, click through every screen and compare what is shown with the API.
+6. *Q: Did you think about people who see less well?*
+   A: We checked the contrast and the labels of every screen with a standard tool (axe), a decision always has a word and a symbol
+   next to its colour, everything works with the keyboard, and projector mode makes the text larger.
+7. *Q: Why does the line also name seat H07?*
+   A: It is a false alarm, and the screen says so. Each test accepts a small risk, and we run one for every seat after every piece
+   (multiple testing). A Bonferroni correction would lower that risk, but the real fault would be found later.

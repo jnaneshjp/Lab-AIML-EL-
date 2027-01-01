@@ -29,7 +29,9 @@ decision.
 - **Inspection engine**: registration (appearance + geometry, silhouette judge), Hungarian slot verification,
   role/zone-aware severity, decision-relevant uncertainty, corrective actions, calibration on validation data.
 - **Evaluation**: E1–E9 + ablations with 95% piece-level bootstrap CIs → `reports/results.md`, `paper/tables/`.
-- **Streamlit GUI** (offline): Inspect, Review queue, Batch, History & reinspection, Analytics, Design library,
+- **Web app** (offline, React + FastAPI): opening page with a ring film, live pipeline view, Review queue, Batch, History, Analytics,
+  Design library, Simulator, Research, Settings, and a **guided demo** with a notes window → `docs/UI_ARCHITECTURE.md`.
+- **Streamlit GUI** (offline, kept as a fallback): Inspect, Review queue, Batch, History & reinspection, Analytics, Design library,
   Production-line simulator, Model & data, Settings; SQLite store; per-piece and per-batch PDF reports.
 
 ## Architecture
@@ -46,7 +48,21 @@ flowchart LR
 
 Details: `docs/ARCHITECTURE.md`.
 
-## Quickstart
+## Quick start: the demo in three commands
+
+With Python 3.12 (the web app is already built, Node.js is not needed):
+
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m jewelinspect demo start
+```
+
+On macOS and Linux use `python3.12 -m venv .venv` and `.venv/bin/python` instead. The last command checks the laptop, makes the
+simulated demo data the first time (a few minutes), and opens the guided demo in the browser. After the installation it works
+without the internet. What to press and say: `docs/DEMO_SCRIPT.md`. If the laptop fails, play `docs/demo/guided_demo.webm`.
+
+## Setup for development, and the older Streamlit app
 
 Python 3.11 or 3.12 is required (OpenCV is pinned to 4.x, see `docs/DECISIONS.md` D6).
 
@@ -95,9 +111,11 @@ python -m pytest -q && ruff check .
 `--quick` runs everything in minutes (tests); `--standard` is the CPU setting used for reported results; `--full` is
 for a GPU/Colab (`notebooks/05_colab_training.ipynb`). All commands: `python -m jewelinspect --help` and `CLAUDE.md`.
 
-## Demo (8–10 minutes)
+## Demo (5 minutes, one presenter)
 
-See `docs/DEMO_SCRIPT.md`: Home KPIs → Inspect (missing accent, misaligned centre, glare → REVIEW) → PDF →
+`python -m jewelinspect demo start`, then press `→`. The script is in `docs/DEMO_SCRIPT.md`.
+
+The older Streamlit app has its own script, `docs/DEMO_SCRIPT_STREAMLIT.md`: Home KPIs → Inspect (missing accent, misaligned centre, glare → REVIEW) → PDF →
 Review queue → Batch → History before/after → Analytics per-slot map → Design library from a golden image →
 Simulator drift alert → Model & data.
 
@@ -137,7 +155,7 @@ without permission.
 ## Team
 
 Jnanesh J P (1RV24CS112), Jhenkar H N (1RV25CS409), Likhith (1RV25CS411) — guide: Prof. Sahana D Shejwadkar,
-Dept. of CSE, RV College of Engineering. *[TEAM: confirm spelling and capitalisation.]*
+Assistant Professor, Department of CSE, RV College of Engineering, Bengaluru.
 
 ## How to cite
 

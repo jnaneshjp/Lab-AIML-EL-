@@ -1,6 +1,6 @@
 # PROGRESS — JewelInspect
 
-Last updated: 2026-11-19 (Phases 0–6 done)
+Last updated: 2027-01-01 (UI upgrade U0 to U8 done)
 
 ## Phases
 - [x] Phase 0 — Foundations [W1] (2026-10-17)
@@ -15,6 +15,37 @@ Last updated: 2026-11-19 (Phases 0–6 done)
 - [ ] Phase 9 — Full GUI, database, analytics, simulator, reports [W13–14]
 - [ ] Phase 10 — Hardening, docs, paper, demo [W15–16]
 - [ ] Phase R — Real-data integration [from W5; repeat as data grows] (blocked: no real photos yet)
+
+## UI upgrade (phases U0 to U8, one at a time, each waits for the team's "continue")
+- [x] U0: audit (`docs/design/U0_AUDIT.md`), style tile and wireframes (`docs/design/`) (2026-12-31), approved
+- [x] U1: FastAPI layer (`src/jewelinspect/api/`, 27 routes), `serve`, `demo cases`, 10 committed sample photos, offline
+  anomaly backbone (2026-12-31). Checks run: 129 tests pass (1 slow), ruff clean, audit PASS; on a fresh copy with the
+  network off all 10 samples ran 3 times with the same outcome each time, 0.9 to 1.7 s each (cloud machine, not the demo laptop).
+  Known: `dent` and `scratch` return PASS and `missing_centre_prong` returns REWORK (policy: REJECT). E1 to E9 not measured yet.
+- [x] U2: app shell, design system and Home (`web/`), redesigned with the ui-ux-pro-max skill (2026-12-31). Other screens show
+  which phase builds them. Checked at 1280, 1366, 1920 and 390 px wide, both themes, projector mode, network off.
+  On the team's Windows laptop it runs too: samples take 1.8 to 2.5 s each (median 2.2), but the first inspection after a start
+  takes about 17 s while the models load. U6 must load the models in advance.
+- [x] U3: Inspect screen, richer look, an AIML explanation for every pipeline stage, and the draft one-presenter flow
+  (`docs/DEMO_FLOW.md`) (2026-12-31). Checks run: 136 tests pass (1 slow not rerun), ruff, tsc and eslint clean, audit PASS;
+  on a fresh copy with the network off, samples, own photo, camera, save, review and PDF all worked in a real browser.
+  Known: the outline hint for an own photo is weak (D90), and own real photos have not been tried yet.
+- [x] New look (D92 to D94): opening page with a rendered film, one bar at the top, Dashboard at `/dashboard`
+- [x] U4: Review queue, Batch, History with reinspection, Analytics, Design library, Simulator, Settings (D95 to D102)
+  (2026-12-31). Checks run: 144 tests pass (1 slow not rerun), ruff, tsc and eslint clean, audit PASS; on a fresh copy with the
+  network off every screen worked in a real browser. Adding a design and resetting the demo data were done for real.
+  Known: not yet tried on the demo laptop; the simulator's default run is a chosen example (D102).
+- [x] U5: Research (one tab per rubric point, E1 to E9 shown as "not yet measured" until their files exist) and About (2026-12-31)
+- [x] U6: guided demo (19 steps, planned 5:06), notes window, `demo start`, `demo record`, `docs/demo/guided_demo.webm` (2027-01-01)
+- [x] U7: browser tests, accessibility check with axe, projector mode, pictures in `docs/screenshots/web/` (2027-01-01)
+- [x] U8: `docs/DEMO_SCRIPT.md`, `docs/UI_ARCHITECTURE.md`, viva notes, quick start (2027-01-01)
+  Checks run for U5 to U8: 149 tests pass (1 slow not rerun), 20 browser tests pass, ruff, tsc and eslint clean, audit PASS. On a fresh
+  copy with the network off the whole guided demo ran from start to end; `demo start` was ready in 15 s, the first time in 74 s
+  plus 15 s, because it makes the demo data. Samples took 0.9 to 1.5 s (cloud machine, not the demo laptop).
+  Tried on the demo laptop (2027-01-01): all preflight checks passed and the tour worked, but in power-saving mode the alert of the
+  line came too late. Fixed in D112. Tested on a slowed-down cloud machine: at 4.8 s per sample the live alert was there in time, and the
+  live rings took 6 to 10 s; at 12.9 s per sample the labelled recorded run appeared. The fix itself is not yet tried on the laptop.
+  Known: E1 to E9 are not measured in this repository yet. `scratch` and `dent` still PASS.
 
 ## Done
 ### Phase 0 (2026-10-17)
