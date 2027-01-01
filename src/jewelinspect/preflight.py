@@ -55,6 +55,7 @@ def run_checks(progress: Callable[[str], None] = lambda text: None) -> Iterator[
         yield _guard("Models", _models)
         yield from _inspect_samples()
         yield _guard("Demo data", lambda: _demo_data(progress))
+        yield _guard("Production line", lambda: _line(progress))
     yield Check("Internet", not asked, "not needed" if not asked else f"something tried to reach {', '.join(sorted(set(asked)))}")
 
 
@@ -132,6 +133,26 @@ def _demo_data(progress: Callable[[str], None]) -> str:
         progress("Making the simulated demo data. This happens once and takes a few minutes.")
         n = seed_demo()["inspections"]
     return f"{n} simulated pieces"
+
+
+# the setup that the Simulator screen and the guided demo start with (SIM_DEFAULT in web/src/lib/simulation.tsx)
+DEMO_LINE = {"design": "HALO-01", "drift_slot": "H01", "drift_after": 10, "kind": "missing", "seed": 2, "pieces": 40}
+
+
+def _line(progress: Callable[[str], None]) -> str:
+    """Keep one real run, so a slow laptop cannot leave the presenter without an alert."""
+    from jewelinspect.api.app import engine
+    from jewelinspect.api.line import record_line, recorded_line
+    from jewelinspect.api.models import SimSetup
+
+    setup = SimSetup(**DEMO_LINE)
+    recording = recorded_line()
+    if recording is None or recording.setup != setup:
+        progress("Recording the production line. This happens once and takes a few minutes on a slow laptop.")
+        recording = record_line(engine, setup)
+    alert = next((p for p in recording.pieces if p.alerts), None)
+    found = f"alert for slot {alert.alerts[0].slot_id} at piece {alert.piece}" if alert else "no alert in this run"
+    return f"one real run is kept, {found}"
 
 
 def free_port(first: int) -> int:

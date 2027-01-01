@@ -512,6 +512,48 @@ def test_sample_falls_back_to_the_kept_run(client, monkeypatch, tmp_path):
     assert client.post("/api/inspect", files=own, data={"design_id": "HALO-01"}).status_code == 500  # never for an own photo
 
 
+def test_recorded_line_is_real_labelled_and_never_stale(client, monkeypatch, tmp_path):
+    from jewelinspect.api import line
+    from jewelinspect.api import models as m
+    from jewelinspect.api.app import engine
+
+    monkeypatch.setattr(line, "recording_path", lambda: tmp_path / "line.json")
+    assert client.get("/api/sim/recorded").json() is None
+    setup = m.SimSetup(pieces=5, seed=3)
+    line.record_line(engine, setup)
+    kept = client.get("/api/sim/recorded").json()
+    assert (kept["label"], kept["data_source"], kept["recorded_at"] > "2026") == ("SIMULATION", "simulated-demo", True)
+    live = [e[1] for e in sse(client.get("/api/sim/stream", params={"pieces": 5, "seed": 3}).text) if e[0] == "piece"]
+    assert [p["decision"] for p in kept["pieces"]] == [p["decision"] for p in live]
+    monkeypatch.setattr(line, "fingerprint", lambda: "other rules or models")
+    assert client.get("/api/sim/recorded").json() is None
+
+
+def test_background_work_waits_for_a_person():
+    """The simulator must not delay an inspection that somebody is waiting for."""
+    import threading
+    import time
+
+    from jewelinspect.api.engine import Engine
+
+    engine, order = Engine(), []
+    started = threading.Event()
+
+    def slow(*a):
+        started.set()
+        time.sleep(0.2)
+        order.append("person")
+
+    engine._inspect = slow
+    person = threading.Thread(target=lambda: engine.inspect(None, "HALO-01", "synthetic"))
+    person.start()
+    started.wait()
+    engine.give_way()
+    order.append("line")
+    person.join()
+    assert order == ["person", "line"]
+
+
 def test_preflight_helpers(monkeypatch):
     import socket
 

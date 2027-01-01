@@ -381,6 +381,29 @@ class SimEvent(BaseModel):
     alerts: list[SlotAlert]
 
 
+class SimSetup(BaseModel):
+    design: str = "HALO-01"
+    pieces: int = Field(40, ge=5, le=200)
+    drift_slot: str = "H01"
+    drift_after: int = Field(15, ge=5, le=100)
+    drift_rate: float = Field(0.8, ge=0, le=1)
+    kind: Literal["missing", "misaligned"] = "missing"
+    defect_prob: float = Field(0.15, ge=0, le=1)
+    subgroup: int = Field(5, ge=2, le=10)
+    seed: int = 7
+
+
+class SimRecording(BaseModel):
+    """A complete earlier run of the line, for a presenter who cannot wait for the live alert."""
+    label: Literal["SIMULATION"] = "SIMULATION"
+    data_source: DataSource = "simulated-demo"
+    recorded_at: str
+    seconds: float
+    setup: SimSetup
+    pieces: list[SimEvent]
+    fingerprint: str
+
+
 class SimDone(BaseModel):
     label: Literal["SIMULATION"] = "SIMULATION"
     data_source: DataSource = "simulated-demo"

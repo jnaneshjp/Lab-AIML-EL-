@@ -1,4 +1,4 @@
-import { BellRing, Play, Square, TriangleAlert } from "lucide-react";
+import { BellRing, History, Play, Square, TriangleAlert } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import * as motion from "motion/react-client";
 import { DecisionBadge, SourceBadge } from "@/components/badges";
@@ -17,8 +17,15 @@ const ON_BELT = 8;
 
 /** A production line in which one stone position starts to fail. Every piece is really rendered and really inspected. */
 export function Simulator() {
-  const { setup, setSetup, pieces, running, error, start, stop } = useSimulation();
-  const { design, slot, after, kind, seed, count } = setup;
+  const live = useSimulation();
+  const { setSetup, error, start, stop, recording, showLive } = live;
+  const { kind, seed } = live.setup;
+  const pieces = recording?.pieces ?? live.pieces;
+  const running = live.running && !recording;
+  const design = recording?.setup.design ?? live.setup.design;
+  const slot = recording?.setup.drift_slot ?? live.setup.slot;
+  const after = String(recording?.setup.drift_after ?? live.setup.after);
+  const count = String(recording?.setup.pieces ?? live.setup.count);
   // the simulator can only draw the designs that were used in training
   const designs = useDesigns().data?.filter((d) => !d.held_out && d.source === "synthetic-cad");
   const spec = useDesign(design).data;
@@ -33,7 +40,7 @@ export function Simulator() {
         <span className="inline-flex items-center gap-2 rounded-lg bg-review px-4 py-2 font-semibold text-on-review"><TriangleAlert aria-hidden className="size-5" /> SIMULATION</span>
         <SourceBadge sources={["simulated-demo"]} />
       </PageHeader>
-      <Card className="grid items-end gap-4 sm:grid-cols-3 xl:grid-cols-[repeat(6,minmax(0,1fr))_auto] projector:xl:grid-cols-4">
+      {!recording && <Card className="grid items-end gap-4 sm:grid-cols-3 xl:grid-cols-[repeat(6,minmax(0,1fr))_auto] projector:xl:grid-cols-4">
         <SelectField label="Design" value={design} disabled={running} options={designs?.map((d) => d.design_id) ?? [design]} onChange={(design) => setSetup({ design, slot: "" })} />
         <SelectField label="Slot that fails" value={slot} all={slot ? undefined : "Choose a slot"} disabled={running} options={spec?.spec.slots.map((s) => s.slot_id) ?? [slot]} onChange={(slot) => setSetup({ slot })} />
         <SelectField label="It fails after" value={after} disabled={running} options={["10", "15", "20"].map((n) => [n, `${n} pieces`] as const)} onChange={(after) => setSetup({ after })} />
@@ -42,8 +49,8 @@ export function Simulator() {
         <SelectField label="Random pieces" value={seed} disabled={running} options={["1", "2", "3", "4"].map((n) => [n, `Run ${n}`] as const)} onChange={(seed) => setSetup({ seed })} />
         {running ? <Button onClick={stop}><Square aria-hidden /> Stop</Button>
           : <Button variant="primary" disabled={!slot} onClick={start}><Play aria-hidden /> Start the line</Button>}
-      </Card>
-      {error && <ErrorState error={error} retry={start} />}
+      </Card>}
+      {error && !recording && <ErrorState error={error} retry={start} />}
 
       <Card className="dark overflow-hidden bg-background">
         <CardHeader title={last ? `Piece ${last.piece} of ${last.total}` : "The line is standing still"}>
@@ -63,7 +70,18 @@ export function Simulator() {
         <div aria-hidden className={cn("belt", running && "belt-moving")} />
       </Card>
 
-      <div id="sim-result" className="space-y-6 projector:space-y-4">
+      <div id="sim-result" className="scroll-mt-4 space-y-6 projector:space-y-4">
+      {/* inside the framed part, so the audience always sees it together with the alert */}
+      {recording && (
+        <section role="status" className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-card bg-review p-5 text-on-review">
+          <History aria-hidden className="size-8 shrink-0" />
+          <div className="min-w-0 flex-1">
+            <strong className="text-xl">Recorded run, not live</strong>
+            <p>The same line, made and inspected on this computer on {new Date(recording.recorded_at).toLocaleString("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}. {live.pieces.some((p) => p.alerts.length) ? "The live line has raised its alert now." : live.running && `The live line is at piece ${live.pieces.length} of ${live.setup.count}.`}</p>
+          </div>
+          <Button onClick={showLive}>Show the live line</Button>
+        </section>
+      )}
       {alarm && first && spec && (
         <motion.section role="alert" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: "easeOut" }}
           className="grid items-center gap-6 rounded-card border-2 border-reject p-5 sm:grid-cols-[minmax(0,1fr)_20rem]">

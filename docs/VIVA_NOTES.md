@@ -522,7 +522,8 @@ moves through the real screens with one key. `demo start` checks the laptop firs
 3. *Q: What if the live run fails in front of us?*
    A: The app then shows a real result from the check before the demo, with a badge that says so. It never does this for your own photo.
 4. *Q: Why does the production line start before you show it?*
-   A: Every simulated piece is really inspected, so an alert needs most of a minute. It runs while I explain the doubtful ring.
+   A: Every simulated piece is really inspected, so an alert needs most of a minute. It runs while I explain the seven steps. If the
+   laptop is slow, the app shows a run recorded on the same laptop and labels it as recorded.
 5. *Q: How do you know the web app works?*
    A: Automatic tests open it in a real browser, click through every screen and compare what is shown with the API.
 6. *Q: Did you think about people who see less well?*

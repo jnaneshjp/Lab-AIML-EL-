@@ -482,6 +482,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sim/recorded": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recorded Simulation
+         * @description The run that ``demo start`` kept on this computer, or null.
+         */
+        get: operations["recorded_simulation_api_sim_recorded_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/policy": {
         parameters: {
             query?: never;
@@ -1728,6 +1748,82 @@ export interface components {
             alerts: components["schemas"]["SlotAlert"][];
         };
         /**
+         * SimRecording
+         * @description A complete earlier run of the line, for a presenter who cannot wait for the live alert.
+         */
+        SimRecording: {
+            /**
+             * Label
+             * @default SIMULATION
+             * @constant
+             */
+            label: "SIMULATION";
+            /**
+             * Data Source
+             * @default simulated-demo
+             * @enum {string}
+             */
+            data_source: "synthetic" | "real" | "simulated-demo";
+            /** Recorded At */
+            recorded_at: string;
+            /** Seconds */
+            seconds: number;
+            setup: components["schemas"]["SimSetup"];
+            /** Pieces */
+            pieces: components["schemas"]["SimEvent"][];
+            /** Fingerprint */
+            fingerprint: string;
+        };
+        /** SimSetup */
+        SimSetup: {
+            /**
+             * Design
+             * @default HALO-01
+             */
+            design: string;
+            /**
+             * Pieces
+             * @default 40
+             */
+            pieces: number;
+            /**
+             * Drift Slot
+             * @default H01
+             */
+            drift_slot: string;
+            /**
+             * Drift After
+             * @default 15
+             */
+            drift_after: number;
+            /**
+             * Drift Rate
+             * @default 0.8
+             */
+            drift_rate: number;
+            /**
+             * Kind
+             * @default missing
+             * @enum {string}
+             */
+            kind: "missing" | "misaligned";
+            /**
+             * Defect Prob
+             * @default 0.15
+             */
+            defect_prob: number;
+            /**
+             * Subgroup
+             * @default 5
+             */
+            subgroup: number;
+            /**
+             * Seed
+             * @default 7
+             */
+            seed: number;
+        };
+        /**
          * Slot
          * @description One place in the design where a stone must sit.
          */
@@ -2867,7 +2963,7 @@ export interface operations {
                 drift_slot?: string;
                 drift_after?: number;
                 drift_rate?: number;
-                kind?: string;
+                kind?: "missing" | "misaligned";
                 defect_prob?: number;
                 subgroup?: number;
                 seed?: number;
@@ -2894,6 +2990,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recorded_simulation_api_sim_recorded_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimRecording"] | null;
                 };
             };
         };

@@ -1143,8 +1143,11 @@
       "in": "query",
       "required": false,
       "schema": {
+       "enum": [
+        "missing",
+        "misaligned"
+       ],
        "type": "string",
-       "pattern": "^(missing|misaligned)$",
        "default": "missing",
        "title": "Kind"
       }
@@ -1209,6 +1212,33 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/sim/recorded": {
+   "get": {
+    "summary": "Recorded Simulation",
+    "description": "The run that ``demo start`` kept on this computer, or null.",
+    "operationId": "recorded_simulation_api_sim_recorded_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/SimRecording"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "title": "Response Recorded Simulation Api Sim Recorded Get"
         }
        }
       }
@@ -4306,6 +4336,123 @@
      "alerts"
     ],
     "title": "SimEvent"
+   },
+   "SimRecording": {
+    "properties": {
+     "label": {
+      "type": "string",
+      "const": "SIMULATION",
+      "title": "Label",
+      "default": "SIMULATION"
+     },
+     "data_source": {
+      "type": "string",
+      "enum": [
+       "synthetic",
+       "real",
+       "simulated-demo"
+      ],
+      "title": "Data Source",
+      "default": "simulated-demo"
+     },
+     "recorded_at": {
+      "type": "string",
+      "title": "Recorded At"
+     },
+     "seconds": {
+      "type": "number",
+      "title": "Seconds"
+     },
+     "setup": {
+      "$ref": "#/components/schemas/SimSetup"
+     },
+     "pieces": {
+      "items": {
+       "$ref": "#/components/schemas/SimEvent"
+      },
+      "type": "array",
+      "title": "Pieces"
+     },
+     "fingerprint": {
+      "type": "string",
+      "title": "Fingerprint"
+     }
+    },
+    "type": "object",
+    "required": [
+     "recorded_at",
+     "seconds",
+     "setup",
+     "pieces",
+     "fingerprint"
+    ],
+    "title": "SimRecording",
+    "description": "A complete earlier run of the line, for a presenter who cannot wait for the live alert."
+   },
+   "SimSetup": {
+    "properties": {
+     "design": {
+      "type": "string",
+      "title": "Design",
+      "default": "HALO-01"
+     },
+     "pieces": {
+      "type": "integer",
+      "maximum": 200.0,
+      "minimum": 5.0,
+      "title": "Pieces",
+      "default": 40
+     },
+     "drift_slot": {
+      "type": "string",
+      "title": "Drift Slot",
+      "default": "H01"
+     },
+     "drift_after": {
+      "type": "integer",
+      "maximum": 100.0,
+      "minimum": 5.0,
+      "title": "Drift After",
+      "default": 15
+     },
+     "drift_rate": {
+      "type": "number",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Drift Rate",
+      "default": 0.8
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "missing",
+       "misaligned"
+      ],
+      "title": "Kind",
+      "default": "missing"
+     },
+     "defect_prob": {
+      "type": "number",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Defect Prob",
+      "default": 0.15
+     },
+     "subgroup": {
+      "type": "integer",
+      "maximum": 10.0,
+      "minimum": 2.0,
+      "title": "Subgroup",
+      "default": 5
+     },
+     "seed": {
+      "type": "integer",
+      "title": "Seed",
+      "default": 7
+     }
+    },
+    "type": "object",
+    "title": "SimSetup"
    },
    "Slot": {
     "properties": {

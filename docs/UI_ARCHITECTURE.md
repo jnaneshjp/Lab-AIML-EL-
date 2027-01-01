@@ -46,6 +46,7 @@ comes the full result, the same `InspectionResult` that the command line and the
 - **The models are not touched.** The web app calls the same pipeline as the command line.
 - **The tour has no screens of its own** for the results. It presses "next" on the real ones, so it cannot show something the app does not do.
 - **The safety net is honest.** If a live run of a sample fails, the app shows a real run kept by `demo start`, with a badge.
+  If the alert of the production line is late, the tour shows a real run recorded on the same computer, labelled as recorded (`api/line.py`).
 
 ## Tests
 

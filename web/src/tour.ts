@@ -90,7 +90,7 @@ export const BEATS: Beat[] = [
   {
     step: 6, title: "The line watches itself", line: "One tool starts to fail. The test at each slot finds it.",
     idea: "Statistical process control", seconds: 30, to: () => "/simulator", focus: "sim-result",
-    press: "The line was started in the background. Wait here if the alert is not there yet.",
+    press: "The line was started in the background. If its alert is late, a recorded run appears after 8 seconds. Then say that it is recorded.",
     say: ["This is a simulation. Every piece is really made and really inspected.", "The chart watches the whole line.", "A test at every slot names the one that fails too often."],
     ask: [["Is this example chosen?", "Yes. We picked a run that raises the alert early. Other runs can take longer."]],
   },
@@ -114,8 +114,8 @@ export const BEATS: Beat[] = [
   },
 ];
 
-/** The simulator needs most of a minute, so it starts in the background as soon as the last live sample is done. */
-export const START_LINE_AT = BEATS.findIndex((b) => b.sample === "missing_accent");
+/** The simulator needs a minute or more, so it starts in the background while the seven steps are explained. */
+export const START_LINE_AT = BEATS.findIndex((b) => b.sample === "pass") + 1;
 
 export const planned = (until: number) => BEATS.slice(0, until).reduce((sum, b) => sum + b.seconds, 0);
 export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;

@@ -17,6 +17,7 @@ pytest.importorskip("playwright.sync_api")
 @pytest.fixture(scope="module")
 def url(tmp_path_factory):
     from jewelinspect.api import engine as engine_module
+    from jewelinspect.api import line
     from jewelinspect.demo_record import running_app
     from jewelinspect.preflight import free_port
     from jewelinspect.store import db
@@ -24,6 +25,7 @@ def url(tmp_path_factory):
     mp = pytest.MonkeyPatch()
     root = Paths(tmp_path_factory.mktemp("e2e_store"))
     mp.setattr(db, "get_paths", lambda: root)
+    mp.setattr(line, "recording_path", lambda: root.app_store / "fallback" / "line.json")
     mp.setattr(engine_module, "fallback_path", lambda sample_id: root.app_store / "fallback" / f"{sample_id}.zip")
     with running_app(free_port(8200)) as address:
         yield address
@@ -86,6 +88,34 @@ def test_batch_upload(page, url):
     page.get_by_label("Design of these pieces").select_option("HALO-01")
     page.get_by_role("button", name="Inspect the batch").click()
     page.get_by_role("link", name="PDF report").wait_for(timeout=60_000)
+
+
+def test_late_alert_shows_a_labelled_recording(page, url):
+    """A line that never gets to its alert, as on a very slow laptop. The screen must say that the run is recorded."""
+    from jewelinspect.api.app import engine
+    from jewelinspect.api.line import record_line, recording_path
+    from jewelinspect.api.models import SimSetup
+
+    record_line(engine, SimSetup(pieces=5))
+    page.route("**/api/sim/stream*", lambda route: None)
+    page.goto(f"{url}/demo")
+    page.get_by_role("button", name="Start the demo").click()
+    bar = page.get_by_role("complementary", name="Guided demo")
+    while "/simulator" not in page.url:
+        bar.get_by_role("button", name="Running").wait_for(state="detached", timeout=30_000)
+        page.keyboard.press("ArrowRight")
+        page.wait_for_timeout(300)
+    label = page.get_by_text("Recorded run, not live")
+    label.wait_for()
+    page.wait_for_timeout(800)
+    box = label.bounding_box()
+    assert 0 <= box["y"] < 600, "the label must be on the screen, above the bar of the demo"
+    page.get_by_text("Piece 5 of 5").wait_for()
+    page.get_by_role("button", name="Show the live line").click()
+    page.get_by_text("The first piece is being made.").wait_for()
+    page.wait_for_timeout(9_000)  # the choice is kept
+    assert page.get_by_text("Recorded run, not live").count() == 0
+    recording_path().unlink()  # five pieces hold no alert, and the next test waits for one
 
 
 def test_guided_demo_from_start_to_end(page, url):

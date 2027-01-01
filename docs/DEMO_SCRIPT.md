@@ -6,13 +6,13 @@ shows what to say, the time, and answers to likely questions. The planned time i
 ## The day before
 
 1. `python -m jewelinspect demo start --check` on the laptop you will use. Every line must say OK. It also runs each sample once
-   and keeps the result as a safety net.
+   and records the production line once, as a safety net. The first time this takes a few minutes.
 2. Play `docs/demo/guided_demo.webm` once, so you know it opens (it also plays in the browser).
 3. Go through the rehearsal checklist at the end of this page.
 
 ## Five minutes before
 
-1. Close other programs, plug in the charger, connect the projector (extended screen, not a mirrored one).
+1. Close other programs, plug in the charger, switch off the power-saving mode, connect the projector (extended screen, not a mirrored one).
 2. `python -m jewelinspect demo start`. It checks everything and opens the **Guided demo** page.
 3. Press **Open notes** and keep that window on your own screen. Put the other one on the projector and press `F` for full screen.
 4. Press `P` if the room is bright or the text looks small. That is projector mode.
@@ -38,8 +38,9 @@ shows what to say, the time, and answers to likely questions. The planned time i
 | 4:46 | → | What it cannot do yet | "It has only seen computer-made pictures. Too many defective pieces still pass. Real photos are the next step." | Limitations and future work |
 | 5:06 | → | Thank you | "Ask for any sample. The keys 1 to 9 run one live." | Questions |
 
-The line in the simulator starts by itself in the background when the first doubtful case appears, so it is normally finished
-when you get there.
+The line in the simulator starts by itself in the background while you explain the seven steps, so its alert is normally there
+when you arrive. If it is not, the app shows a **recorded run** after 8 seconds, with a yellow label. Say: "The live line is still
+working, so this is the same line, recorded on this laptop."
 
 ## Keys
 
@@ -64,7 +65,7 @@ when you get there.
 |---|---|
 | A result takes long | Keep talking about the step. After 12 seconds the tour lets you go on. |
 | A badge says an earlier run is shown | The live run failed and the app shows a real run kept from before. Say so, and go on. |
-| No alert from the line yet | Explain the chart. If it still does not come, say that it is a random run, and go on. |
+| No alert from the line yet | Explain the chart for 8 seconds. Then the recorded run appears, with a yellow label. Say that it is recorded. |
 | The review queue is empty | You accepted the ring already, or went back. Press →. |
 | The page is white or stuck | Press F5. If that does not help, press Ctrl+C in the terminal and run `demo start` again, about half a minute. |
 | The projector cuts the picture off | Press `P`, or Ctrl and minus. |

@@ -1,8 +1,9 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
-import { search, type Schemas } from "./api";
+import { get, search, type Schemas } from "./api";
 import { events } from "./stream";
 
 export type SimPiece = Schemas["SimEvent"];
+export type Recording = Schemas["SimRecording"];
 export type SimSetup = { design: string; slot: string; after: string; kind: string; seed: string; count: string };
 // Every run draws its own random pieces. The same seed always gives the same run, so a demo can be rehearsed.
 export const SIM_DEFAULT: SimSetup = { design: "HALO-01", slot: "H01", after: "10", kind: "missing", seed: "2", count: "40" };
@@ -16,6 +17,10 @@ type Simulation = {
   start: () => void;
   stop: () => void;
   clear: () => void;
+  recording: Recording | null; // an earlier run that is shown instead of the live line
+  showRecorded: () => void;
+  showLive: () => void;
+  liveWanted: boolean; // the presenter chose the live line, so it is not replaced again
 };
 const Context = createContext<Simulation | null>(null);
 
@@ -25,10 +30,15 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
   const [pieces, setPieces] = useState<SimPiece[]>([]);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<Error | null>(null);
+  const [recording, setRecording] = useState<Recording | null>(null);
+  const [liveWanted, setLiveWanted] = useState(false);
   const abort = useRef<AbortController>(null);
 
   const stop = useCallback(() => abort.current?.abort(), []);
-  const clear = useCallback(() => { stop(); setPieces([]); setError(null); setRunning(false); change(SIM_DEFAULT); }, [stop]);
+  const clear = useCallback(() => { stop(); setPieces([]); setError(null); setRunning(false); setRecording(null); setLiveWanted(false); change(SIM_DEFAULT); }, [stop]);
+  // kept by `demo start` on this computer; null if there is none
+  const showRecorded = useCallback(() => { get<Recording | null>("/api/sim/recorded").then(setRecording, () => {}); }, []);
+  const showLive = useCallback(() => { setRecording(null); setLiveWanted(true); }, []);
   const setSetup = useCallback((c: Partial<SimSetup>) => { change((s) => ({ ...s, ...c })); setPieces([]); }, []);
   const start = useCallback(async () => {
     stop();
@@ -36,6 +46,7 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
     abort.current = mine;
     setPieces([]);
     setError(null);
+    setRecording(null);
     setRunning(true);
     const { design, count, slot, after, kind, seed } = setup;
     try {
@@ -49,7 +60,7 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
     if (abort.current === mine) setRunning(false); // a newer run may already be going
   }, [setup, stop]);
 
-  const value = useMemo(() => ({ setup, setSetup, pieces, running, error, start, stop, clear }), [setup, setSetup, pieces, running, error, start, stop, clear]);
+  const value = useMemo(() => ({ setup, setSetup, pieces, running, error, start, stop, clear, recording, showRecorded, showLive, liveWanted }), [setup, setSetup, pieces, running, error, start, stop, clear, recording, showRecorded, showLive, liveWanted]);
   return <Context value={value}>{children}</Context>;
 }
 

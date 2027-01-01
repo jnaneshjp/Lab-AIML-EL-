@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import io
 import threading
+import time
 import zipfile
 from collections import OrderedDict
 from collections.abc import Callable
@@ -51,6 +52,8 @@ class Engine:
         self.lock = threading.Lock()
         self.runs: OrderedDict[str, Run] = OrderedDict()
         self._inspectors: dict[tuple, Inspector] = {}
+        self._asked = 0  # inspections somebody is waiting for
+        self._count = threading.Lock()
 
     def inspector(self, design_id: str) -> Inspector:
         """Cached per design; a changed policy file gives a new inspector."""
@@ -63,6 +66,20 @@ class Engine:
     def inspect(self, img: np.ndarray, design_id: str, data_source: str, *,
                 on_stage: Callable[[str, float, np.ndarray | None], None] | None = None, **ids) -> Run:
         """Run the real pipeline. ``on_stage(stage, ms, picture)`` is called as each of the seven stages ends."""
+        with self._count:
+            self._asked += 1
+        try:
+            return self._inspect(img, design_id, data_source, on_stage, ids)
+        finally:
+            with self._count:
+                self._asked -= 1
+
+    def give_way(self) -> None:
+        """Background work calls this before each piece: an inspection that a person waits for goes first."""
+        while self._asked:
+            time.sleep(0.02)
+
+    def _inspect(self, img: np.ndarray, design_id: str, data_source: str, on_stage, ids: dict) -> Run:
         files: dict[str, bytes] = {}
         timers: dict[str, float] = {}
 

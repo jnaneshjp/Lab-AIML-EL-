@@ -31,6 +31,7 @@ from jewelinspect.api import evidence
 from jewelinspect.api import models as m
 from jewelinspect.api.analytics import analytics, review_stats
 from jewelinspect.api.engine import Engine, Run, decode
+from jewelinspect.api.line import line_events, recorded_line
 from jewelinspect.api.pictures import data_url
 from jewelinspect.config import get_paths
 from jewelinspect.designs.spec_io import list_design_ids, load_spec
@@ -475,40 +476,20 @@ def eda_figure(name: str) -> FileResponse:
 
 # --- production-line simulator (always labelled SIMULATION) ----------------------------------------------
 @app.get("/api/sim/stream", responses={200: {"model": m.SimEvent | m.SimDone}})
-def simulate(design: str = "HALO-01", pieces: Annotated[int, Query(ge=5, le=200)] = 40, drift_slot: str = "H01",
-             drift_after: Annotated[int, Query(ge=5, le=100)] = 15, drift_rate: Annotated[float, Query(ge=0, le=1)] = 0.8,
-             kind: Annotated[str, Query(pattern="^(missing|misaligned)$")] = "missing",
-             defect_prob: Annotated[float, Query(ge=0, le=1)] = 0.15,
-             subgroup: Annotated[int, Query(ge=2, le=10)] = 5, seed: int = 7) -> StreamingResponse:
+def simulate(setup: Annotated[m.SimSetup, Query()]) -> StreamingResponse:
     """Every piece is really rendered and really inspected: one ``piece`` event each, then ``done``."""
-    from jewelinspect.sim.line import LineSimulator
-
-    spec = load_spec(need_design(design))
+    spec = load_spec(need_design(setup.design))
     if spec.held_out or spec.source != "synthetic-cad":
         raise HTTPException(422, "The simulator can only make the synthetic designs used in training.")
-    if drift_slot not in {s.slot_id for s in spec.slots}:
-        raise HTTPException(422, f"{design} has no slot {drift_slot}.")
+    if setup.drift_slot not in {s.slot_id for s in spec.slots}:
+        raise HTTPException(422, f"{setup.design} has no slot {setup.drift_slot}.")
+    return sse(line_events(engine, setup))
 
-    def events() -> Iterator[tuple[str, BaseModel]]:
-        with engine.lock:
-            inspector = engine.inspector(design)
-        sim = LineSimulator(design, n_pieces=pieces, drift_slot=drift_slot, drift_after=drift_after, drift_rate=drift_rate,
-                            drift_kind=kind, defect_prob=defect_prob, subgroup=subgroup, seed=seed, inspector=inspector)
-        first: tuple[int, str] | None = None
-        for i in range(pieces):
-            with engine.lock:  # released between pieces, so a live inspection can slip in
-                rec = sim.step(i)
-            if rec["alerts"] and first is None:
-                first = (i + 1, rec["alerts"][0]["slot_id"])
-            limits = sim.pchart.limits()
-            yield "piece", m.SimEvent(
-                piece=i + 1, total=pieces, decision=rec["decision"], built_in_decision=rec["gt_decision"],
-                drift_injected=rec["drift_injected"], quality_score=rec["quality_score"], thumbnail=data_url(rec["image"]),
-                points=sim.pchart.points(), alerts=rec["alerts"],
-                limits=None if limits is None else m.ChartLimits(centre=limits[0], lower=limits[1], upper=limits[2]))
-        yield "done", m.SimDone(pieces=pieces, drift_slot=drift_slot, drift_after=drift_after,
-                                first_alert_piece=first[0] if first else None, first_alert_slot=first[1] if first else None)
-    return sse(events())
+
+@app.get("/api/sim/recorded")
+def recorded_simulation() -> m.SimRecording | None:
+    """The run that ``demo start`` kept on this computer, or null."""
+    return recorded_line()
 
 
 # --- settings: decision policy and demo data ---------------------------------------------------------------

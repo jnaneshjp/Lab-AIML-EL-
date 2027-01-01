@@ -42,7 +42,10 @@ Last updated: 2027-01-01 (UI upgrade U0 to U8 done)
   Checks run for U5 to U8: 149 tests pass (1 slow not rerun), 20 browser tests pass, ruff, tsc and eslint clean, audit PASS. On a fresh
   copy with the network off the whole guided demo ran from start to end; `demo start` was ready in 15 s, the first time in 74 s
   plus 15 s, because it makes the demo data. Samples took 0.9 to 1.5 s (cloud machine, not the demo laptop).
-  Known: U5 to U8 are not yet tried on the demo laptop. E1 to E9 are not measured in this repository yet. `scratch` and `dent` still PASS.
+  Tried on the demo laptop (2027-01-01): all preflight checks passed and the tour worked, but in power-saving mode the alert of the
+  line came too late. Fixed in D112. Tested on a slowed-down cloud machine: at 4.8 s per sample the live alert was there in time, and the
+  live rings took 6 to 10 s; at 12.9 s per sample the labelled recorded run appeared. The fix itself is not yet tried on the laptop.
+  Known: E1 to E9 are not measured in this repository yet. `scratch` and `dent` still PASS.
 
 ## Done
 ### Phase 0 (2026-10-17)

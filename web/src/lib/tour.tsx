@@ -26,6 +26,7 @@ type Tour = State & {
 };
 const Context = createContext<Tour | null>(null);
 const PATIENCE_MS = 12000;
+const LINE_PATIENCE_MS = 8000;
 
 function restore(): State {
   try {
@@ -91,12 +92,23 @@ export function TourProvider({ children }: { children: ReactNode }) {
   const back = useCallback(() => { go(jump ? at : at - 1); }, [go, jump, at]);
   const noteRun = useCallback((sample: string, id: string) => setState((s) => (s.active ? { ...s, runs: { ...s.runs, [sample]: id } } : s)), []);
 
-  // The production line starts in the background once the last live sample is finished, so its alert is there in time.
-  const { pieces, running, start: startLine } = sim;
+  // The production line starts in the background after the first live sample, so its alert is there in time. The live
+  // samples that follow go first: the server makes the line wait for them.
+  const { pieces, running, start: startLine, showRecorded, recording, liveWanted } = sim;
+  const alert = pieces.find((p) => p.alerts.length);
   useEffect(() => {
-    const due = active && !jump && at >= START_LINE_AT && (!!runs.missing_accent || at > START_LINE_AT + 1);
+    const due = active && !jump && at >= START_LINE_AT && (!!runs.pass || at > START_LINE_AT);
     if (due && !running && !pieces.length && !sim.error) startLine();
-  }, [active, jump, at, runs.missing_accent, running, pieces.length, sim.error, startLine]);
+  }, [active, jump, at, runs.pass, running, pieces.length, sim.error, startLine]);
+
+  // On a slow laptop the alert can still be late. Then the screen shows the run that `demo start` recorded, and says so.
+  // A live run that ended without an alert stays as it is: that is a result too.
+  const late = active && !jump && pathname === "/simulator" && !alert && !recording && !liveWanted && (running || !!sim.error);
+  useEffect(() => {
+    if (!late) return;
+    const timer = setTimeout(showRecorded, LINE_PATIENCE_MS);
+    return () => clearTimeout(timer);
+  }, [late, showRecorded]);
 
   // Bring the part this beat is about into view. It may still be loading, so look for it a few times.
   useEffect(() => {
@@ -108,10 +120,11 @@ export function TourProvider({ children }: { children: ReactNode }) {
       if (!el && ++tries < 30) return;
       clearInterval(timer);
       el?.classList.add("tour-focus"); // a blue frame, so the audience knows where to look
-      el?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      const tall = !!el && el.offsetHeight > innerHeight * 0.7; // then its top matters most
+      el?.scrollIntoView({ block: tall ? "start" : "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     }, 150);
     return () => { clearInterval(timer); document.querySelector(".tour-focus")?.classList.remove("tour-focus"); };
-  }, [active, jump, at, beat.focus]);
+  }, [active, jump, at, beat.focus, recording]); // a recorded run adds its label at the top
 
   useEffect(() => {
     if (!active) return;
@@ -143,8 +156,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
   // Tell the notes window where we are, and let it turn the page.
   const shown = jump ?? beat.sample;
   const result = shown && runs[shown] ? client.getQueryData<Inspection>(["inspection", runs[shown]]) : undefined;
-  const alert = pieces.find((p) => p.alerts.length);
-  const line = alert ? `Alert at piece ${alert.piece}, slot ${alert.alerts[0].slot_id}` : running ? `Running, piece ${pieces.length}` : pieces.length ? "Finished without an alert" : "Not started";
+  const line = recording ? "A recorded run is on the screen. Say so." : alert ? `Alert at piece ${alert.piece}, slot ${alert.alerts[0].slot_id}` : running ? `Running, piece ${pieces.length}` : pieces.length ? "Finished without an alert" : "Not started";
   const decision = result?.result.decision ?? null;
   const cached = !!result?.cached;
   useEffect(() => {
